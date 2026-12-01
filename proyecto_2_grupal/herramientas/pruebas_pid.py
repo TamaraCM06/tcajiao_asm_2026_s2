@@ -77,9 +77,11 @@ class Placa:
         self.serie.dtr = self.serie.rts = False  # abrir sin reiniciar la placa
         self.serie.open()
         self._recibido = bytearray()
+        self.observador = None
 
     def enviar(self, linea):
         self.serie.write((linea + "\n").encode("ascii"))
+        self.serie.flush()
 
     def linea(self):
         """('json', mensaje), ('fila', texto) o (None, None) si no llego nada."""
@@ -92,11 +94,14 @@ class Placa:
         linea, _, resto = self._recibido.partition(b"\n")
         self._recibido = bytearray(resto)
         texto = linea.decode("utf-8", "replace").strip()
+        observador = getattr(self, 'observador', None)
+        if observador:
+            observador(bytes(linea))
         if texto.startswith("# "):
             try:
                 return "json", json.loads(texto[2:])
             except json.JSONDecodeError:
-                return None, None
+                return "json", {"tipo":"error", "motivo":"trama_json_invalida", "linea":texto}
         return ("fila", texto) if texto else (None, None)
 
     def esperar(self, tipo, segundos=1.0):

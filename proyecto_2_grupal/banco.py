@@ -168,12 +168,17 @@ def main():
     opciones.add_argument("--bajo", help="pid: %% de motor de la velocidad baja (omite el barrido)")
     opciones.add_argument("--motor", type=float, nargs="+", help="pid: porcentajes del barrido (20..40)")
     opciones.add_argument("--simular", action="store_true", help="control: simulacion sin conectar hardware")
+    opciones.add_argument("--pendientes", action="store_true", help="control: ejecutar casos A-F pendientes")
+    opciones.add_argument("--listar", action="store_true", help="control: mostrar casos completos y pendientes sin placa")
+    opciones.add_argument("--estudio", action="store_true", help="control: estudiar Ki y Kd manteniendo Kp fijo")
     opciones.add_argument("--rampa", type=float, default=600, help="control: pendiente descendente en RPM/s")
     opciones.add_argument("--periodo", type=int, default=20, help="control: periodo de muestreo en ms")
     opciones.add_argument("--max-freno", type=float, default=155, help="control: maximo angulo del ensayo")
     for ganancia in ("kp", "ki", "kd"):
         opciones.add_argument("--"+ganancia, type=float, help="control: ganancia para rad/s")
     args = opciones.parse_args()
+    if args.accion=='control' and args.simular and (args.listar or args.pendientes):
+        opciones.error('--simular no se combina con --listar o --pendientes')
     if args.accion == "pid" and (args.alto is None) != (args.bajo is None):
         opciones.error("pid requiere --alto y --bajo juntos")
 
@@ -196,7 +201,14 @@ def main():
         orden=[sys.executable,str(RAIZ/"herramientas/control_pid.py"),"--nombre",nombre,
                "--motor",str(args.motor[0] if args.motor else 35),"--rampa",str(args.rampa),
                "--periodo",str(args.periodo),"--max-freno",str(args.max_freno)]
-        orden += ["--simular"] if args.simular else ["--puerto",detectar_puerto(args.puerto)]
+        if args.listar:
+            orden += ["--listar"]
+        elif args.simular:
+            orden += ["--simular"]
+        else:
+            orden += ["--puerto",detectar_puerto(args.puerto)]
+        if args.pendientes: orden += ["--pendientes"]
+        if args.estudio: orden += ["--estudio"]
         for ganancia in ("kp","ki","kd"):
             if getattr(args,ganancia) is not None: orden += ["--"+ganancia,str(getattr(args,ganancia))]
         if args.sin_abrir_grafica: orden += ["--sin-abrir-grafica"]

@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +17,10 @@ import numpy as np
 RAIZ = Path(__file__).resolve().parents[1]
 RAD = 2 * math.pi / 60
 CAMPOS = ['tiempo_ms', 'freno_deg', 'velocidad_rpm', 'referencia_rpm', 'error_rpm', 'control_norm', 'saturado']
+CASOS = [('A',35,600,20),('B',35,450,20),('C',35,900,20),('D',30,600,20),('E',25,600,20),('F',35,600,40)]
+# Solo se cambia un termino respecto al PI de trabajo. Unidades compatibles con rad/s.
+ESTUDIO = [('BASE',0.000209939,0),('I0',0,0),('I4',0.000839756,0),
+           ('D1',0.000209939,0.0001),('D3',0.000209939,0.0003)]
 
 
 def preparar(modelo, args):
@@ -138,6 +143,10 @@ def confirmar_comando(placa, texto, timeout_s=2):
         if tipo!='json':
             continue
         if m.get('tipo')=='error':
+            # El salto inicial puede cerrar una orden anterior truncada. Solo
+            # durante resincronizacion STOP se ignora ese error de delimitacion.
+            if orden=='STOP' and texto.startswith('\n') and m.get('motivo') in ('comando_invalido','linea_descartada'):
+                continue
             raise RuntimeError(f'{texto}: {m.get("motivo",m)}')
         if m.get('tipo')=='listo':
             raise RuntimeError(f'{texto}: la placa se reinicio durante la configuracion')
@@ -152,15 +161,55 @@ def confirmar_comando(placa, texto, timeout_s=2):
     raise RuntimeError(f'{texto}: sin confirmacion ({confirmacion})')
 
 
+def sincronizar_parada(placa):
+    """STOP es idempotente. Recupera una linea previa truncada y verifica STATUS.
+    No se reintentan PIDP ni ENSAYOPID: no son ordenes idempotentes.
+    """
+    ultimo='sin respuesta'
+    for intento in range(3):
+        try:
+            confirmar_comando(placa,'\nSTOP',1.5)
+            placa.enviar('STATUS')
+            estado=placa.esperar('estado',1)
+            if estado and estado.get('tipo')=='estado' and estado.get('hardware_listo') and \
+                    estado.get('motor_porcentaje')==0 and not estado.get('acelerando') and not estado.get('registrando'):
+                return estado
+            ultimo=f'STATUS no confirma reposo: {estado}'
+        except RuntimeError as error:
+            ultimo=str(error)
+        print(f'  sincronizando parada ({intento+1}/3): {ultimo}')
+    raise RuntimeError('No se pudo confirmar la parada y el estado de la placa: '+ultimo)
+
+
+def leer_fila(texto, anterior=None):
+    partes=texto.split(',')
+    if len(partes)!=len(CAMPOS):
+        raise ValueError(f'{len(partes)} columnas, se esperaban {len(CAMPOS)}')
+    fila=[float(v) for v in partes]
+    if not all(math.isfinite(fila[j]) for j in (0,1,3,5,6)) or fila[0]<0:
+        raise ValueError('Tiempo, angulo, referencia o accion no finitos')
+    if anterior is not None and fila[0]<=anterior:
+        raise ValueError('Tiempo repetido o fuera de orden')
+    if not 0<=fila[5]<=1 or fila[6] not in (0,1):
+        raise ValueError('Accion o saturacion fuera del rango')
+    # NaN en RPM/error representa falta de medida, no un error de formato.
+    return fila
+
+
 def medir(args, modelo, perfil, ruta):
     from pruebas_pid import Placa
     placa=Placa(args.puerto)
-    meta=dict(modelo=modelo, perfil=perfil, parametros=vars(args), eventos=[], configuracion={}, completo=False)
+    registro=ruta.with_suffix('.serial.txt').open('x',encoding='utf-8')
+    def registrar(linea):
+        registro.write(linea.decode('utf-8','backslashreplace')+'\n'); registro.flush()
+    placa.observador=registrar
+    meta=dict(modelo=modelo, perfil=perfil, parametros=vars(args), eventos=[], configuracion={},
+              lineas_invalidas=[], registro_serial=ruta.with_suffix('.serial.txt').name, completo=False)
     filas=[]; fin=None; error=None
     def comando(texto):
         return confirmar_comando(placa,texto)
     try:
-        comando('STOP')
+        sincronizar_parada(placa)
         config=placa.configuracion()
         if not all(g in config for g in ('ensayo','sensor','servo','motor')):
             raise RuntimeError('Falta CONFIG de la placa')
@@ -200,39 +249,140 @@ def medir(args, modelo, perfil, ruta):
                 elif tipo=='fila':
                     if m==','.join(CAMPOS): cabecera=True; continue
                     if not cabecera: continue
-                    try: fila=[float(v) for v in m.split(',')]
-                    except ValueError: raise RuntimeError('Fila PID no numerica')
-                    if len(fila)!=7 or (filas and fila[0]<=filas[-1][0]): raise RuntimeError('Fila PID invalida')
+                    try:
+                        fila=leer_fila(m,filas[-1][0] if filas else None)
+                    except ValueError as exc:
+                        meta['lineas_invalidas'].append(dict(linea=m,motivo=str(exc),despues_de_filas=len(filas)))
+                        print(f'  Linea serial invalida: {m!r} ({exc}); se conserva en el registro')
+                        continue
                     escritor.writerow(m.split(',')); filas.append(fila)
                     if time.monotonic()-ultima>=.1:
                         print(f'  {fila[0]/1000:5.2f} s · real {fila[2]:7.1f} · ref {fila[3]:7.1f} RPM · u {fila[5]:.3f} · freno {fila[1]:.1f}°')
                         ultima=time.monotonic()
             if fin is None: raise RuntimeError('Se agoto la espera sin FIN de la placa')
         meta['fin']=fin
-        meta['completo']=bool(filas) and bool(fin.get('completo')) and len(filas)==fin.get('enviadas')
+        meta['completo']=bool(filas) and bool(fin.get('completo')) and len(filas)==fin.get('enviadas') and not meta['lineas_invalidas']
         if not meta['completo']:
             raise RuntimeError(f'Captura incompleta: {fin.get("motivo", "sin motivo")}; '
                                f'{len(filas)} filas recibidas / {fin.get("enviadas", "?")} enviadas; '
-                               f'{fin.get("vencimientos_perdidos", "?")} muestras perdidas')
+                               f'{fin.get("vencimientos_perdidos", "?")} muestras perdidas; '
+                               f'{len(meta["lineas_invalidas"])} lineas invalidas')
     except (Exception,KeyboardInterrupt) as exc:
         error=str(exc) or 'Cancelado por el operador'; meta['error']=error
     finally:
         try:
-            placa.enviar('STOP')
-        except OSError as stop_error:
+            sincronizar_parada(placa)
+        except (OSError,RuntimeError) as stop_error:
             meta['error_STOP']=str(stop_error)
         finally:
             placa.serie.close()
+            registro.close()
         meta['muestras_recibidas']=len(filas)
         ruta.with_suffix('.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     if error: print('Ensayo interrumpido:',error)
     return filas, 0 if meta['completo'] else 1
 
 
+
+def cobertura(args,modelo,configuraciones=None):
+    if configuraciones is None:
+        configuraciones={}
+        for caso,motor,rampa,periodo in CASOS:
+            configuracion=argparse.Namespace(**vars(args))
+            configuracion.motor,configuracion.rampa,configuracion.periodo=motor,rampa,periodo
+            configuraciones[caso]=configuracion
+    resultados={caso:[] for caso in configuraciones}
+    carpeta=RAIZ/'datos'/args.nombre/'control'
+    for ruta in sorted(carpeta.glob('PID_*.json')):
+        try:
+            meta=json.loads(ruta.read_text(encoding='utf-8'))
+            if not meta.get('completo') or meta.get('modelo')!=modelo:
+                continue
+            a=meta['parametros']; guardado=meta['perfil']
+            for caso,configuracion in configuraciones.items():
+                if (a['motor'],a['rampa'],a['periodo'])!=(configuracion.motor,configuracion.rampa,configuracion.periodo):
+                    continue
+                esperado=preparar(modelo,configuracion)
+                if not all(math.isclose(guardado[k],esperado[k],rel_tol=1e-9,abs_tol=1e-12)
+                           for k in esperado if k!='puntos'):
+                    continue
+                if np.shape(guardado['puntos'])!=np.shape(esperado['puntos']) or not np.allclose(guardado['puntos'],esperado['puntos'],rtol=1e-9,atol=1e-12):
+                    continue
+                with ruta.with_suffix('.csv').open(encoding='utf-8') as archivo:
+                    filas=list(csv.DictReader(archivo))
+                if len(filas)!=meta['fin']['enviadas'] or not filas:
+                    continue
+                anterior=None
+                for fila in filas:
+                    valores=leer_fila(','.join(fila[k] for k in CAMPOS),anterior)
+                    anterior=valores[0]
+                resultados[caso].append(ruta.name)
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+    return resultados
+
+
+def campana_estudio(args,modelo):
+    configuraciones={}
+    for caso,ki,kd in ESTUDIO:
+        actual=argparse.Namespace(**vars(args))
+        actual.motor,actual.rampa,actual.periodo,actual.max_freno=35,600,20,155
+        actual.kp,actual.ki,actual.kd=0.00347449,ki,kd
+        actual.caso_estudio=caso
+        configuraciones[caso]=actual
+    hechos=cobertura(args,modelo,configuraciones)
+    for caso,actual in configuraciones.items():
+        print(f'{caso}: Kp={actual.kp:g}, Ki={actual.ki:g}, Kd={actual.kd:g}: '
+              f'{len(hechos[caso])}/2 completos; faltan {max(0,2-len(hechos[caso]))}')
+    if args.listar: return 0
+    if not args.puerto: raise ValueError('--estudio requiere puerto para los ensayos reales')
+    # Primera pasada en orden, segunda inversa para reducir el efecto del orden.
+    for ronda in range(2):
+        casos=list(configuraciones)
+        if ronda: casos.reverse()
+        for caso in casos:
+            if len(hechos[caso])>=2: continue
+            print(f'\nEstudio {caso}: captura {len(hechos[caso])+1}/2; motor 35 %, rampa 600, Ts 20 ms')
+            codigo=ejecutar(configuraciones[caso],modelo)
+            if codigo:
+                print('Estudio interrumpido; reanudar con el mismo comando --estudio.')
+                return codigo
+            hechos[caso].append('completada_en_esta_ejecucion')
+    print('Estudio completo. Comparar resultados antes de elegir Ki o Kd finales.')
+    return 0
+
+
+def campana(args,modelo):
+    hechos=cobertura(args,modelo)
+    for caso,motor,rampa,periodo in CASOS:
+        print(f'{caso}: motor {motor} %, rampa {rampa} RPM/s, periodo {periodo} ms: '
+              f'{len(hechos[caso])}/2 completos; faltan {max(0,2-len(hechos[caso]))}')
+    if args.listar:
+        return 0
+    if not args.puerto:
+        raise ValueError('--pendientes requiere puerto para los ensayos reales')
+    # Primero recuperar F; no se cambia ninguna ganancia entre casos.
+    for caso,motor,rampa,periodo in sorted(CASOS,key=lambda c:c[0]!='F'):
+        faltan=max(0,2-len(hechos[caso]))
+        for n in range(faltan):
+            print(f'\nCaso {caso}, repeticion pendiente {n+1}/{faltan}')
+            actual=argparse.Namespace(**vars(args))
+            actual.motor,actual.rampa,actual.periodo=motor,rampa,periodo
+            codigo=ejecutar(actual,modelo)
+            if codigo:
+                print('Campana interrumpida; las capturas completas se conservan. Reanudar con --pendientes.')
+                return codigo
+    print('Campana completa: dos capturas validas por caso.')
+    return 0
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--nombre',default='identificacion_acrilico_20_40')
     p.add_argument('--puerto'); p.add_argument('--simular',action='store_true')
+    p.add_argument('--pendientes',action='store_true',help='repite solo los casos pendientes de A a F')
+    p.add_argument('--listar',action='store_true',help='muestra cobertura de casos sin abrir el puerto')
+    p.add_argument('--estudio',action='store_true',help='compara Ki y Kd con Kp fijo y conserva los casos completos')
     p.add_argument('--motor',type=float,default=35); p.add_argument('--rampa',type=float,default=600)
     p.add_argument('--periodo',type=int,default=20); p.add_argument('--max-freno',type=float,default=155)
     for ganancia in ('kp','ki','kd'): p.add_argument('--'+ganancia,type=float)
@@ -240,9 +390,23 @@ def main():
     args=p.parse_args()
     if args.ver: dibujar(args.ver,True); return 0
     modelo=json.loads((RAIZ/'datos'/args.nombre/'modelo/modelo.json').read_text(encoding='utf-8'))
+    if args.estudio:
+        if args.simular or args.pendientes or any(getattr(args,g) is not None for g in ('kp','ki','kd')):
+            p.error('--estudio no se combina con --simular, --pendientes o ganancias manuales')
+        if (args.motor,args.rampa,args.periodo,args.max_freno)!=(35,600,20,155):
+            p.error('--estudio fija motor 35, rampa 600, periodo 20 y max-freno 155')
+        return campana_estudio(args,modelo)
+    if args.listar or args.pendientes:
+        if args.simular:
+            p.error('--listar/--pendientes se refieren a la campana fisica; no usar --simular')
+        return campana(args,modelo)
+    return ejecutar(args,modelo)
+
+
+def ejecutar(args,modelo):
     perfil=preparar(modelo,args)
     salida=RAIZ/'datos'/args.nombre/'control'; salida.mkdir(parents=True,exist_ok=True)
-    ruta=salida/f'{"Sim" if args.simular else "PID"}_m{args.motor:g}_{datetime.now():%Y%m%d_%H%M%S_%f}.csv'
+    ruta=salida/f'{"Sim" if args.simular else "PID"}_m{args.motor:g}_{datetime.now():%Y%m%d_%H%M%S_%f}_{uuid.uuid4().hex[:8]}.csv'
     if args.simular:
         modelo['_campana']=args.nombre
         filas=simular(modelo,perfil,args.motor); codigo=0

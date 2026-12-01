@@ -4,24 +4,25 @@ CE 1110, II semestre 2026. Disco movido por un motor CD, frenado por un servo MG
 medido con un *LM393 Motor Speed Measuring Sensor Module* (horquilla óptica) sobre un disco de
 20 ranuras; un ESP32 registra y controla con PID la velocidad durante el frenado. Entrega y
 defensa: **2 de diciembre de 2026**, 23:50.
-[Enunciado](ENUNCIADO.md).
+[Enunciado](docs/referencias/enunciado.md).
 
 | Documento | Para qué |
 |---|---|
-| [Ejecución, capturas y gráficas](docs/04_capturas_y_graficas.md) | Comandos, resumen del CSV, PNG automático, valores efectivos y pruebas |
-| [Conexiones](docs/02_conexiones.md) | Componentes y pinout |
-| [Ensayos y modelo](docs/05_ensayos_y_modelo.md) | Campaña de identificación (`banco.py pid`) y modelo físico de la planta (`banco.py modelo`) |
-| [Flujo](docs/03_flujo.md) | Cómo funciona: bloques, firmware, ensayo y datos |
-| [Control PID](docs/06_control_pid.md) | Ley de control, ganancias, cómo correrlo, campañas, mejoras y protocolo |
+| [1. Conexiones](docs/01_conexiones.md) | Componentes y pinout |
+| [2. Flujo](docs/02_flujo.md) | Cómo funciona: bloques, firmware, ensayo, PID y datos |
+| [3. Ejecución](docs/03_ejecucion.md) | Instalación, todos los comandos, dónde queda cada evidencia y pruebas |
+| [4. Ensayos y modelo](docs/04_modelo.md) | Campaña de identificación y modelo físico de la planta |
+| [5. Control PID](docs/05_control.md) | Ley de control, ganancias, campañas, mejoras y protocolo |
 | [Artículo](articulo/README.md) | Artículo IEEE en LaTeX; números y figuras generados desde `datos/` |
-| [Capturas originales y figuras](datos/) | CSV, JSON y PNG de los tres ensayos recientes |
+| [Referencias](docs/referencias/) | Enunciado del proyecto |
 
 ~~~text
-banco.py        entrada única: preparar, compilar, flashear, consola, graficar, pid, modelo, monitor, pruebas, limpiar
+banco.py        entrada única: preparar, compilar, flashear, consola, pid, modelo, control, predecir, pruebas...
 firmware/       ESP-IDF 5.5.5 (src, include, tests en PC)
-herramientas/   consola, campañas de identificación y control, análisis CSV, gráficas Python y modelo_planta.m
-datos/          capturas de la consola (CSV + JSON + PNG) y campañas en datos/<campaña>/ con su modelo
+herramientas/   consola, campañas de identificación y control, métricas, gráficas y modelo_planta.m
+datos/          capturas (CSV + JSON + PNG) y campañas en datos/<campaña>/ con su modelo y control
 articulo/       artículo IEEE (LaTeX) y generar.py, que toma sus números de datos/
+docs/           documentación (01-05), capturas/ (fotos y pantallas), referencias/ e interno/ (guía del banco)
 tarea_2/        Tarea 2 entregada (informe, código y su enunciado), independiente del resto
 salidas/        todo lo generado (ignorado por git)
 ~~~

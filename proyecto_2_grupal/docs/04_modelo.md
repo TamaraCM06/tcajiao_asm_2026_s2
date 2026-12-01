@@ -1,13 +1,13 @@
-# Ensayos en el banco y modelo de la planta
+# 4. Ensayos y modelo de la planta
 
 Ensayos de lazo abierto para identificar la planta (§2.2 y §2.3 del enunciado) y el modelo que sale
 de ellos, con dos comandos: `banco.py pid` en el banco y `banco.py modelo` en la computadora con
-MATLAB. Instalación y flasheo: [ejecución, capturas y gráficas](04_capturas_y_graficas.md).
+MATLAB. Instalación y flasheo: [ejecución, capturas y gráficas](03_ejecucion.md).
 
 ## Antes de empezar
 
 - Firmware actual flasheado (`python banco.py flashear`).
-- ENA del L298N sin jumper, servo con su fuente de 5 V, todos los GND unidos ([conexiones](02_conexiones.md)).
+- ENA del L298N sin jumper, servo con su fuente de 5 V, todos los GND unidos ([conexiones](01_conexiones.md)).
 - Disco fijo y protegido; goma sin rozar en la posición liberada (girar el disco a mano).
 - Ninguna otra consola o monitor abierto en el puerto.
 
@@ -181,7 +181,7 @@ dω/dt = −c − b·ω − a,   τ·da/dt + a = Dmax·u     →     G(s) = Δω
 - c es una perturbación constante conocida: la compensa la anticipación del controlador.
 - Validez: (i) u entre 5,2 % [uContacto] y 1 (zona muerta debajo, prensado arriba); (ii) 250 a
   2100 RPM; (iii) disco girando; (iv) τ fijo, cuando cambia un orden de magnitud con la velocidad
-  (motiva el control por regiones, [control PID](06_control_pid.md) §6.7).
+  (motiva el control por regiones, [control PID](05_control.md) §5.7).
 
 ### 2.6 Periodo de muestreo
 

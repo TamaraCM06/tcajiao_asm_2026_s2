@@ -1,4 +1,4 @@
-"""Metricas de seguimiento de un frenado (docs/06_control_pid.md §6.6 y §6.7).
+"""Metricas de seguimiento de un frenado (docs/05_control.md §5.6 y §5.7).
 
 Lee capturas PID (7 o 10 columnas) y de lazo abierto (3 columnas, la referencia se calcula con la
 rampa indicada). Todas las metricas se evaluan en el mismo tramo: desde el inicio del frenado hasta

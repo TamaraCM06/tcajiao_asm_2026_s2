@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entrada unica del banco de frenado (ESP32). Pasos completos: docs/04_capturas_y_graficas.md
+"""Entrada unica del banco de frenado (ESP32). Pasos completos: docs/03_ejecucion.md
 
   python banco.py preparar             instala pyserial y pytest en el Python de ESP-IDF (una vez)
   python banco.py compilar             compila el firmware en salidas/firmware
@@ -7,7 +7,7 @@
   python banco.py consola  [-p PUERTO] [--nombre escalon]   ensayos y capturas en datos/
   python banco.py pid      [-p PUERTO] [--nombre identificacion]   barrido de velocidad + ensayos del plan
   python banco.py modelo   [--nombre identificacion]   modelo de la planta en MATLAB (u Octave) con esos datos
-  python banco.py control  [-p PUERTO] [--simular] ...  ensayo PID, lazo abierto y campanas (docs/06_control_pid.md)
+  python banco.py control  [-p PUERTO] [--simular] ...  ensayo PID, lazo abierto y campanas (docs/05_control.md)
   python banco.py predecir --archivo datos/X.csv   predice con el modelo un ensayo de lazo abierto nuevo
   python banco.py graficar --archivo datos/X.csv [--sin-abrir-grafica]   PNG de una captura
   python banco.py monitor  [-p PUERTO] serie sin filtro (salir con Ctrl+])
@@ -200,7 +200,7 @@ def main():
         return construir_modelo(args.nombre if args.nombre != "ensayo" else "identificacion")
     idf = buscar_idf()
     if not idf and args.accion not in ("pruebas", "graficar", "predecir"):
-        fallar("no se encontro ESP-IDF 5.5 ni su entorno de Python; revisar docs/04_capturas_y_graficas.md")
+        fallar("no se encontro ESP-IDF 5.5 ni su entorno de Python; revisar docs/03_ejecucion.md")
     usar_python_idf(idf)
     entorno = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
 
@@ -264,7 +264,7 @@ def main():
                                str(args.archivo.resolve()), *([] if args.sin_abrir_grafica else ["--abrir"])],
                               env=entorno).returncode
     if args.accion == "pid":
-        orden = [sys.executable, str(RAIZ / "herramientas/pruebas_pid.py"), "--puerto", detectar_puerto(args.puerto),
+        orden = [sys.executable, str(RAIZ / "herramientas/campana_identificacion.py"), "--puerto", detectar_puerto(args.puerto),
                  "--nombre", args.nombre if args.nombre != "ensayo" else "identificacion"]
         orden += ["--plan", args.plan] if args.plan else []
         orden += ["--motor", *[f"{motor:g}" for motor in args.motor]] if args.motor else []

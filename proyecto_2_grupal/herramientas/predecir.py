@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Predice con modelo.json un ensayo de lazo abierto nuevo y lo compara con lo medido (docs/06 §6.7).
+"""Predice con modelo.json un ensayo de lazo abierto nuevo y lo compara con lo medido (docs/05 §5.7).
 
 Misma solucion cerrada que identificar_csv.m: friccion de Coulomb y viscosa, freno D(theta) con
 respuesta de primer orden y tau del nivel de velocidad mas cercano. El RMSE usa las lecturas

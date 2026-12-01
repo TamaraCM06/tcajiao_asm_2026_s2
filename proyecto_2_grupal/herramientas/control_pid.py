@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensayo PID real, lazo abierto o simulacion con el modelo identificado (docs/06_control_pid.md).
+"""Ensayo PID real, lazo abierto o simulacion con el modelo identificado (docs/05_control.md).
 
 --simular no activa hardware. Las campanas (--pendientes, --estudio, --final) se reanudan con el
 mismo comando y solo cuentan capturas completas con el mismo modelo, perfil y sin mejoras activas.
@@ -27,12 +27,12 @@ RAIZ = Path(__file__).resolve().parents[1]
 RAD = der.RAD
 CAMPOS = met.COLUMNAS_PID                         # capturas anteriores a las mejoras
 CAMPOS_MEJORAS = CAMPOS + met.COLUMNAS_MEJORAS    # firmware actual
-MOTOR_MAXIMO = 40.0                               # maximo de la identificacion (docs/06 §6.3)
+MOTOR_MAXIMO = 40.0                               # maximo de la identificacion (docs/05 §5.3)
 ESPERA_FRENO_MS = 300
-# Casos A-F (docs/06 §6.5): (caso, motor %, rampa RPM/s, periodo ms).
+# Casos A-F (docs/05 §5.5): (caso, motor %, rampa RPM/s, periodo ms).
 CASOS = [('A', 35, 600, 20), ('B', 35, 450, 20), ('C', 35, 900, 20),
          ('D', 30, 600, 20), ('E', 25, 600, 20), ('F', 35, 600, 40)]
-# Comparacion final (docs/06 §6.5): lazo abierto y PID a dos velocidades, tres repeticiones.
+# Comparacion final (docs/05 §5.5): lazo abierto y PID a dos velocidades, tres repeticiones.
 FINAL_MOTORES = (35, 25)
 FINAL_RAMPA = 600
 FINAL_REPETICIONES = 3
@@ -62,7 +62,7 @@ def preparar(modelo, args):
 
 
 def mejoras(modelo, args, perfil):
-    """Parametros de las mejoras pedidas (docs/06 §6.7); diccionario vacio si no hay ninguna."""
+    """Parametros de las mejoras pedidas (docs/05 §5.7); diccionario vacio si no hay ninguna."""
     resultado = {}
     if args.regiones:
         alta = der.ganancias_region_alta(modelo, perfil['dmax'], perfil['ts'])
@@ -306,7 +306,7 @@ def configurar_placa(placa, args, perfil, parametros):
 
 
 def medir(args, modelo, perfil, parametros, ruta):
-    from pruebas_pid import Placa
+    from campana_identificacion import Placa
     placa = Placa(args.puerto)
     registro = ruta.with_suffix('.serial.txt').open('x', encoding='utf-8')
 
@@ -400,7 +400,7 @@ def medir(args, modelo, perfil, parametros, ruta):
 
 
 def resumir(ruta, parametros, campana, rampa=None):
-    """Metricas de docs/06 §6.6 (y de la mejora activa); se imprimen y se guardan en el JSON."""
+    """Metricas de docs/05 §5.6 (y de la mejora activa); se imprimen y se guardan en el JSON."""
     try:
         sigma_rel = der.ruido_relativo(campana)
         datos = met.cargar(ruta, rampa_rpm_s=rampa)
@@ -437,9 +437,9 @@ def nombre_captura(tipo, args, *partes):
 
 
 def lazo_abierto(args, modelo):
-    """ENSAYO con angulo fijo (docs/06 §6.5); sin angulo usa D(theta) = alpha - c - b*w0/2."""
+    """ENSAYO con angulo fijo (docs/05 §5.5); sin angulo usa D(theta) = alpha - c - b*w0/2."""
     import consola
-    from pruebas_pid import Placa, correr, esperar_detenido, guardar_grafica
+    from campana_identificacion import Placa, correr, esperar_detenido, guardar_grafica
     campana = RAIZ / 'datos' / args.nombre
     if not 0 < args.motor <= MOTOR_MAXIMO:
         raise ValueError(f'Motor mayor que 0 y hasta {MOTOR_MAXIMO:g} %')
@@ -533,7 +533,7 @@ def cobertura_lazo_abierto(args, modelo, motor):
 
 
 def configuraciones_estudio(args, modelo):
-    """Variantes del estudio de Ki y Kd con Kp fijo (docs/06 §6.5)."""
+    """Variantes del estudio de Ki y Kd con Kp fijo (docs/05 §5.5)."""
     configuraciones = {}
     for caso, kp, ki, kd in der.variantes_estudio(modelo):
         actual = argparse.Namespace(**vars(args))
@@ -597,7 +597,7 @@ def campana(args, modelo):
 
 
 def ganancias_finales(args):
-    """Ganancias de la comparacion final: --kp/--ki/--kd o control/sintonia.json (docs/06 §6.5)."""
+    """Ganancias de la comparacion final: --kp/--ki/--kd o control/sintonia.json (docs/05 §5.5)."""
     if any(getattr(args, g) is not None for g in ('kp', 'ki', 'kd')):
         return dict(kp=args.kp, ki=args.ki, kd=args.kd)
     ruta = RAIZ / 'datos' / args.nombre / 'control' / 'sintonia.json'

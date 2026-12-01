@@ -5,7 +5,7 @@ CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
 CONFIG_LOG_DEFAULT_LEVEL_NONE=y
 CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
 
-# Banco vigente (sensor LM393 de horquilla, disco de 20 ranuras y servo recalibrado, 25 nov 2026). Cableado: docs/02_conexiones.md.
+# Banco vigente (sensor LM393 de horquilla, disco de 20 ranuras y servo recalibrado, 25 nov 2026). Cableado: docs/01_conexiones.md.
 # Pruebas con rango nominal completo: servo 0..180 grados = 500..2500 us, motor 0..100 %.
 # Los extremos del servo no implican recorrido mecanico verificado en el montaje.
 CONFIG_ASM_SENSOR_GPIO=27

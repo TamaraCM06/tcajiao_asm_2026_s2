@@ -67,7 +67,7 @@ static QueueHandle_t pid_cola_servo;
 static volatile bool pid_fallo_servo;
 static double pid_angulo_solicitado;
 
-/* Mejoras del PID (docs/06_control_pid.md §6.7). PID las reinicia a desactivadas. */
+/* Mejoras del PID (docs/05_control.md §5.7). PID las reinicia a desactivadas. */
 #define PID_HISTERESIS_REGIONES 0.05
 #define PID_PERTURBACION_MAXIMA_DEG 20
 #define PID_ANTIBLOQUEO_MUESTRAS_MAXIMAS 20

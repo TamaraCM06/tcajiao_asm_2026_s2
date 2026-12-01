@@ -1,7 +1,7 @@
 # Artículo IEEE del Proyecto 2
 
 Documento LaTeX (IEEEtran, dos columnas, ≤ 4 páginas con referencias, abstract en inglés). Es la
-versión condensada; la documentación completa está en `docs/05` (modelo) y `docs/06` (control). Recuadros en el PDF, que se buscan antes de entregar:
+versión condensada; la documentación completa está en `docs/05` (modelo) y `docs/05` (control). Recuadros en el PDF, que se buscan antes de entregar:
 
 - **PENDIENTE** (naranja): falta un resultado del banco. `\reservar{alto}{...}` ocupa el alto de la
   tabla o figura que vendrá, para que el conteo de páginas sea real; se reemplaza solo cuando

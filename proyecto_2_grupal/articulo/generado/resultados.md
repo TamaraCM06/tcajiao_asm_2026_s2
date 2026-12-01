@@ -1,6 +1,6 @@
 # Resultados de control (generado por articulo/generar.py)
 
-Campaña `identificacion_acrilico_20_40`. Media ± desviación entre capturas completas; métricas de docs/06_control_pid.md §6.6.
+Campaña `identificacion_acrilico_20_40`. Media ± desviación entre capturas completas; métricas de docs/05_control.md §5.6.
 
 ## Sintonía (§6.5)
 

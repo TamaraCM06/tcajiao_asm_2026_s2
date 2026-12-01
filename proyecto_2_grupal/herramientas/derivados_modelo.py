@@ -1,6 +1,6 @@
 """Parametros que se derivan del modelo identificado (modelo.json) y de la campana.
 
-Unica fuente de las reglas de docs/06_control_pid.md: ganancias de diseno, curva inversa del freno,
+Unica fuente de las reglas de docs/05_control.md: ganancias de diseno, curva inversa del freno,
 variantes del estudio de sintonia, angulo del lazo abierto, regiones, perturbacion y antibloqueo.
 La usan control_pid.py (ensayos y simulacion) y articulo/generar.py (valores del articulo).
 """
@@ -14,12 +14,12 @@ import numpy as np
 RAD = 2 * math.pi / 60  # RPM a rad/s
 # Velocidad nominal sin carga del MG90S (hoja de datos): 0,1 s cada 60 grados.
 SERVO_S_POR_GRADO = 0.1 / 60
-# Mejoras (docs/06 §6.7).
+# Mejoras (docs/05 §5.7).
 HISTERESIS_REGIONES = 0.05        # fraccion del umbral
 PERTURBACION_DEG = 2.0           # con 5 grados el freno minimo (contacto + 5) ya frena mas que la rampa
 PERTURBACION_INICIO_MS = 1000.0
 ANTIBLOQUEO_MUESTRAS = 5          # ventana de la desaceleracion estimada, = timeout del sensor a 20 ms
-# Estudio de sintonia (docs/06 §6.5): Kp de trabajo y multiplos de Ki0; Kd absolutos en u por rad/s.
+# Estudio de sintonia (docs/05 §5.5): Kp de trabajo y multiplos de Ki0; Kd absolutos en u por rad/s.
 ESTUDIO_FACTOR_KP = 1.5
 ESTUDIO = [('BASE', 1, 0), ('I0', 0, 0), ('I4', 4, 0), ('D1', 1, 0.0001), ('D3', 1, 0.0003)]
 ESTUDIO_ENSAYO = dict(motor=35, rampa=600, periodo=20, max_freno=155)

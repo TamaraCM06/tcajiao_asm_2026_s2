@@ -69,7 +69,7 @@ def test_fila_nan_de_sensor_no_es_corrupcion_de_formato(control):
         control.leer_fila('20,133,1200,1200,0,0.1,0',20)
 
 
-# --- Regresion con los datos reales y mejoras (docs/06_control_pid.md §6.5-6.8) ---
+# --- Regresion con los datos reales y mejoras (docs/05_control.md §5.5-5.8) ---
 
 import json  # noqa: E402
 

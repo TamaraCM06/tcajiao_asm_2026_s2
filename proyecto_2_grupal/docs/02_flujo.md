@@ -1,9 +1,9 @@
-# 1. Flujo del sistema
+# 2. Flujo del sistema
 
 Cómo viaja un comando desde la PC hasta el disco y de vuelta a un CSV, y en qué orden leer los
 archivos para entenderlo.
 
-## 1.1. Bloques
+## 2.1. Bloques
 
 Azul: comunicación con la PC. Naranja: actuación. Verde: medición (realimentación).
 
@@ -53,7 +53,7 @@ flowchart LR
     style banco fill:none,stroke:#8b949e,stroke-width:1px
 ~~~
 
-## 1.2. Orden de lectura
+## 2.2. Orden de lectura
 
 1. **Cómo se corre todo**: [banco.py](../banco.py), de main hacia arriba (buscar_idf → entorno_idf →
    idf_py → detectar_puerto).
@@ -73,19 +73,19 @@ flowchart LR
 7. **El lado de la PC**: [consola.py](../herramientas/consola.py), clase Banco: traducir
    (alias → comandos), leer (hilo que recibe), mensaje_json (qué hace con cada mensaje);
    luego Captura (escribe el CSV).
-8. **De los ensayos al modelo**: [pruebas_pid.py](../herramientas/pruebas_pid.py) (barrido con el
+8. **De los ensayos al modelo**: [campana_identificacion.py](../herramientas/campana_identificacion.py) (barrido con el
    criterio de estabilidad del firmware, elección de velocidades y ensayos del
    [plan](../herramientas/plan_identificacion.csv)) y [modelo_planta.m](../herramientas/modelo_planta.m)
    (fricción, freno, zona muerta, validación y G(s) para el PID).
-9. **El lazo cerrado** (§1.7): [control_pid.py](../herramientas/control_pid.py) en la PC, que usa
+9. **El lazo cerrado** (§2.7): [control_pid.py](../herramientas/control_pid.py) en la PC, que usa
    [derivados_modelo.py](../herramientas/derivados_modelo.py) (reglas del modelo) y
    [metricas_control.py](../herramientas/metricas_control.py); en el firmware, `controlar_pid` de
    [aplicacion.c](../firmware/src/aplicacion.c) y [pid_controller.c](../firmware/src/pid_controller.c).
-10. **Cómo se prueba sin placa**: [test_registrador.py](../firmware/tests/test_registrador.py), [test_pruebas_pid.py](../firmware/tests/test_pruebas_pid.py)
+10. **Cómo se prueba sin placa**: [test_registrador.py](../firmware/tests/test_registrador.py), [test_campana_identificacion.py](../firmware/tests/test_campana_identificacion.py)
    y los escenarios de [pruebas_host.c](../firmware/tests/pruebas_host.c), que describen el
    comportamiento esperado de cada comando.
 
-## 1.3. Ensayo automático
+## 2.3. Ensayo automático
 
 ~~~mermaid
 %%{init: {"flowchart": {"curve": "stepBefore", "nodeSpacing": 30, "rankSpacing": 50}}}%%
@@ -152,7 +152,7 @@ El mismo porcentaje de motor puede producir distintas RPM entre repeticiones. Es
 comprueba estabilidad aproximada; para comparar ensayos todavía hay que verificar que las
 velocidades iniciales medidas estén dentro de la tolerancia elegida para cada condición.
 
-## 1.4. Diagnóstico del inicio de captura
+## 2.4. Diagnóstico del inicio de captura
 
 El firmware envía un mensaje de tipo estabilidad por cada lectura que cuenta para la decisión.
 La consola muestra esos mensajes directamente, sin aplicar el límite de refresco de pantalla.
@@ -196,7 +196,7 @@ Los mensajes con valores no finitos usan null para conservar JSON válido.
 | Consola con firmware anterior | Conserva el progreso de aceleración mientras no reciba mensajes de estabilidad |
 | Aviso del límite de motor | Usa maximo_impulso_ms recibido de la placa; si falta, muestra un aviso sin inventar la duración |
 
-## 1.5. Fundamento con las mediciones del banco
+## 2.5. Fundamento con las mediciones del banco
 
 El usuario compartió cuatro aceleraciones, dos al 40 %, una al 30 % y una al 20 %.
 Las 215 lecturas mostradas por la consola se conservan, incluidos ceros y lecturas
@@ -228,7 +228,7 @@ a 30 s. El aviso actual usa el límite informado por la ESP32. La tabla reproduc
 de estabilidad; completar cada ensayo exige que su aceptación ocurra antes del límite de
 impulso configurado. Un límite de 30 s deja margen para las cuatro aceptaciones calculadas.
 
-## 1.6. Cierre, muestras y gráfica del CSV
+## 2.6. Cierre, muestras y gráfica del CSV
 
 La consola muestra filas de captura cada 100 ms aproximadamente, sin cambiar el período
 del CSV, inicialmente de 20 ms. Al cerrar, un trabajador independiente lee el CSV completo,
@@ -246,14 +246,14 @@ marca el cambio de freno y el primer cero y declara la integridad reportada en e
 Los errores de firmware añaden parametros con límites de motor, servo, espera y estabilidad.
 La confirmación de CONFIG incluye período, duración y timeout aplicados. La consola prioriza
 los datos de la respuesta y no atribuye un corte externo al límite temporal por suposición.
-El ENSAYO mantiene las tres columnas del CSV; el ensayo PID agrega siete más (§1.7).
+El ENSAYO mantiene las tres columnas del CSV; el ensayo PID agrega siete más (§2.7).
 
-La [guía de capturas y gráficas](04_capturas_y_graficas.md) documenta comandos, interpretación,
+La [guía de capturas y gráficas](03_ejecucion.md) documenta comandos, interpretación,
 dónde queda cada evidencia y la separación entre orden de servo, velocidad estimada y medición física.
 
-## 1.7. Ensayo PID
+## 2.7. Ensayo PID
 
-Ley de control, ganancias, campañas y mejoras: [control PID](06_control_pid.md). El recorrido de un
+Ley de control, ganancias, campañas y mejoras: [control PID](05_control.md). El recorrido de un
 ensayo:
 
 1. `banco.py control` llama a `control_pid.py`, que lee `modelo.json`, calcula el perfil (ganancias,
@@ -261,7 +261,7 @@ ensayo:
 2. Resincroniza la placa (`STOP` + `STATUS`), valida su `CONFIG` contra el modelo y envía `CONFIG`,
    `FRENO` liberado, `PID`, `PIDM`, `PIDR`, `PIDF`, los puntos `PIDP` y `PIDG`/`PIDX`/`PIDA`; cada orden
    espera su confirmación `PID_CONFIG`.
-3. Tras Enter, `ENSAYOPID` repite el ensayo automático de §1.3 (aceleración, estabilidad, corte) pero
+3. Tras Enter, `ENSAYOPID` repite el ensayo automático de §2.3 (aceleración, estabilidad, corte) pero
    sin freno fijo: en cada muestra `adquirir_muestra` llama a `controlar_pid`, que calcula referencia,
    región, antibloqueo, PID y perturbación, y ordena el servo por la tarea de CPU1.
 4. Cada fila del CSV lleva tiempo, ángulo ordenado, velocidad, referencia, error, acción, saturación,

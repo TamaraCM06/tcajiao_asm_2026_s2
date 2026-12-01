@@ -1,6 +1,6 @@
-# 1. Capturas, resumen y gráficas de frenado
+# 3. Ejecución, capturas y gráficas
 
-## 1.1. Instalación (una vez por computadora)
+## 3.1. Instalación (una vez por computadora)
 
 Todo se corre desde proyecto_2_grupal con banco.py, igual en Linux y Windows: en Linux
 `python banco.py <acción>` (en Debian/Ubuntu `python3`), en Windows (PowerShell) `py banco.py <acción>`.
@@ -40,7 +40,7 @@ La ventana de Matplotlib utiliza Qt mediante PySide6-Essentials. Después de act
 repositorio, ejecutar otra vez `python banco.py preparar` para instalar esta dependencia en
 el mismo Python que usa banco.py. La exportación del PNG sigue disponible sin abrir ventanas.
 
-## 1.2. Ejecución
+## 3.2. Ejecución
 
 Ejecutar desde proyecto_2_grupal. El banco utiliza Python y el entorno ESP-IDF 5.5.5
 ya configurado para programar la ESP32. La generación de una gráfica desde CSV también
@@ -56,19 +56,19 @@ funciona sin placa y sin ESP-IDF si Python tiene las dependencias instaladas.
 | Guardar figuras sin abrir el visor | python banco.py consola --nombre Demo --sin-abrir-grafica | Conserva CSV, JSON y PNG al finalizar |
 | Regenerar una figura existente | python banco.py graficar --archivo datos/Demo_m40_f152_10.csv | Lee el archivo y abre el PNG generado |
 | Regenerar sin abrir el visor | python banco.py graficar --archivo datos/Demo_m40_f152_10.csv --sin-abrir-grafica | Genera únicamente el PNG |
-| Campaña de identificación | python banco.py pid | Barrido de velocidad, elige alta y baja, y corre los ensayos del plan uno por Enter ([ensayos y modelo](05_ensayos_y_modelo.md)) |
+| Campaña de identificación | python banco.py pid | Barrido de velocidad, elige alta y baja, y corre los ensayos del plan uno por Enter ([ensayos y modelo](04_modelo.md)) |
 | Modelo de la planta | python banco.py modelo --nombre identificacion_acrilico_20_40 | MATLAB (u Octave) sobre la campaña; deja modelo.json, tablas y figuras |
 | Ensayo PID simulado | python banco.py control --simular | Sin placa; CSV, JSON, PNG y métricas en datos/<campaña>/control/ (Sim_) |
-| Ensayo PID real | python banco.py control -p COM12 --motor 35 --rampa 600 | Pide Enter, corre la rampa e imprime IAE, RMSE, sesgo y saturación ([control PID](06_control_pid.md)) |
+| Ensayo PID real | python banco.py control -p COM12 --motor 35 --rampa 600 | Pide Enter, corre la rampa e imprime IAE, RMSE, sesgo y saturación ([control PID](05_control.md)) |
 | Lazo abierto con freno fijo | python banco.py control -p COM12 --motor 35 --lazo-abierto | Ángulo calculado para la rampa de 600 RPM/s; guarda LA_ con sus métricas |
 | Cobertura de campañas | python banco.py control --listar · --estudio --listar · --final --listar | Cuántas capturas válidas tiene cada caso, sin placa |
 | Campañas de control | python banco.py control -p COM12 --pendientes · --estudio · --final | Casos A-F, estudio de Ki/Kd y comparación final; se reanudan con el mismo comando |
-| Mejoras | python banco.py control -p COM12 --regiones · --perturbacion 2 · --antibloqueo | Puntos extra ([control PID](06_control_pid.md) §6.7); se combinan con --etiqueta |
+| Mejoras | python banco.py control -p COM12 --regiones · --perturbacion 2 · --antibloqueo | Puntos extra ([control PID](05_control.md) §5.7); se combinan con --etiqueta |
 | Predicción de un ensayo nuevo | python banco.py predecir --archivo datos/<captura>.csv | RMSE y paradas del modelo frente a lo medido, con figura |
 | Artículo | articulo/compilar.sh | Regenera valores, tablas, figuras y resultados.md desde datos/ y compila el PDF |
 | Ejecutar verificación en PC | python banco.py pruebas | Pruebas del núcleo C y herramientas Python; no mueve el hardware |
 
-## 1.3. Datos y frecuencias
+## 3.3. Datos y frecuencias
 
 Para las pruebas, el firmware permite motor de 0 a 100 % y servo de 0 a 180°.
 El porcentaje es el ciclo de trabajo PWM del motor. El servo conserva la escala
@@ -105,7 +105,7 @@ el número de fila, tiempo_ms, freno_deg y velocidad_rpm con tres decimales; el 
 | Primer cero | Tiempo del primer 0 RPM posterior al cambio; se informa tanto desde el corte como desde el freno |
 | Transporte | Producidas, enviadas, vencimientos perdidos y pulsos rechazados del mensaje de cierre |
 
-## 1.4. Gráfica automática
+## 3.4. Gráfica automática
 
 Al llegar el cierre, la consola cierra CSV y JSON y entrega el análisis a un trabajador
 independiente. La recepción serial queda libre para otra captura. El trabajador lee el CSV
@@ -134,7 +134,7 @@ proceso independiente, de modo que la consola continúa recibiendo datos mientra
 Los errores del proceso visor quedan en salidas/visores/<captura>.log. La opción
 --sin-abrir-grafica conserva la exportación del PNG sin iniciar la ventana.
 
-## 1.5. Errores y valores efectivos
+## 3.5. Errores y valores efectivos
 
 Los mensajes de error nuevos incluyen los parámetros efectivos de motor, servo y estabilidad.
 La consola prioriza los valores del propio error sobre la configuración que tuviera almacenada.
@@ -151,7 +151,7 @@ Si no existe un valor informado, lo indica en vez de sustituirlo por un límite 
 | Tiempos fraccionarios o no finitos | Se rechazan sin convertirlos silenciosamente en otro valor |
 | Firmware anterior | Se usa la configuración recibida cuando exista; los datos ausentes se declaran no informados |
 
-## 1.6. Dónde queda cada evidencia
+## 3.6. Dónde queda cada evidencia
 
 | Evidencia | Carpeta | La genera |
 |---|---|---|
@@ -167,7 +167,7 @@ Las capturas no se editan ni se borran, tampoco las incompletas: el JSON dice po
 El [escalón histórico de la Tarea 2](../tarea_2/evidencias/banco_anterior/escalon_02.csv), su JSON y
 su registro se conservan en las evidencias del banco anterior.
 
-## 1.7. Verificación en la PC
+## 3.7. Verificación en la PC
 
 `python banco.py pruebas` compila el núcleo del firmware con gcc y dobles del SDK y corre los
 escenarios de `firmware/tests/pruebas_host.c` (ensayo, estabilidad, PID, regiones, perturbación y

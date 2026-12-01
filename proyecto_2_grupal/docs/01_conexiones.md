@@ -1,4 +1,4 @@
-# Conexiones
+# 1. Conexiones
 
 Si se cambia un cable, cambiarlo también en `firmware/sdkconfig.defaults`.
 

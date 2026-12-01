@@ -8,13 +8,13 @@ para quien corre el banco, solo o con Claude Code: copiar desde "Contexto" en un
 
 ## Contexto
 
-Proyecto Grupal 2 de CE 1110 (`ENUNCIADO.md`): banco de frenado con PID digital que mueve el freno
+Proyecto Grupal 2 de CE 1110 (`docs/referencias/enunciado.md`): banco de frenado con PID digital que mueve el freno
 (servo MG90S con zapata) para seguir una rampa decreciente. Entrega: 2 dic 2026, 23:50.
 
 La rama `nf/refactor/entrega-final` deja el código completo y probado **en la PC**; falta correrlo en
 el banco, guardar la evidencia y completar el texto. La documentación describe el sistema como es:
-`docs/05_ensayos_y_modelo.md` (modelo), `docs/06_control_pid.md` (control, campañas, mejoras,
-métricas y formato), `docs/04_capturas_y_graficas.md` (comandos y dónde queda cada evidencia) y el
+`docs/04_modelo.md` (modelo), `docs/05_control.md` (control, campañas, mejoras,
+métricas y formato), `docs/03_ejecucion.md` (comandos y dónde queda cada evidencia) y el
 artículo (`articulo/`). Léelos antes de empezar.
 
 ### Qué cambió en esta rama (respecto a `development`)
@@ -65,9 +65,9 @@ Desde `proyecto_2_grupal`, con `-p <puerto>` si hay más de una placa. Cada ensa
    `python banco.py control --estudio`. Al terminar, `--estudio --listar` debe dar 2/2 en todas las
    variantes.
 3. **Ganancias finales.** `articulo/compilar.sh` y abrir `articulo/generado/resultados.md` (sección
-   Sintonía). Elegir con el criterio de `docs/06` §6.5 (menor IAE, saturación < 20 %, cruces ≤ 2; no
+   Sintonía). Elegir con el criterio de `docs/05` §5.5 (menor IAE, saturación < 20 %, cruces ≤ 2; no
    combinar Ki y Kd sin validar) y crear `datos/identificacion_acrilico_20_40/control/sintonia.json`
-   con el formato de `docs/06` §6.5 y una frase de criterio.
+   con el formato de `docs/05` §5.5 y una frase de criterio.
 4. **Comparación final.** `python banco.py control --final --listar` (dice cuántas faltan; si las
    ganancias finales son las de diseño ya hay 2 de 3 PID por velocidad) y `python banco.py control --final`.
 5. **Mejoras.** Usa las ganancias finales con `--kp --ki --kd` (o las de diseño si no cambiaron):
@@ -90,6 +90,6 @@ Desde `proyecto_2_grupal`, con `-p <puerto>` si hay más de una placa. Cada ensa
    el abstract (150-250 palabras) y conclusiones y recomendaciones.
 3. El recuadro `\contexto{...}` de la Sección III lo completa el grupo (foto, materiales, cambios desde
    la Tarea 2, protecciones). La foto va en `articulo/figuras/`.
-4. Revisar que `docs/06` siga describiendo lo que pasó en el banco; si algo se comportó distinto,
+4. Revisar que `docs/05` siga describiendo lo que pasó en el banco; si algo se comportó distinto,
    documentar la observación (no cambiar la especificación para que calce sin entender por qué).
 5. Commit `docs(articulo): resultados del banco` y avisar para el PR a `development`.

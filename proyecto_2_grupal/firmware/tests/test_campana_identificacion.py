@@ -7,12 +7,12 @@ import pytest
 HERRAMIENTAS = Path(__file__).resolve().parents[2] / "herramientas"
 
 
-# Carga pruebas_pid.py con sus modulos locales, como lo hace banco.py.
+# Carga campana_identificacion.py con sus modulos locales, como lo hace banco.py.
 @pytest.fixture(scope="module")
 def pid():
     with pytest.MonkeyPatch.context() as ajustes:
         ajustes.syspath_prepend(str(HERRAMIENTAS))
-        especificacion = importlib.util.spec_from_file_location("pruebas_pid", HERRAMIENTAS / "pruebas_pid.py")
+        especificacion = importlib.util.spec_from_file_location("campana_identificacion", HERRAMIENTAS / "campana_identificacion.py")
         modulo = importlib.util.module_from_spec(especificacion)
         especificacion.loader.exec_module(modulo)
         yield modulo

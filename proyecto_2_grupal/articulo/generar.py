@@ -26,7 +26,7 @@ import numpy as np  # noqa: E402
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent / "herramientas"))
 import derivados_modelo as der  # noqa: E402  reglas del modelo, comunes con control_pid.py
-import metricas_control as met  # noqa: E402  metricas de docs/06 §6.6
+import metricas_control as met  # noqa: E402  metricas de docs/05 §5.6
 DATOS = AQUI.parent / "datos"
 GEN = AQUI / "generado"
 RPM_A_RAD = 2 * math.pi / 60
@@ -280,7 +280,7 @@ def ensayos_pid(campana, m, pedido, sigma_rel):
     t, ang, w, ref, err, u = columnas(control / f"{nombre}.csv", "tiempo_ms", "freno_deg", "velocidad_rpm",
                                       "referencia_rpm", "error_rpm", "control_norm")
     t = t / 1000
-    # Tramo y métricas de docs/06 §6.6, con el mismo módulo que control_pid.py.
+    # Tramo y métricas de docs/05 §5.6, con el mismo módulo que control_pid.py.
     datos = met.cargar(control / f"{nombre}.csv")
     i0, i1 = met.tramo(datos)
     metricas = met.metricas(datos, sigma_rel)
@@ -678,7 +678,7 @@ def resultados(campana, mod, sigma_rel):
     args = ctl.argumentos().parse_args(["--nombre", campana.name])
     md = ["# Resultados de control (generado por articulo/generar.py)", "",
           f"Campaña `{campana.name}`. Media ± desviación entre capturas completas; métricas de "
-          "docs/06_control_pid.md §6.6.", ""]
+          "docs/05_control.md §5.6.", ""]
 
     def rutas(nombres):
         return [control / n.replace(".json", ".csv") for n in nombres]

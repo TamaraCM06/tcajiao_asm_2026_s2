@@ -10,7 +10,7 @@ Azul: comunicación con la PC. Naranja: actuación. Verde: medición (realimenta
 ~~~mermaid
 %%{init: {"flowchart": {"curve": "stepBefore", "nodeSpacing": 30, "rankSpacing": 50}}}%%
 flowchart LR
-    pc(["<b>PC</b><br/>consola.py<br/>guarda en datos/"])
+    pc(["<b>PC</b><br/>consola.py · control_pid.py<br/>guarda en datos/"])
 
     subgraph esp["ESP32"]
         direction LR
@@ -77,8 +77,10 @@ flowchart LR
    criterio de estabilidad del firmware, elección de velocidades y ensayos del
    [plan](../herramientas/plan_identificacion.csv)) y [modelo_planta.m](../herramientas/modelo_planta.m)
    (fricción, freno, zona muerta, validación y G(s) para el PID).
-9. **Lo que viene**: [pid_controller.h](../firmware/include/pid_controller.h) y
-   [pid_controller.c](../firmware/src/pid_controller.c).
+9. **El lazo cerrado** (§1.7): [control_pid.py](../herramientas/control_pid.py) en la PC, que usa
+   [derivados_modelo.py](../herramientas/derivados_modelo.py) (reglas del modelo) y
+   [metricas_control.py](../herramientas/metricas_control.py); en el firmware, `controlar_pid` de
+   [aplicacion.c](../firmware/src/aplicacion.c) y [pid_controller.c](../firmware/src/pid_controller.c).
 10. **Cómo se prueba sin placa**: [test_registrador.py](../firmware/tests/test_registrador.py), [test_pruebas_pid.py](../firmware/tests/test_pruebas_pid.py)
    y los escenarios de [pruebas_host.c](../firmware/tests/pruebas_host.c), que describen el
    comportamiento esperado de cada comando.
@@ -244,19 +246,25 @@ marca el cambio de freno y el primer cero y declara la integridad reportada en e
 Los errores de firmware añaden parametros con límites de motor, servo, espera y estabilidad.
 La confirmación de CONFIG incluye período, duración y timeout aplicados. La consola prioriza
 los datos de la respuesta y no atribuye un corte externo al límite temporal por suposición.
-El protocolo mantiene las tres columnas del CSV y conserva los motivos existentes.
+El ENSAYO mantiene las tres columnas del CSV; el ensayo PID agrega siete más (§1.7).
 
 La [guía de capturas y gráficas](04_capturas_y_graficas.md) documenta comandos, interpretación,
-las tres capturas conservadas y la separación entre orden de servo, velocidad estimada y medición física.
+dónde queda cada evidencia y la separación entre orden de servo, velocidad estimada y medición física.
 
-## 1.7. Estado de la modificación
+## 1.7. Ensayo PID
 
-| Campo | Estado |
-|---|---|
-| Responsable | Santiago; corrección del criterio de inicio del ensayo |
-| Implementado | Estabilidad en ±7 %, diagnóstico, resumen del CSV, PNG automático y errores con parámetros efectivos |
-| Compatibilidad | Conserva comandos seriales, CSV y espera de freno; añade campos de error y CONFIG, y la acción graficar en PC |
-| Revisión | Código, documentación, enlaces locales y diff revisados |
-| Verificación en PC | 51 pruebas aprobadas con python banco.py pruebas; compilación ESP32 aprobada con ESP-IDF v5.5.5; gráficas de capturas existentes 08, 09 y 10 generadas |
-| Pendiente físico | Cargar el firmware y confirmar mensajes, cierre y apertura del visor durante otra captura real |
-| Siguiente bloque | Consolidar trazabilidad y velocidades iniciales repetibles del roadmap |
+Ley de control, ganancias, campañas y mejoras: [control PID](06_control_pid.md). El recorrido de un
+ensayo:
+
+1. `banco.py control` llama a `control_pid.py`, que lee `modelo.json`, calcula el perfil (ganancias,
+   curva inversa del freno) con `derivados_modelo.py` y, si se pidieron, las mejoras.
+2. Resincroniza la placa (`STOP` + `STATUS`), valida su `CONFIG` contra el modelo y envía `CONFIG`,
+   `FRENO` liberado, `PID`, `PIDM`, `PIDR`, `PIDF`, los puntos `PIDP` y `PIDG`/`PIDX`/`PIDA`; cada orden
+   espera su confirmación `PID_CONFIG`.
+3. Tras Enter, `ENSAYOPID` repite el ensayo automático de §1.3 (aceleración, estabilidad, corte) pero
+   sin freno fijo: en cada muestra `adquirir_muestra` llama a `controlar_pid`, que calcula referencia,
+   región, antibloqueo, PID y perturbación, y ordena el servo por la tarea de CPU1.
+4. Cada fila del CSV lleva tiempo, ángulo ordenado, velocidad, referencia, error, acción, saturación,
+   región, perturbación y antibloqueo. Un segundo continuo en cero cierra el ensayo.
+5. La PC guarda CSV, JSON (modelo, perfil, mejoras, configuración efectiva) y `.serial.txt`, calcula
+   las métricas con `metricas_control.py`, las guarda en el JSON y dibuja el PNG.

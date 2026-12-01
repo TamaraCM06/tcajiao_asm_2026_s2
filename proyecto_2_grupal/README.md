@@ -29,9 +29,11 @@ salidas/        todo lo generado (ignorado por git)
 ## 1.1. Estado
 
 Banco construido, identificación de 32 ensayos con modelo validado, PID en el firmware con
-anticipación y anti-windup, campaña A-F completa y el estudio de Kp con datos. Falta el estudio de
-Ki/Kd, la comparación final de lazo abierto frente a PID y las mejoras; el
-[artículo](articulo/README.md) reserva el espacio de esos resultados.
+anticipación y anti-windup, campaña A-F y estudio de Kp con datos. Implementados y probados en la PC
+(falta medirlos en el banco): estudio de Ki/Kd, comparación final de lazo abierto frente a PID,
+regiones de operación, rechazo de perturbaciones, antibloqueo simplificado y predicción de ensayos
+nuevos. El [artículo](articulo/README.md) toma sus tablas de `datos/` y reserva el espacio de lo que
+falta medir; el resumen de todas las campañas queda en `articulo/generado/resultados.md`.
 
 El [escalón histórico](tarea_2/evidencias/banco_anterior/escalon_02.csv) es del banco anterior
 (TCRT5000, 10 marcas): sirve como referencia de la Tarea 2, no para identificar el banco actual.

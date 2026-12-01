@@ -57,7 +57,15 @@ funciona sin placa y sin ESP-IDF si Python tiene las dependencias instaladas.
 | Regenerar una figura existente | python banco.py graficar --archivo datos/Demo_m40_f152_10.csv | Lee el archivo y abre el PNG generado |
 | Regenerar sin abrir el visor | python banco.py graficar --archivo datos/Demo_m40_f152_10.csv --sin-abrir-grafica | Genera únicamente el PNG |
 | Campaña de identificación | python banco.py pid | Barrido de velocidad, elige alta y baja, y corre los ensayos del plan uno por Enter ([ensayos y modelo](05_ensayos_y_modelo.md)) |
-| Modelo de la planta | python banco.py modelo | MATLAB (u Octave) sobre datos/identificacion; deja modelo.json, tablas y figuras |
+| Modelo de la planta | python banco.py modelo --nombre identificacion_acrilico_20_40 | MATLAB (u Octave) sobre la campaña; deja modelo.json, tablas y figuras |
+| Ensayo PID simulado | python banco.py control --simular | Sin placa; CSV, JSON, PNG y métricas en datos/<campaña>/control/ (Sim_) |
+| Ensayo PID real | python banco.py control -p COM12 --motor 35 --rampa 600 | Pide Enter, corre la rampa e imprime IAE, RMSE, sesgo y saturación ([control PID](06_control_pid.md)) |
+| Lazo abierto con freno fijo | python banco.py control -p COM12 --motor 35 --lazo-abierto | Ángulo calculado para la rampa de 600 RPM/s; guarda LA_ con sus métricas |
+| Cobertura de campañas | python banco.py control --listar · --estudio --listar · --final --listar | Cuántas capturas válidas tiene cada caso, sin placa |
+| Campañas de control | python banco.py control -p COM12 --pendientes · --estudio · --final | Casos A-F, estudio de Ki/Kd y comparación final; se reanudan con el mismo comando |
+| Mejoras | python banco.py control -p COM12 --regiones · --perturbacion 2 · --antibloqueo | Puntos extra ([control PID](06_control_pid.md) §6.7); se combinan con --etiqueta |
+| Predicción de un ensayo nuevo | python banco.py predecir --archivo datos/<captura>.csv | RMSE y paradas del modelo frente a lo medido, con figura |
+| Artículo | articulo/compilar.sh | Regenera valores, tablas, figuras y resultados.md desde datos/ y compila el PDF |
 | Ejecutar verificación en PC | python banco.py pruebas | Pruebas del núcleo C y herramientas Python; no mueve el hardware |
 
 ## 1.3. Datos y frecuencias
@@ -143,30 +151,26 @@ Si no existe un valor informado, lo indica en vez de sustituirlo por un límite 
 | Tiempos fraccionarios o no finitos | Se rechazan sin convertirlos silenciosamente en otro valor |
 | Firmware anterior | Se usa la configuración recibida cuando exista; los datos ausentes se declaran no informados |
 
-## 1.6. Tres capturas conservadas
+## 1.6. Dónde queda cada evidencia
 
-Por solicitud del usuario, datos contiene las tres capturas más recientes del 25 de noviembre
-de 2026, cada una con CSV, JSON y PNG. Se eligieron por fecha del CSV, no por fecha de regeneración
-de la figura. La consola sigue guardando cada captura nueva; esta selección fue una limpieza puntual.
+| Evidencia | Carpeta | La genera |
+|---|---|---|
+| Capturas sueltas de la consola | `datos/<nombre>_m<motor>_f<freno>_NN.csv/.json/.png` | `banco.py consola` |
+| Identificación y modelo | `datos/<campaña>/<grupo>/` y `datos/<campaña>/modelo/` | `banco.py pid`, `banco.py modelo` |
+| Ensayos de control | `datos/<campaña>/control/` (`PID_`, `LA_`, `Sim_`, con `.serial.txt`) | `banco.py control` |
+| Ganancias finales | `datos/<campaña>/control/sintonia.json` | El grupo, tras el estudio de sintonía |
+| Predicciones | `<captura>_prediccion.png/.json` junto a la captura | `banco.py predecir` |
+| Tablas de resultados | `articulo/generado/resultados.md` (y las tablas del artículo) | `articulo/compilar.sh` |
+| Fotos del banco y capturas de pantalla | `docs/capturas/` (`AAAAMMDD_descripcion.png`); la foto del artículo va en `articulo/figuras/` | El grupo |
 
-| Captura | CSV original | JSON original | Gráfica |
-|---|---|---|---|
-| 08 | [CSV 08](../datos/Demo_m40_f152_08.csv) | [JSON 08](../datos/Demo_m40_f152_08.json) | [PNG 08](../datos/Demo_m40_f152_08.png) |
-| 09 | [CSV 09](../datos/Demo_m40_f152_09.csv) | [JSON 09](../datos/Demo_m40_f152_09.json) | [PNG 09](../datos/Demo_m40_f152_09.png) |
-| 10 | [CSV 10](../datos/Demo_m40_f152_10.csv) | [JSON 10](../datos/Demo_m40_f152_10.json) | [PNG 10](../datos/Demo_m40_f152_10.png) |
+Las capturas no se editan ni se borran, tampoco las incompletas: el JSON dice por qué no cuentan.
+El [escalón histórico de la Tarea 2](../tarea_2/evidencias/banco_anterior/escalon_02.csv), su JSON y
+su registro se conservan en las evidencias del banco anterior.
 
-Las demos anteriores se archivaron localmente en salidas/archivo_capturas_20261125 con
-un manifiesto SHA-256. El [escalón histórico de la Tarea 2](../tarea_2/evidencias/banco_anterior/escalon_02.csv),
-su JSON y su registro se conservan en las evidencias del banco anterior.
+## 1.7. Verificación en la PC
 
-## 1.7. Estado y verificación
-
-| Campo | Estado |
-|---|---|
-| Responsable | Santiago; integración de consola y evidencia del banco |
-| Implementado | Más muestras, resumen completo, PNG automático y ventana nativa de Matplotlib, errores con parámetros efectivos y tres capturas seleccionadas |
-| Revisión | Código, documentación, diff, enlaces y figura generada desde la captura 10 |
-| Verificación en PC | 60 pruebas aprobadas con python banco.py pruebas, incluido el renderizado Qt en otro proceso sin mostrar ventanas; PNG de capturas 08, 09 y 10 conservado |
-| Evidencia preservada | CSV y JSON originales; gráficos derivados y estado de integridad explícito |
-| Pendiente físico | Cargar el firmware actualizado y comprobar mensajes y apertura automática del visor durante una sesión real |
-| Continuidad | Comparar los ensayos y avanzar a la identificación de la planta con evidencia repetible |
+`python banco.py pruebas` compila el núcleo del firmware con gcc y dobles del SDK y corre los
+escenarios de `firmware/tests/pruebas_host.c` (ensayo, estabilidad, PID, regiones, perturbación y
+antibloqueo) y las pruebas pytest de las herramientas (consola, campañas, métricas, predicción y
+regresión contra los datos reales). Las pruebas del visor nativo se saltan si falta PySide6. Ninguna
+mueve el hardware: lo que acreditan es el comportamiento del código, no el del montaje.

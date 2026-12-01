@@ -62,13 +62,22 @@ funciona sin placa y sin ESP-IDF si Python tiene las dependencias instaladas.
 
 ## 1.3. Datos y frecuencias
 
+Para las pruebas, el firmware permite motor de 0 a 100 % y servo de 0 a 180°.
+El porcentaje es el ciclo de trabajo PWM del motor. El servo conserva la escala
+500–2500 µs: 90° corresponde a 1500 µs y 153° a 2200 µs. Este rango nominal
+no garantiza que el montaje pueda recorrer sus extremos sin contacto mecánico.
+La consola toma los límites de la placa; después del cambio hay que ejecutar
+`python banco.py flashear` y volver a abrirla. Los ajustes iniciales siguen siendo
+60 % de motor y 153° de freno; `motor 0` detiene el motor. El límite de impulso
+continuo es de 60 s.
+
 | Proceso o parámetro | Valor inicial | Fuente efectiva |
 |---|---|---|
 | Período del CSV | 20 ms, 50 filas/s | Respuesta CONFIG y JSON de la captura |
 | Muestras mostradas durante la captura | Separación mínima de 100 ms, aproximadamente 10/s | Reloj de pantalla de PC; conserva las filas originales del CSV |
 | Diagnóstico de estabilidad | Cinco lecturas nuevas en ±7 %, separadas al menos 500 ms | Firmware y configuración de ensayo recibida |
-| Duración máxima del registro | 30000 ms | Respuesta CONFIG; distinta del tiempo de motor encendido |
-| Impulso máximo continuo del motor | 30000 ms | Configuración de motor enviada por la ESP32 |
+| Duración máxima del registro | 60000 ms | Respuesta CONFIG; distinta del tiempo de motor encendido |
+| Impulso máximo continuo del motor | 60000 ms | Configuración de motor enviada por la ESP32 |
 | Timeout del sensor | 100 ms | Respuesta CONFIG; cero RPM es una inferencia por ausencia de pulsos |
 | Cierre automático tras cero RPM | 1000 ms continuos | Consola; envía STOP y espera el cierre del firmware |
 
@@ -129,7 +138,7 @@ Si no existe un valor informado, lo indica en vez de sustituirlo por un límite 
 | ENSAYO inválido | Informa recorrido de servo y espera máxima efectiva |
 | Freno no liberado | Indica el ángulo de liberación informado |
 | Estabilidad no alcanzada | Indica lecturas, tolerancia y cadencia; no atribuye todo corte al límite de tiempo |
-| Límite de impulso | Muestra maximo_impulso_ms del motor; la configuración vigente equivale a 30 s |
+| Límite de impulso | Muestra maximo_impulso_ms del motor; la configuración vigente equivale a 60 s |
 | CONFIG aceptado | La respuesta de firmware contiene período, duración y timeout realmente aplicados |
 | Tiempos fraccionarios o no finitos | Se rechazan sin convertirlos silenciosamente en otro valor |
 | Firmware anterior | Se usa la configuración recibida cuando exista; los datos ausentes se declaran no informados |

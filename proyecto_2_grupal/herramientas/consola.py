@@ -27,10 +27,10 @@ from mensajes_banco import MOTIVOS, describir_error
 
 DATOS = Path(__file__).resolve().parents[1] / "datos"
 CABECERA = "tiempo_ms,freno_deg,velocidad_rpm"
-DURACION_MS, TIMEOUT_MS = 30000, 100   # captura de 30 s como maximo; 0 RPM tras 100 ms sin ranuras
+DURACION_MS, TIMEOUT_MS = 60000, 100   # captura de 60 s como maximo; 0 RPM tras 100 ms sin ranuras
 # Parametros de los ensayos; los del lazo cerrado (kp, ki, kd, rampa) se agregan aqui.
-# freno None = el maximo calibrado de la placa.
-AJUSTES_INICIALES = {"motor": 60, "freno": None, "espera": 300, "periodo": 20}
+# Conserva el angulo inicial aunque se amplie el rango permitido en la placa.
+AJUSTES_INICIALES = {"motor": 60, "freno": 153, "espera": 300, "periodo": 20}
 UNIDADES = {"motor": "%", "freno": "°", "espera": "ms", "periodo": "ms"}
 PERIODO_MUESTRAS_PANTALLA_S = 0.1  # muestras de captura a 10 Hz en pantalla
 PERIODO_PANTALLA_S = 0.5     # una linea de progreso cada medio segundo
@@ -83,12 +83,16 @@ class Captura:
             self.base = DATOS / f"{nombre}_{n:02d}"
         else:
             self.base, n = DATOS / nombre, 2
-            while self.base.with_suffix(".csv").exists():
+            while self.ruta(".csv").exists():
                 self.base, n = DATOS / f"{nombre}_intento{n}", n + 1
-        self.csv = open(self.base.with_suffix(".csv"), "w", encoding="utf-8")
+        self.csv = open(self.ruta(".csv"), "w", encoding="utf-8")
         self.meta = {"protocolo": 1, "fecha_pc": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                      "receptor": "herramientas/consola.py", "configuracion": {}, "eventos": [], "errores": []}
         self.filas, self.cabecera, self.invalidas = [], False, 0
+
+    def ruta(self, extension):
+        # El nombre puede contener decimales (m42.5); no son una extension que reemplazar.
+        return self.base.parent / (self.base.name + extension)
 
     def linea_datos(self, texto):
         """Guarda una fila valida y la devuelve; las invalidas solo se cuentan."""
@@ -115,9 +119,9 @@ class Captura:
         self.meta.update(fin=fin, muestras_recibidas=len(self.filas), filas_invalidas=self.invalidas,
                          completo=bool(fin and fin.get("completo")) and self.invalidas == 0
                          and fin.get("enviadas") == len(self.filas))
-        self.base.with_suffix(".json").write_text(json.dumps(self.meta, indent=2, ensure_ascii=False) + "\n",
-                                                  encoding="utf-8")
-        return self.base.with_suffix(".csv")
+        self.ruta(".json").write_text(json.dumps(self.meta, indent=2, ensure_ascii=False) + "\n",
+                                     encoding="utf-8")
+        return self.ruta(".csv")
 
 
 class Banco:

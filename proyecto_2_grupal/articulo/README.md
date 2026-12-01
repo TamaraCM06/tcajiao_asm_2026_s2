@@ -1,0 +1,40 @@
+# Artículo IEEE del Proyecto 2
+
+Documento LaTeX (IEEEtran, dos columnas, ≤ 4 páginas con referencias, abstract en inglés). Es la
+versión condensada; la documentación completa está en `docs/05` (modelo) y `docs/06` (control). Recuadros en el PDF, que se buscan antes de entregar:
+
+- **PENDIENTE** (naranja): falta un resultado del banco. `\reservar{alto}{...}` ocupa el alto de la
+  tabla o figura que vendrá, para que el conteo de páginas sea real; se reemplaza solo cuando
+  `generar.py` crea el archivo (`\IfFileExists`).
+- **CONTEXTO** (azul): texto que agrega el grupo (foto, materiales, evolución del montaje).
+
+```bash
+./compilar.sh            # datos -> generado/ -> articulo.pdf
+./compilar.sh --solo-tex # solo LaTeX
+./compilar.sh --limpiar
+PID=PID_m35_20261130_202202_190141 ./compilar.sh   # elegir el ensayo PID de la Sección VI
+```
+
+**Ningún número se escribe a mano en el `.tex`.** `generar.py` lee la campaña
+(`datos/identificacion_acrilico_20_40/`: `indice.csv`, `niveles.json`, `modelo/`, `control/`) y
+escribe en `generado/` las macros (`valores.tex`), las tablas y las figuras. Si cambian los datos,
+se recompila y el texto se actualiza solo. Una cifra nueva en el texto requiere una macro nueva en
+`generar.py`. Necesita Python con numpy y matplotlib (`compilar.sh` usa el de ESP-IDF si existe),
+`rsvg-convert`, `pdflatex`, `bibtex`, IEEEtran y TikZ. Los auxiliares quedan en
+`../salidas/articulo/`; `generado/` y `articulo.pdf` se versionan para compilar sin Python.
+
+| Ruta | Contenido |
+|---|---|
+| `articulo.tex` | Preámbulo, título, autores y orden de secciones |
+| `secciones/00_resumen.tex` | Abstract en inglés (150-250 palabras) y keywords (≤ 6) |
+| `secciones/01_introduccion.tex` | Contexto, alcance (no es un ABS) y organización |
+| `secciones/02_marco_teorico.tex` | Revisión literaria (§2.1, ≤ 1 página), reescrita desde la Tarea 2 |
+| `secciones/03_planta.tex` | §2.2: componentes, conexiones, mesetas, repetibilidad |
+| `secciones/04_modelo.tex` | §2.3: ensayos, modelo, validación, polos y ceros, muestreo |
+| `secciones/05_controlador.tex` | §2.4: lazo, ley de control, discretización, polos del lazo cerrado |
+| `secciones/06_sintonia.tex` | §2.5: primer ensayo PID y sintonía |
+| `secciones/07_experimentos.tex` | §2.6: lazo abierto vs. PID y discusión del tiempo de frenado |
+| `secciones/08_conclusiones.tex` | Conclusiones y recomendaciones |
+| `referencias.bib` | Bibliografía IEEE (base: `tarea_2/referencias.bib`) |
+| `generar.py` | Datos → macros, tablas y figuras |
+| `figuras/` | Foto del banco (CONTEXTO de la Sección III) |

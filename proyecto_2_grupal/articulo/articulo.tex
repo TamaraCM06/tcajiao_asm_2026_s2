@@ -1,0 +1,62 @@
+% Proyecto Grupal 2 (CE 1110): artículo IEEE del banco de frenado con PID digital.
+% Cada sección vive en secciones/NN_*.tex. Compilar con ./compilar.sh.
+% Todos los números salen de generado/valores.tex (generar.py). Falta de datos: \pendiente{...};
+% contexto que debe escribir el grupo: \contexto{...}.
+\documentclass[journal]{IEEEtran}
+\IfFileExists{spanish.ldf}
+  {\usepackage[spanish,es-noshorthands,es-tabla]{babel}}
+  {\usepackage{babel}\babelprovide[import,main]{spanish}
+   \setlocalecaption{spanish}{table}{Tabla}}
+\ifdefined\spanishplainpercent\spanishplainpercent\fi
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% El resumen va en inglés (enunciado §6.a).
+\addto\captionsspanish{\renewcommand{\abstractname}{Abstract}}
+\renewcommand{\IEEEkeywordsname}{Keywords}
+\graphicspath{{figuras/}{generado/}}
+\providecommand{\SI}[2]{\ensuremath{#1\,\mathrm{#2}}}
+
+% Recuadro naranja para lo que falta medir o redactar. Buscar "PENDIENTE" en el PDF antes de entregar.
+\newcommand{\pendiente}[1]{\noindent\fcolorbox{orange}{orange!12}{\parbox{0.95\linewidth}{\footnotesize\textbf{PENDIENTE:} #1}}\par}
+% Recuadro naranja de altura fija: reserva el espacio de una tabla o figura de resultados que aún no existe.
+\newcommand{\reservar}[2]{\noindent\fcolorbox{orange}{orange!12}{\parbox[c][#1][c]{0.95\linewidth}{\centering\footnotesize\textbf{PENDIENTE:} #2}}\par}
+% Recuadro azul para contexto que agrega el grupo (fotos, materiales, historia del montaje). Buscar "CONTEXTO".
+\newcommand{\contexto}[1]{\noindent\fcolorbox{blue!60}{blue!6}{\parbox{0.95\linewidth}{\footnotesize\textbf{CONTEXTO (agregar):} #1}}\par}
+
+\input{generado/valores}
+
+\begin{document}
+\title{Banco didáctico de frenado realimentado con control PID digital sobre un actuador unilateral}
+\author{Nicolás Florez Jiménez,
+        Tamara Vanessa Cajiao Molina,
+        Santiago Robles Obando
+        y~Santiago Boza Quirós%
+\thanks{Escuela de Ingeniería en Computadores, Instituto Tecnológico de Costa Rica. CE 1110 Análisis de
+Señales Mixtas, II semestre 2026. Profesor: Luis Alberto Chavarría Zamora.}}
+
+\maketitle
+
+\input{secciones/00_resumen}
+\input{secciones/01_introduccion}
+\input{secciones/02_marco_teorico}
+\input{secciones/03_planta}
+\input{secciones/04_modelo}
+\input{secciones/05_controlador}
+\input{secciones/06_sintonia}
+\input{secciones/07_experimentos}
+\input{secciones/08_conclusiones}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+\end{document}

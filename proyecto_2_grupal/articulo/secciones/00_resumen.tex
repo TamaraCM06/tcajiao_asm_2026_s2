@@ -1,0 +1,21 @@
+% Resumen en inglés (150-250 palabras) y a lo sumo 6 palabras clave (enunciado §6.a-b).
+% Conteo: detex secciones/00_resumen.tex | wc -w (sin contar el recuadro PENDIENTE).
+\begin{abstract}
+This paper presents a low-cost didactic braking bench in which a digital PID controller regulates
+the angular velocity of a disc during braking. A DC motor spins the disc and is then disconnected;
+a hobby servomotor presses a rubber pad against the disc, and a 20-slot optical sensor read by an
+ESP32 measures the velocity every \ts~ms. The brake can only remove energy, so references are
+reachable decreasing ramps and the controller includes saturation and integrator anti-windup. From
+\ensayosCompletos{} open-loop captures, the plant was modeled as Coulomb plus viscous friction, a
+monotone map from servo angle to braking deceleration with a dead zone, and a first-order brake
+response. On \nValidacion{} captures not used for fitting, the model predicts the velocity within
+\valRmseRel\,\% RMSE of the initial speed. Commanding the brake through the inverse of the map turns
+the plant into a second-order linear system; a model-based feedforward term plus a PI action whose
+zero cancels the friction pole yields a critically damped nominal loop.
+\pendiente{Add one or two sentences with the tuning outcome and the open-loop vs.\ PID comparison
+(IAE, braking time, variability). Keep 150--250 words.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Digital PID control, braking, system identification, friction, anti-windup, sampling.
+\end{IEEEkeywords}

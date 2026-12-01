@@ -1,216 +1,193 @@
-# Modelo ajustado y ensayo de control
+# 6. Control PID
 
-## Qué cambió
+Cómo funciona el lazo cerrado, de dónde salen sus ganancias, cómo se corre y qué campañas existen.
+El modelo que usa está en [ensayos y modelo](05_ensayos_y_modelo.md) §2. Los valores entre
+corchetes son macros de `articulo/generado/valores.tex` (las calcula `articulo/generar.py` desde
+`datos/`); si la campaña cambia, cambian los valores, no las reglas.
 
-La identificación usa las 32 capturas completas: seis caídas libres para fricción,
-22 frenados para ajuste y cuatro validaciones separadas. No se eliminaron ni
-alteraron los CSV. Las versiones anteriores del modelo se copian a
-`datos/<campaña>/modelos_anteriores/<fecha>/` antes de regenerarlo.
+## 6.1. Ley de control
 
-- `modelo_planta.m` llama a `identificar_csv.m`, que usa funciones base de MATLAB.
-- Se reemplazó el ajuste libre de dos parámetros por un perfil de tiempos de
-  respuesta. Para cada tiempo se estima la fuerza a partir de los datos y se
-  impone que no disminuya al aumentar el ángulo.
-- El horizonte de búsqueda temporal sale de los puntos positivos de los CSV:
-  6,52 s en esta campaña. No representa una cota física del servo. También se
-  evalúa respuesta instantánea; no se descarta una captura por estimar tau≈0.
-- Se obtiene una respuesta efectiva por nivel de velocidad. Incluye la dinámica
-  del montaje y del sensor, sin atribuir todo el retardo al servo.
-- El costo robusto reduce el peso de residuos grandes conservando todas las
-  capturas. Su escala se estima con las RPM anteriores al freno y un piso del
-  3 % de la velocidad inicial. Son decisiones del ajuste, no errores del sensor
-  medidos independientemente.
-- La banda de sensibilidad del 5 % del costo muestra si muchos tiempos explican
-  casi igual los datos. No es un intervalo de confianza estadístico.
-- El freno se representa mediante una curva monótona por tramos. No se fuerza
-  un contacto de 137° para aproximar el frenado suave.
-- MATLAB exporta los cálculos y Matplotlib genera las figuras sin abrir ventanas.
+El motor solo acelera el disco: el PID **mueve el freno**. Tras cortar el motor se esperan 300 ms;
+la velocidad medida en ese instante, ω0, inicia la referencia.
 
-## Resultado de la campaña actual
+```text
+ω_ref(t) = max(0, ω0 − α·t)                        α = --rampa (RPM/s)
+e        = ω − ω_ref                                 (rad/s; e > 0 pide más freno)
+u_ff     = sat[0,1]((α − c − b·ω) / Dmax)           anticipación de la pendiente y la fricción
+u[k]     = sat[0,1](u_ff + Kp·e[k] + I[k−1] + d[k])
+I[k]     = I[k−1] + Ki·Ts·e[k]                       Euler hacia adelante; no se actualiza si u está
+                                                     saturada y e empuja hacia ese límite (anti-windup)
+d[k]     = Tf/(Tf+Ts)·d[k−1] + Kd/(Tf+Ts)·(ω[k]−ω[k−1])   Euler hacia atrás, sobre la medición
+θ        = D⁻¹(u·Dmax)                               u = 0 libera a 90°; u menor que el contacto usa
+                                                     el primer ángulo activo (133°)
+```
 
-| Magnitud | Resultado |
-|---|---:|
-| Fricción c | 85,46 RPM/s |
-| Fricción b | 0,09063 s⁻¹ |
-| Tiempo efectivo, nivel alto | 35,6 ms |
-| Banda de sensibilidad, alto | 0–81,1 ms; tiempo poco identificado |
-| Tiempo efectivo, nivel bajo | 420 ms |
-| Banda de sensibilidad, bajo | 366–553 ms |
-| Frenado adicional a 159° | 3043 RPM/s |
-| RMSE medio de validación anterior | 174,6 RPM |
-| RMSE medio de validación actual | 110,3 RPM |
-| Media del RMSE / RPM inicial de cada validación | 9,0 % |
+- La rampa es alcanzable si `c + b·ω0 ≤ α ≤ c + Dmax`; si no, el firmware termina con
+  `pid_rampa_no_alcanzable`.
+- Dmax es la desaceleración de la curva en `--max-freno` (155° por omisión).
+- Implementación: `firmware/src/pid_controller.c` (`pid_paso_con_base`) y
+  `firmware/src/aplicacion.c` (`controlar_pid`). Configuración desde la PC:
+  `herramientas/control_pid.py` (`preparar`).
 
-La validación a 152° y velocidad baja predice parada a 0,66 s frente a 0,50 s
-medidos. Mejoró el error de RPM global, pero no todos los tiempos de parada.
-El modelo sigue siendo aproximado. Las ganancias iniciales no están validadas
-experimentalmente. Tras elegir ajustes con estas validaciones, otras capturas
-independientes deben comprobar su capacidad de predicción.
+## 6.2. Ganancias y su justificación
 
-La transferencia de `modelo.json` es un equivalente nominal con una tau media,
-para entrada normalizada de desaceleración. La simulación usa la curva completa
-y una tau interpolada entre los niveles de velocidad. El control real usa la
-inversa de esa curva para convertir la acción en grados. Una acción cero libera
-el freno a 90°; una acción positiva menor que la primera fuerza caracterizada
-usa el primer ángulo activo, sin inventar datos de contacto intermedios.
+| Elemento | Regla | Por qué |
+|---|---|---|
+| Ki | Ki = Kp·b | El cero del PI, z_c = 1 − b·Ts = 0,9982 [clCeroPI], cancela el polo de fricción −b |
+| Kp | Kp·Dmax = ωc = 1/(4·τ_d), τ_d = max(τ_alto, τ_bajo, Ts) = 420 ms | Con la cancelación, L(s) = ωc/(s(τs+1)) y ζ = 1/(2√(τ·ωc)) = **1** en τ = τ_d: sin oscilación |
+| Kd | 0 | El ruido relativo de la medición es 6,3 % [ruidoRel]; su diferencia entre muestras equivale a 2,7·Dmax [ruidoDerivRel] |
+| Tf | max(Ts, τ_d/2) = 210 ms | Filtro del derivativo cuando Kd > 0 |
 
-## Cómo ejecutarlo
+- Con 155° (Dmax = 2453 RPM/s): Kp0 = 2,316·10⁻³, Ki0 = 0,210·10⁻³ (u por rad/s).
+- Donde τ_n es menor, el mismo diseño queda sobreamortiguado (ζ = 1,36 con τ nominal, 3,4 con
+  τ_alto): robusto pero lento. Lazo cerrado nominal: polos z = 0,9982 (cancela z_c), 0,9858 y
+  0,9297; dominante τ = 1,40 s [clTauDom].
+- Sin anticipación, un lazo de tipo 1 seguiría una rampa de 600 RPM/s con 1008 RPM de error
+  [errRampaSinFF].
+- Controlador: polo en z = 1 (integrador), cero en z_c; con Kd > 0, polo del filtro en z = Tf/(Tf+Ts).
 
-Ejecutar desde `proyecto_2_grupal`.
+## 6.3. Consigna, registro y seguridad
 
-1. Regenerar el modelo cuando cambien los CSV o la identificación:
+- **Consigna**: la define el operador con `banco.py control` (`--motor` velocidad inicial, `--rampa`
+  pendiente, `--max-freno` ángulo máximo). La placa valida cada parámetro.
+- **Registro**: cada ensayo deja CSV, JSON, PNG y `.serial.txt` en `datos/<campaña>/control/` (§6.8).
+- **Seguridad**: `banco.py control` acepta motor hasta 40 % (máximo de la identificación) y ángulo
+  hasta el máximo ensayado del modelo (159°). El firmware limita el impulso del motor a 60 s, lo corta
+  antes de frenar, libera el freno ante plazo perdido, fallo del actuador o falta de pulsos, y `STOP`
+  (Ctrl+C) detiene todo.
 
-   ```powershell
-   python banco.py modelo --nombre identificacion_acrilico_20_40
-   ```
+## 6.4. Cómo ejecutarlo
 
-2. Simular el controlador sin acceder al puerto ni mover hardware:
-
-   ```powershell
-   python banco.py control --nombre identificacion_acrilico_20_40 --simular --motor 35 --rampa 600 --periodo 20
-   ```
-
-3. Programar la ESP32 con la integración del PID:
-
-   ```powershell
-   python banco.py flashear -p COM12
-   ```
-
-4. Ejecutar el ensayo físico:
-
-   ```powershell
-   python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --motor 35 --rampa 600 --periodo 20
-   ```
-
-El programa pide Enter antes del arranque. Acelera hasta cumplir el criterio de
-estabilidad, corta el motor, registra 300 ms de caída libre y toma las RPM
-actuales como inicio de la rampa. El PID aplica la curva descendente hasta
-detenerse. La ESP32 libera el freno al detectar ausencia de pulsos; tras un
-segundo continuo en cero cierra el ensayo. Ctrl+C ordena STOP. El registro y la
-aceleración mantienen cada uno su límite de 60 s. Si la rampa queda fuera de la
-capacidad predicha de frenado, el firmware cancela el ensayo.
-
-`--motor` es porcentaje PWM. `--rampa 600` significa reducir la referencia
-600 RPM por segundo. `--periodo 20` son 20 ms entre pasos del controlador y filas.
-`--max-freno` vale 155° inicialmente y permite limitar el recorrido de este ensayo
-sin cambiar los límites generales de las pruebas manuales. Si el puerto difiere,
-cambiar COM12; sin `-p` se detecta una placa USB-serie única.
-
-Las ganancias iniciales se calculan con el retardo más lento identificado y la
-fuerza disponible hasta el ángulo máximo elegido. Se inicia con Kd=0. El usuario
-puede indicar `--kp`, `--ki` y `--kd` en unidades compatibles con rad/s. El PID
-incluye anticipación de la fricción y la pendiente, saturación y anti-windup
-sobre la acción total. Aumentar ganancias requiere comprobar el seguimiento
-real; la simulación no acredita estabilidad del montaje físico.
-
-Para comparar muestreos, repetir la simulación con `--periodo 40`. Para conservar
-la gráfica sin abrir el visor nativo, añadir `--sin-abrir-grafica`.
-
-## Archivos y protocolo
-
-### Estudio de los tres terminos (apartado 2.5 del enunciado)
-
-El estudio de Kp ya tiene dos valores experimentales. Para estudiar Ki y Kd,
-se conserva Kp=0,00347449, motor 35 %, rampa 600 RPM/s, Ts=20 ms y maximo
-155°. La anticipacion y el filtro derivativo se conservan sin cambios.
-
-| Variante | Ki | Kd | Comparacion |
-|---|---:|---:|---|
-| BASE | 0,000209939 | 0 | PI de trabajo, dos capturas existentes |
-| I0 | 0 | 0 | Proporcional con anticipacion; efecto de retirar integral |
-| I4 | 0,000839756 | 0 | Integral cuatro veces mayor |
-| D1 | 0,000209939 | 0,0001 | Derivada filtrada pequena |
-| D3 | 0,000209939 | 0,0003 | Derivada filtrada mayor |
-
-Ki original corresponde a Ti=Kp/Ki de unos 16,5 s, largo frente al frenado de
-unos segundos. Multiplicarlo por cuatro reduce Ti a 4,1 s para observar su efecto.
-Los Kd candidatos corresponden a Td=Kd/Kp de unos 29 y 86 ms. Con una pendiente
-de 600 RPM/s, su contribucion derivativa estacionaria seria aproximadamente
--0,0063 y -0,0188 unidades de accion, respectivamente: cambios moderados frente
-a la accion observada de alrededor de 0,15. No son ganancias finales ni
-garantizan una mejora; se comparan contra Kd=0. El filtro se mantiene en unos
-210 ms para no confundir su efecto con el de cambiar Kd.
+Desde `proyecto_2_grupal`. Sin `-p` se detecta una placa USB-serie única.
 
 ```powershell
-python banco.py control --nombre identificacion_acrilico_20_40 --estudio --listar
+python banco.py modelo --nombre identificacion_acrilico_20_40                       # regenerar el modelo
+python banco.py control --nombre identificacion_acrilico_20_40 --simular            # sin hardware
+python banco.py flashear -p COM12
+python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --motor 35 --rampa 600 --periodo 20
+```
+
+El programa pide Enter antes del arranque. Acelera hasta el criterio de estabilidad, corta el motor,
+registra 300 ms de caída libre, toma ω0 y aplica la rampa. La placa libera el freno sin pulsos y, tras
+un segundo continuo en cero, cierra el ensayo. `--kp`, `--ki`, `--kd` reemplazan las ganancias de
+§6.2; `--sin-abrir-grafica` guarda el PNG sin abrir el visor. La simulación usa la curva completa y
+τ interpolado; no acredita la estabilidad del montaje físico.
+
+## 6.5. Campañas
+
+Solo cuentan capturas completas, con CSV presente, filas ordenadas, mismo modelo y mismo perfil.
+Las simulaciones y los intentos fallidos no cuentan. Toda campaña se reanuda con el mismo comando.
+
+### Sintonía (enunciado §2.5)
+
+Un término a la vez, motor 35 %, rampa 600 RPM/s, Ts 20 ms, máximo 155°, anticipación y filtro fijos.
+
+| Paso | Variantes | Comando |
+|---|---|---|
+| Kp | Kp0 y 1,5·Kp0 (con Ki0, Kd = 0) | `control` con `--kp` |
+| Ki | Kp = 1,5·Kp0 y Ki en 0 (`I0`), Ki0 (`BASE`) y 4·Ki0 (`I4`) | `control --estudio` |
+| Kd | Kp = 1,5·Kp0, Ki0 y Kd en 10⁻⁴ (`D1`, T_d ≈ 29 ms) y 3·10⁻⁴ (`D3`, T_d ≈ 86 ms) | `control --estudio` |
+
+- Ti = Kp/Ki ≈ 16,5 s con Ki0 es largo frente a un frenado de segundos; 4·Ki0 lo baja a 4,1 s.
+  Con 600 RPM/s, D1 y D3 aportan unas −0,006 y −0,019 unidades de acción frente a ~0,15 observadas.
+- Dos capturas por variante, en dos pasadas de orden inverso.
+- Criterio: menor IAE con saturación < 20 % y como mucho dos cruces de la referencia (§6.6); no se
+  elige por un solo RMSE ni se combinan Ki y Kd sin validar la combinación. Kd = 0 sigue siendo
+  válido si los datos lo respaldan.
+
+```powershell
+python banco.py control --nombre identificacion_acrilico_20_40 --estudio --listar   # cobertura
 python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --estudio
 ```
 
-Se requieren dos capturas completas por variante. Se reutilizan las referencias
-compatibles que ya existen y se realizan dos pasadas en orden inverso, con Enter
-antes de cada ensayo. Cada JSON incluye `caso_estudio` y las ganancias exactas.
-Si una captura falla, se interrumpe la campana; el mismo comando la reanuda.
-Solo se cuentan capturas con el mismo modelo, perfil y datos integros. Mantener
-fuente y montaje, y comparar tambien las RPM iniciales efectivas: igual PWM no
-garantiza igual velocidad inicial.
+### Casos A-F (sensibilidad del PID)
 
-Comparar RMSE, IAE, sesgo, cambios de la orden del servo, saturacion y repetibilidad.
-No seleccionar una variante por un solo RMSE menor ni combinar automaticamente
-la mejor Ki y Kd sin validar esa combinacion. Conservar Kd=0 sigue siendo una
-opcion si las comparaciones respaldan la justificacion tecnica. Este estudio
-no sustituye los experimentos finales del apartado 2.6: lazo abierto frente a
-cerrado, tres repeticiones por condicion y dos velocidades iniciales diferentes.
-
-### Completar la comparacion A-F
-
-Consultar cobertura sin conectar hardware:
+| Caso | Motor | Rampa | Ts | Para qué |
+|---|---|---|---|---|
+| A | 35 % | 600 RPM/s | 20 ms | Referencia |
+| B, C | 35 % | 450, 900 | 20 ms | Pendiente de la rampa |
+| D, E | 30 %, 25 % | 600 | 20 ms | Velocidad inicial |
+| F | 35 % | 600 | 40 ms | Periodo de muestreo (mejora §6.7) |
 
 ```powershell
 python banco.py control --nombre identificacion_acrilico_20_40 --listar
-```
-
-Reanudar solo los casos pendientes hasta tener dos capturas completas de cada uno:
-
-```powershell
 python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --pendientes
 ```
 
-El orden prioriza F (40 ms). A corresponde a motor 35 %, rampa 600 y 20 ms;
-B y C cambian la rampa a 450 y 900; D y E cambian el motor a 30 y 25 %;
-F cambia el periodo a 40 ms. Se conservan maximo de 155° y ganancias iniciales.
-Antes de cada ensayo pide Enter. Si falla uno, la campana se interrumpe;
-se puede reanudar con el mismo comando. Solo cuentan capturas completas con
-CSV presente, filas ordenadas, misma version del modelo y mismo perfil de control.
-Las simulaciones y los intentos fallidos no cuentan.
+### Comparación final (enunciado §2.6)
 
-La conexion resincroniza y reintenta STOP hasta tres veces, verificando despues
-por STATUS que el motor este apagado y no haya ensayo activo. No se reenvian
-automaticamente las ordenes que inician movimiento ni los puntos de la curva.
-Cada intento deja tambien un archivo `.serial.txt` con las lineas recibidas,
-incluida la configuracion inicial y la parada final. Si una fila no se puede
-interpretar, se conserva con su motivo en `lineas_invalidas` del JSON. Se sigue
-recibiendo hasta FIN, pero la captura no se declara completa si hubo lineas
-invalidas o faltan filas. No se rellenan ni interpolan datos.
+Lazo abierto con ángulo fijo frente a PID, mismas condiciones iniciales, 3 repeticiones por condición
+y dos velocidades: motor 35 % (caso A) y 25 % (caso E), rampa 600 RPM/s, ganancias finales.
 
-Las capturas de control se guardan en `datos/<campaña>/control/` como CSV, JSON y
-PNG. `Sim_` identifica simulaciones y `PID_` mediciones. Los nombres son únicos;
-no reemplazan las capturas de identificación. El JSON conserva el modelo, las
-ganancias y los parámetros efectivos, y declara si el transporte fue completo.
+- Ángulo del lazo abierto: el que cumple D(θ) = α − c − b·ω0/2 con ω0 la meseta del motor (137,4° a
+  35 %, 137,8° a 25 % [laAnguloAlto, laAnguloBajo]). Se corre con `--lazo-abierto` (usa `ENSAYO`).
+- En ambos casos la referencia parte de la velocidad medida al frenar; al lazo abierto se le calcula
+  el error contra esa misma rampa.
+- Frenar antes no prueba un mejor control: el mínimo tiempo es el freno al máximo, que equivale a
+  bloquear la rueda. Se compara seguimiento y repetibilidad.
 
-El CSV añade a tiempo, ángulo ordenado y RPM: referencia, error real−referencia,
-acción normalizada y saturación. Las gráficas muestran velocidad/referencia,
-error y ángulo. El núcleo controla en rad/s y el registro muestra RPM.
+## 6.6. Métricas
 
-Comandos serie nuevos, enviados automáticamente por `banco.py control`:
+Tramo evaluado: desde el inicio del frenado (PID: primera muestra con u > 0; lazo abierto: primer
+cambio de ángulo) hasta la primera lectura nula o el fin de la rampa.
 
-| Comando | Argumentos |
+| Métrica | Definición |
 |---|---|
-| PID | Kp Ki Kd; reinicia la configuración de curva y modelo |
+| IAE, RMSE, sesgo, error máximo | Σ\|e\|Δt; √(media e²); media de e (negativo = frena de más); max\|e\| |
+| Tiempo de frenado | Del inicio del frenado a la primera lectura nula |
+| Cruces | Cambios de signo de e entre muestras con \|e\| > 2·σ_rel·ω_ref |
+| Saturación | % de muestras con `saturado = 1` |
+| Variabilidad | Desviación estándar entre repeticiones de IAE y tiempo de frenado |
+
+Las calcula `herramientas/metricas_control.py`; `control_pid.py` imprime el resumen al terminar y
+`articulo/generar.py` arma las tablas del artículo.
+
+## 6.7. Mejoras (puntos extra)
+
+Cada una se compara contra el PID con las ganancias finales, mismo motor y rampa, 3 repeticiones.
+
+| Mejora | Cómo funciona | Cómo se corre |
+|---|---|---|
+| Identificación semiautomática | `banco.py pid` (barrido y plan sin intervención) + `banco.py modelo` (ajuste y validación separada) + `banco.py predecir <csv>` (predice un ensayo nuevo y da RMSE) | `python banco.py predecir datos/<captura>.csv` |
+| Periodos de muestreo | Caso F (40 ms) frente a A (20 ms), mismas reglas de ganancias. El modelo nominal predice casi el mismo polo dominante (1,39 s frente a 1,40 s); las diferencias medibles vienen de la trama repetida del servo y la detección de plazo a 2·Ts | `--periodo 40` |
+| Regiones de operación | Dos juegos de ganancias por velocidad: por encima de 1380 RPM [regUmbral] se diseña con τ = 81 ms [regTau] (Kp 5,2 veces mayor [regFactor]); histéresis ±69 RPM; el integral se conserva al cambiar. Comando `PIDG <kp_alta> <ki_alta> <umbral_rpm>` | `--regiones` |
+| Rechazo de perturbaciones | Desde 1,0 s después del inicio de la rampa, el firmware suma +5° al ángulo del PID sin avisarle (≈ +393 RPM/s de roce [pertDelta]); solo con u > 0. Se mide el error máximo y el tiempo hasta volver a la banda de ruido. Comando `PIDX <delta_deg> <inicio_ms>` | `--perturbacion 5` |
+| Antibloqueo simplificado | Si d̂ = (ω[k−5] − ω[k])/(5·Ts) supera c + b·ω + D(θ[k−1]) + 2,65·ω [abK], se libera el freno 143 ms [abLiberacion] sin ejecutar el PID y luego se reanuda. No mide deslizamiento vehicular. Comando `PIDA <k_ab> <n> <t_lib_ms>`. Escenario: motor 25 %, rampa 2500 RPM/s, máximo 159° | `--antibloqueo` |
+
+## 6.8. Archivos, protocolo serie y robustez
+
+Capturas en `datos/<campaña>/control/`: `PID_` mediciones, `Sim_` simulaciones,
+`LA_` lazo abierto; nombre `<tipo>[_<etiqueta>]_m<motor>_<fecha>_<id>`. El JSON guarda modelo,
+perfil, ganancias, parámetros efectivos de la placa, caso de estudio, líneas inválidas, métricas y si
+el transporte fue completo. CSV del modo PID:
+
+```text
+tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,control_norm,saturado,region,perturbacion_deg,antibloqueo
+```
+
+Las tres últimas columnas valen 0 con su modo desactivado. `freno_deg` es el ángulo ordenado, no una
+medida de la posición del servo. Los ensayos `ENSAYO` conservan su CSV de tres columnas.
+
+| Comando serie | Argumentos |
+|---|---|
+| PID | Kp Ki Kd; reinicia curva, modelo y mejoras |
 | PIDM | c en rad/s², b en s⁻¹, desaceleración máxima en rad/s² |
 | PIDR | pendiente RPM/s, ángulo activo mínimo y máximo |
 | PIDF | constante del filtro derivativo, ms |
 | PIDP | ángulo y fracción de desaceleración; puntos estrictamente crecientes |
+| PIDG, PIDX, PIDA | regiones, perturbación y antibloqueo (§6.7); 0 en el primer valor los desactiva |
 | ENSAYOPID | motor %, espera inicial ms |
 
-Las configuraciones se rechazan durante aceleración o registro. La placa exige
-la configuración completa antes de arrancar. El PID se ejecuta en la tarea de
-adquisición notificada por el temporizador, sin repetir muestras perdidas; una
-demora mayor a dos períodos, fallo persistente de lectura o de actuador termina
-el ensayo y libera el freno. Los ensayos anteriores `ENSAYO` conservan su CSV
-de tres columnas y no ejecutan PID.
-
-La actualizacion PWM del servo durante PID se entrega a una tarea en CPU1 con
-cola de longitud uno: solo conserva la orden mas reciente. El controlador LEDC
-del ESP32 espera la trama anterior dentro de una seccion critica; aislarlo evita
-que esa espera bloquee el muestreo y las interrupciones opticas de CPU0. El CSV
-registra el angulo solicitado, no una medida de la posicion real del servo.
+- Las configuraciones se rechazan durante aceleración o registro; la placa exige la configuración
+  completa antes de arrancar.
+- El PID corre en la tarea de adquisición notificada por el temporizador, sin repetir muestras
+  perdidas. Una demora mayor a dos periodos, un fallo persistente de lectura o del actuador termina el
+  ensayo y libera el freno. Un cero por timeout termina el intervalo inválido, y el segundo de parada
+  debe ser continuo, sin NaN intermedios.
+- La orden PWM del servo va a una tarea en CPU1 con cola de longitud uno, para que la espera del
+  periférico LEDC no bloquee el muestreo ni las interrupciones ópticas de CPU0.
+- La PC resincroniza y reintenta `STOP` hasta tres veces, verificando con `STATUS` que el motor esté
+  apagado y no haya ensayo activo. No reenvía órdenes que inician movimiento ni puntos de la curva.
+  Cada intento deja un `.serial.txt` con todas las líneas recibidas; una fila que no se puede
+  interpretar se guarda en `lineas_invalidas` y la captura no se declara completa. No se rellenan ni
+  interpolan datos.

@@ -87,40 +87,111 @@ freno en grados. Un reintento no pisa el anterior: queda como `..._r01_intento2`
 tienen el mismo formato que los de la consola; `indice.csv` lleva grupo, nivel, repetición, motor,
 freno, archivo, si quedó completo, RPM al cortar y motivo.
 
-## 2. Modelo: `python banco.py modelo`
+## 2. Modelo de la planta: `python banco.py modelo`
 
-La identificación actual y el ensayo en lazo cerrado se describen en
-[modelo ajustado y control PID](06_control_pid.md). La versión actual utiliza una
-curva de frenado por tramos y tiempos efectivos por nivel de velocidad; la
-transferencia lineal exportada es un equivalente nominal.
+`python banco.py modelo --nombre identificacion_acrilico_20_40` corre `herramientas/modelo_planta.m`
+(MATLAB sin interfaz o GNU Octave, solo funciones base), que llama a `identificar_csv.m` y escribe
+en `datos/<campaña>/modelo/`: `modelo.json`, `escalones.csv`, `friccion.csv`, `validacion.csv`,
+`validacion_curvas.csv`, `perfiles_tau.csv` y las figuras. La versión anterior del modelo se copia a
+`modelos_anteriores/<fecha>/` antes de regenerarlo. Los valores entre corchetes son macros de
+`articulo/generado/valores.tex`, calculadas por `articulo/generar.py` desde estos archivos.
 
-Para esta campaña: `python banco.py modelo --nombre identificacion_acrilico_20_40`.
-
-Corre `herramientas/modelo_planta.m` en MATLAB sin abrir la interfaz (si no hay MATLAB, en GNU
-Octave) sobre `datos/identificacion` (`--nombre` para otra campaña). Desde MATLAB también se puede
-ejecutar `modelo_planta` dentro de `herramientas/`. Solo usa funciones base, sin toolboxes.
+### 2.1 Ecuaciones
 
 ```text
-dw/dt = -(c + b·w) - k·max(0, θ - θ_contacto)      θ sigue la orden del servo con constante τ
+dω/dt = −c − b·ω − a                (fricción del eje + freno, en RPM/s)
+τ_n · da/dt + a = D(θ)              (respuesta del freno; τ_n por nivel de velocidad)
+D(θ) = 0 para θ < θ_contacto;  D monótona no decreciente por tramos en [θ_contacto, θ_max]
 ```
 
-| De | Sale |
-|---|---|
-| `caida_libre` | Fricción: c (RPM/s) y b (1/s) |
-| `escalones` y `freno_maximo` | Desaceleración agregada y τ por ensayo; contra el ángulo, la ganancia k y el **ángulo de contacto** (zona muerta) |
-| `validacion` | Predicción con el modelo final y su RMSE |
-| Todo | Planta para el PID con u ∈ [0, 1]: `G(s) = -Ku / ((s + b)(τ s + 1))`; polos y cero discretos con Ts (ZOH); rango de rampas alcanzables desde cada velocidad |
+| Símbolo | Significado | Valor |
+|---|---|---|
+| ω | velocidad del disco | RPM (el PID trabaja en rad/s) |
+| c | fricción de Coulomb por unidad de inercia | 85,5 RPM/s [fricC] |
+| b | fricción viscosa por unidad de inercia | 0,0906 s⁻¹ [fricB] |
+| a | desaceleración que aporta la zapata | RPM/s |
+| D(θ) | mapa estático ángulo → desaceleración | 159 RPM/s a 133° … 3043 RPM/s a 159° [Tabla III] |
+| θ_contacto | primer ángulo con efecto | 133° [contacto]; liberado 90° |
+| τ_alto, τ_bajo | tiempo efectivo de respuesta | 35,6 ms (banda 0-81 ms) [tauAlto]; 420 ms (366-553 ms) [tauBajo] |
 
-Resultados en `datos/identificacion/modelo/`: `modelo.json`, `escalones.csv`, `validacion.csv`,
-`planta.png`, `validacion.png` y `polos_ceros.png`.
+### 2.2 Justificación física, término a término
 
-El máximo del modelo se obtiene de los ángulos efectivamente ensayados (159° con este plan),
-en vez de extrapolar al máximo nominal de 180°. Para calcular las rampas usa la mediana de
-las RPM iniciales registradas en `indice.csv` para cada nivel. Esto admite porcentajes decimales
-y también campañas iniciadas con `--alto/--bajo`, sin depender de las claves JSON del barrido.
+1. **Ecuación de movimiento.** Con el motor en marcha libre (L298N con ENA en bajo), Newton
+   rotacional dividido entre la inercia J da `dω/dt = −τ_r/J − τ_f/J`. Todo se expresa en
+   desaceleraciones: sin sensor de par no se separa J de los pares, y el controlador ordena
+   desaceleraciones. Con la masa y el radio del disco, `J = ½·m·R²` permitiría expresar pares
+   (dato pendiente del grupo).
+2. **Fricción del eje: Coulomb + viscosa.** De las 6 caídas libres se estima la pendiente local cada
+   100 ms con una recta de ±100 ms (471 pares ω, dω/dt [fricN]) y se ajusta `r = c + b·ω` por
+   mínimos cuadrados con c, b ≥ 0 (entre el ajuste completo, solo c y solo b, el de menor error que
+   cumpla la restricción). El residuo punto a punto es grande (489 RPM/s [fricResStd]) porque derivar
+   una medición cuantizada amplifica el ruido; por eso se valida la trayectoria integrada,
+   `ω(t) = (ω0 + c/b)·e^(−bt) − c/b`, que predice el tiempo de cada caída libre hasta su última
+   lectura válida con error medio de 4,9 % y máximo de 7,7 % [caidaTErrMedio, caidaTErrMax]. En el
+   nivel alto el término viscoso es el 69 % de la fricción [fricViscAlto]; en el bajo domina Coulomb.
+   No se modelan la fricción estática ni el efecto Stribeck: en caída libre la última lectura está
+   entre 80 y 106 RPM [caidaUltimaMin/Max] aunque el sensor podría medir hasta 30 RPM
+   (timeout de 100 ms, 20 ranuras) [rpmMinSensor].
+3. **Freno, mapa estático.** La zapata ejerce fricción seca `τ_f = μ·N(θ)·r_z`. N = 0 hasta que la
+   goma toca: zona muerta de 43° desde el liberado [servoGradosContacto]. La fricción seca no depende
+   de la velocidad, así que `D` depende solo de θ: un mismo D ajusta ambos niveles y la validación
+   tiene errores relativos parecidos en los dos (7-11 %). La pendiente de D crece de 43 a 147 RPM/s
+   por grado [pendIni, pendFin] (la goma se endurece al comprimirse); una recta se aleja hasta
+   249 RPM/s (24 %) a 145° [linDesvMax, linDesvRel, linDesvAng]. Por eso D es una tabla monótona por
+   tramos y no una ganancia.
+4. **Freno, dinámica.** El primer orden agrupa el viaje del servo (hoja de datos MG90S: 0,1 s/60° sin
+   carga → 72 ms hasta el contacto y 115 ms hasta 159° [servoViajeContacto, servoViajeMax]), la
+   compresión de la goma y la ventana del estimador (una vuelta: 29 ms en el nivel alto, 91 ms en el
+   bajo [vueltaAlto, vueltaBajo]). τ_alto no queda resuelto (banda < 5·Ts) y es compatible con el
+   viaje del servo; τ_bajo = 420 ms no se explica con esos efectos (suman ≤ ~200 ms) y los datos no
+   permiten atribuir el resto.
+
+### 2.3 Ajuste
+
+- Datos: 22 frenados de ajuste (`escalones`, `freno_maximo`) a ángulo fijo, 4 de validación
+  (`validacion`) que no intervienen en el ajuste, 6 caídas libres. Solo ensayos completos del índice.
+- Cada frenado se recorta desde el cambio de ángulo; la escala de ruido de cada captura es
+  `max(1,4826·MAD de la velocidad previa al freno, 3 % de ω0)`.
+- Las ecuaciones con escalón de ángulo tienen solución cerrada. Para cada candidato de τ_n (0 y 60
+  valores logarítmicos entre Ts/10 y el horizonte observado, 6,52 s) se estima D por ángulo con
+  mínimos cuadrados con pesos de Huber (4 iteraciones) y regresión isótona (D no decrece con θ). τ_alto
+  y τ_bajo se eligen por descenso por coordenadas (4 vueltas) minimizando el costo robusto.
+- Banda de sensibilidad: valores de τ cuyo costo queda dentro del 5 % del mínimo. No es un intervalo
+  de confianza.
+
+### 2.4 Validación
+
+Sobre los 4 ensayos de validación: RMSE medio 110,3 RPM, 9,0 % de la velocidad inicial
+[valRmse, valRmseRel]; diferencia de tiempo de parada hasta 0,16 s [valDifParadaMax]. El modelo sigue
+la pendiente media pero no el final: la última lectura válida está entre 193 y 278 RPM y la siguiente
+es cero [valUltimaMin/Max], porque a esa velocidad la ventana del estimador (~250 ms) dura lo mismo
+que la detención.
+
+### 2.5 Modelo lineal para el control
+
+El controlador ordena `u = a_pedida/Dmax ∈ [0, 1]` y la convierte con la inversa del mapa,
+`θ = D⁻¹(u·Dmax)`. La no linealidad estática se cancela:
+
+```text
+dω/dt = −c − b·ω − a,   τ·da/dt + a = Dmax·u     →     G(s) = Δω/Δu = −Dmax / ((s + b)(τ·s + 1))
+```
+
+- Dmax = 3043 RPM/s = 318,7 rad/s² [kuRpm, kuRad]; τ nominal = 228 ms (media de niveles) [tauMedio].
+- Polos s = −0,0906 y −4,389 s⁻¹; con ZOH y Ts = 20 ms, polos z = 0,9982 y 0,9160 y cero z = −0,9706.
+- c es una perturbación constante conocida: la compensa la anticipación del controlador.
+- Validez: (i) u entre 5,2 % [uContacto] y 1 (zona muerta debajo, prensado arriba); (ii) 250 a
+  2100 RPM; (iii) disco girando; (iv) τ fijo, cuando cambia un orden de magnitud con la velocidad
+  (motiva el control por regiones, [control PID](06_control_pid.md) §6.7).
+
+### 2.6 Periodo de muestreo
+
+Ts = 20 ms: (1) coincide con la trama del servo; (2) llegan 14 pulsos por periodo en el nivel alto y
+4,4 en el bajo [pulsosTsAlto, pulsosTsBajo]; (3) τ_bajo son 21 periodos y ωs es 528 veces la ωc de
+diseño [muestrasTauBajo, razonMuestreo], muy por encima de la regla de 10-40. τ_alto (1,8 periodos)
+no es observable a este Ts.
 
 ## Qué entregar
 
-La carpeta completa `datos/identificacion/` (con `modelo/`), una nota con cualquier cosa rara (la
-goma se movió, la fuente se apagó, un ensayo repetido) y un commit propio (`datos: identificacion`).
-Si un ensayo queda `completo = no`, el índice dice el motivo; volver a correr la campaña lo repite.
+La carpeta completa `datos/<campaña>/` (con `modelo/`), una nota con cualquier cosa rara (la goma se
+movió, la fuente se apagó, un ensayo repetido) y un commit propio (`datos: <campaña>`). Si un ensayo
+queda `completo = no`, el índice dice el motivo; volver a correr la campaña lo repite.

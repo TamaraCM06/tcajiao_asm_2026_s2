@@ -1,0 +1,79 @@
+% Resultados de la parte 4 de la sección 2: ecuación de control, parámetros iniciales y su
+% justificación, periodo de muestreo, discretización, anti-windup, límites y polos/ceros del
+% controlador y del lazo cerrado. Detalle: docs/06_control_pid.md §6.1-6.2.
+\section{Diseño del controlador digital}
+\label{sec:controlador}
+
+\subsection{Ley de control}
+El motor solo acelera el disco; el PID actúa sobre el freno (Fig.~\ref{fig:lazo}). La referencia es
+$\omega_\text{ref}=\max\{0,\omega_0-\alpha t\}$ desde la velocidad medida 300~ms después del corte, y
+es alcanzable si $c+b\omega_0\le\alpha\le c+D_\text{max}$; si no, el firmware la rechaza. Con
+$e=\omega-\omega_\text{ref}$ en rad/s, en cada periodo $k$:
+\begin{align}
+  u[k] &= \operatorname{sat}_{[0,1]}\!\Big(\tfrac{\alpha-c-b\,\omega[k]}{D_\text{max}}+K_pe[k]+I[k-1]+d[k]\Big),\\
+  I[k] &= I[k-1]+K_iT_s\,e[k],\\
+  d[k] &= \tfrac{T_f}{T_f+T_s}\,d[k-1]+\tfrac{K_d}{T_f+T_s}\big(\omega[k]-\omega[k-1]\big).
+\end{align}
+El primer término es una anticipación de la pendiente y la fricción. El integral es Euler hacia
+adelante, $C_I(z)=K_iT_s/(z-1)$, y no se actualiza si el mando está saturado y el error empuja hacia
+ese límite (anti-windup); el derivativo usa Euler hacia atrás sobre la medición con un filtro. Con
+$\omega_cT_s=\wcTs$ la elección entre Euler y Tustin es indiferente~\cite{astrom1997computer}. La
+orden se convierte con $D^{-1}$: $u=0$ libera a \liberado° y una acción menor que la del contacto
+usa el primer ángulo activo.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3.5mm, >=Stealth,
+  b/.style={draw, rounded corners=1pt, minimum height=6mm, align=center, inner sep=2pt},
+  s/.style={draw, circle, inner sep=1pt}]
+  \node (r) {$\omega_\text{ref}$};
+  \node[s, right=of r] (suma) {$\Sigma$};
+  \node[b, right=of suma] (pid) {PI + D\\filtrado};
+  \node[s, right=of pid] (suma2) {$\Sigma$};
+  \node[b, right=of suma2] (inv) {$D^{-1}$\\$u\to\theta$};
+  \node[b, right=of inv] (pl) {servo, zapata\\y disco};
+  \node[b, above=3mm of pid] (ff) {anticipación\\$(\alpha-c-b\omega)/D_\text{max}$};
+  \node[b, below=4mm of inv] (sen) {LM393 +\\ventana de 1 vuelta};
+  \draw[->] (r) -- (suma);
+  \draw[->] (suma) -- node[above] {$e$} (pid);
+  \draw[->] (pid) -- (suma2);
+  \draw[->] (ff) -| (suma2);
+  \draw[->] (suma2) -- node[above] {$u$} (inv);
+  \draw[->] (inv) -- node[above] {$\theta$} (pl);
+  \draw[->] (pl.east) -- ++(2mm,0) |- (sen);
+  \draw[->] (sen) -| node[pos=0.9, left] {$\omega$} (suma);
+\end{tikzpicture}
+\caption{Lazo de control del frenado.}
+\label{fig:lazo}
+\end{figure}
+
+\subsection{Justificación de las ganancias}
+Con $K_i=K_pb$, el PI $K_p(s+b)/s$ tiene su cero en $z_c=1-bT_s=\clCeroPI$, cancela el polo de
+fricción de la ec.~\eqref{eq:planta} y deja
+\begin{equation}
+  L(s)=\frac{K_pD_\text{max}}{s(\tau s+1)},\qquad \zeta=\frac{1}{2\sqrt{\tau K_pD_\text{max}}}.
+  \label{eq:lazo}
+\end{equation}
+Las ganancias iniciales usan el $\tau$ más lento, $\tau_d=\tauBajo$~ms, y
+$K_pD_\text{max}=\omega_c=1/(4\tau_d)=\disenoWc$~rad/s, lo que da $\zeta=\zetaDiseno$: polo doble en
+$s=-\poloDiseno$~s$^{-1}$, sin oscilación. Donde $\tau_n$ es menor, el lazo queda sobreamortiguado
+($\zeta=\zetaMedio$ con el $\tau$ nominal, \zetaAlto{} con $\tau_\text{alto}$): robusto pero lento.
+$K_d=0$: la medición tiene un ruido relativo de \ruidoRel\,\% y su diferencia entre muestras equivale
+a \ruidoDerivRel{} veces $D_\text{max}$, y el lazo ya es críticamente amortiguado. La anticipación es
+necesaria porque un lazo de tipo~1 seguiría una rampa de 600~RPM/s con \errRampaSinFF~RPM de error.
+Con el máximo en \pidMaxDeg° ($D_\text{max}=\pidDmax$~RPM/s) resultan $K_p=\pidKp$, $K_i=\pidKi$ y
+$K_d=\pidKd$, en $u$ por rad/s.
+
+Con la planta discreta, el controlador (polo en $z=1$, cero en $z_c$) y el lazo cerrado nominal tienen
+polos en $z=\clPolos$; descontado el que cancela $z_c$, el dominante tiene una constante de tiempo de
+\clTauDom~s. Al aumentar $K_p$ el lazo nominal sigue estable, pero el amortiguamiento cae bajo 0,6 por encima
+de cinco veces la ganancia inicial (Tabla~\ref{tab:barrido}). Como $\tau_n$
+depende de la velocidad, el modo por regiones usa por encima de \regUmbral~RPM ganancias diseñadas con
+$\tau=\regTau$~ms (\regFactor{} veces mayores), con histéresis y sin reiniciar el integral.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption{Polos del lazo cerrado nominal según $K_p$ ($K_i=K_pb$, $K_d=0$).}
+\label{tab:barrido}
+\input{generado/tabla_barrido_kp}
+\end{table}

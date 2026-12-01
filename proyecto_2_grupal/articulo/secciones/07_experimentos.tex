@@ -1,0 +1,30 @@
+% Resultados de la parte 6 de la sección 2: lazo abierto con acción fija vs. PID con referencia,
+% >= 3 repeticiones por condición y 2 velocidades iniciales; IAE/RMSE, tiempo de frenado,
+% oscilaciones, saturación y variabilidad; por qué frenar más rápido no demuestra un mejor ABS.
+% Protocolo y métricas: docs/06_control_pid.md §6.5-6.6.
+\section{Comparación entre lazo abierto y lazo cerrado}
+\label{sec:experimentos}
+Se comparan el frenado con ángulo fijo y el PID con las ganancias finales y una rampa de 600~RPM/s,
+con el motor al \laMotorAlto\,\% y al \laMotorBajo\,\% y tres repeticiones por condición (12 ensayos). El ángulo
+fijo, \laAnguloAlto° y \laAnguloBajo°, es el que según $D(\theta)$ da la desaceleración que la rampa
+pide a la zapata a la velocidad media, $D=\alpha-c-b\omega_0/2$. En ambos casos la referencia parte
+de la velocidad medida al frenar. Se miden IAE, RMSE, sesgo, tiempo de frenado, cruces de la
+referencia fuera de la banda de ruido y saturación, con media y desviación estándar por condición.
+
+\IfFileExists{generado/tabla_final.tex}{\input{generado/tabla_final}}{%
+\reservar{2.4cm}{Tabla por condición (ensayos \texttt{final\_la\_*} y \texttt{final\_pid\_*}):
+media y desviación de IAE, RMSE, sesgo, tiempo de frenado, cruces y saturación.}}
+\IfFileExists{generado/fig_final.pdf}{\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_final.pdf}
+\caption{Lazo abierto y PID: velocidad frente a la referencia, una repetición por condición.}
+\label{fig:final}\end{figure}}{%
+\reservar{4.6cm}{Figura comparativa: velocidad y referencia, lazo abierto frente a PID, a las dos
+velocidades.}}
+
+\pendiente{Análisis de la comparación con los números de la tabla.}
+
+Una detención más corta no demuestra un mejor control: el tiempo mínimo se logra con el freno al
+máximo desde el inicio, justo lo que un antibloqueo evita porque una rueda bloqueada pierde
+adherencia y el vehículo deja de poder maniobrar~\cite{savaresi2010braking}. Por eso la comparación
+se basa en el seguimiento de la trayectoria y en la repetibilidad, y el tiempo de frenado es un dato
+complementario.

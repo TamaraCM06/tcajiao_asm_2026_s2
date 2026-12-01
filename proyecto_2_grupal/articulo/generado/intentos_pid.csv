@@ -1,0 +1,36 @@
+ensayo,completo,motivo
+PID_m25_20261130_223941_379826,no,STOP: sin confirmacion (ok STOP)
+PID_m25_20261130_223947_070643,si,disco_detenido
+PID_m25_20261130_225738_173035,si,disco_detenido
+PID_m25_20261130_230614_945720,si,disco_detenido
+PID_m25_20261130_230709_254715,si,disco_detenido
+PID_m30_20261130_223841_823744,si,disco_detenido
+PID_m30_20261130_225659_455960,si,disco_detenido
+PID_m30_20261130_230431_322266,si,disco_detenido
+PID_m30_20261130_230531_667557,si,disco_detenido
+PID_m35_20261130_200801_196646,no,FRENO 90: sin respuesta
+PID_m35_20261130_200816_950277,no,FRENO 90: sin respuesta
+PID_m35_20261130_201238_943710,no,pid_plazo_perdido
+PID_m35_20261130_202045_534525,no,velocidad_maxima_no_alcanzada
+PID_m35_20261130_202202_190141,si,disco_detenido
+PID_m35_20261130_223250_336576,no,STOP: sin confirmacion (ok STOP)
+PID_m35_20261130_223516_407697,no,STOP: sin confirmacion (ok STOP)
+PID_m35_20261130_223528_394018,si,disco_detenido
+PID_m35_20261130_223632_285909,no,STOP: sin confirmacion (ok STOP)
+PID_m35_20261130_223638_427983,si,disco_detenido
+PID_m35_20261130_223713_686189,si,disco_detenido
+PID_m35_20261130_224056_830911,no,STOP: sin confirmacion (ok STOP)
+PID_m35_20261130_224101_731688,no,Fila PID no numerica
+PID_m35_20261130_225357_742665,si,disco_detenido
+PID_m35_20261130_225427_083445,si,disco_detenido
+PID_m35_20261130_225523_527604,si,disco_detenido
+PID_m35_20261130_225616_839678,si,disco_detenido
+PID_m35_20261130_230152_069098,si,disco_detenido
+PID_m35_20261130_230243_713361,si,disco_detenido
+PID_m35_20261130_231309_010939,si,disco_detenido
+PID_m35_20261130_231401_251616,si,disco_detenido
+PID_m35_20261130_231501_885579,no,pid_sensor_invalido
+PID_m35_20261130_231526_805698,si,disco_detenido
+PID_m35_20261130_231902_368267,si,disco_detenido
+PID_m35_20261130_231933_612093,si,disco_detenido
+PID_m35_20261130_232754_180942,si,disco_detenido

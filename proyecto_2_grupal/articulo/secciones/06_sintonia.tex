@@ -20,7 +20,8 @@ evaluado.}
 
 La sintonía mantiene motor, rampa, periodo, ángulo máximo, anticipación y filtro: un término a la
 vez, dos capturas por variante. Primero $K_p$: la ganancia inicial y \estKpFactor{} veces
-mayor (\estKpBase{} y \estKpAlto$\times10^{-3}$, Tabla~\ref{tab:barrido}). Con la mayor, $K_i$ en 0, el valor inicial
+mayor (\estKpBase{} y \estKpAlto$\times10^{-3}$, Tablas~\ref{tab:barrido}
+y~\ref{tab:sintonia}). Con la mayor, $K_i$ en 0, el valor inicial
 ($T_i=K_p/K_i\approx\estTi$~s, largo frente al frenado) y \estKiFactor{} veces ese valor; y $K_d$ en
 \estKdUno{} y \estKdTres$\times10^{-4}$ ($T_d$ de \estTdUno{} y \estTdTres~ms), con el filtro sin
 cambios para no confundir sus efectos. Se eligen las ganancias de menor IAE con menos de 20\,\% de
@@ -28,5 +29,6 @@ saturación y como mucho dos cruces de la referencia, sin combinar $K_i$ y $K_d$
 combinación.
 
 \IfFileExists{generado/tabla_sintonia.tex}{\input{generado/tabla_sintonia}}{%
-\reservar{3.4cm}{Tabla de sintonía (siete ensayos \texttt{sint\_*}): IAE, RMSE, sesgo, cruces y
-saturación por ensayo; ganancias finales y su justificación en el texto.}}
+% Con la tabla completa: analizarla aquí y declarar las ganancias finales (control/sintonia.json).
+\reservar{3.4cm}{Tabla de sintonía (\texttt{banco.py control --estudio}): IAE, RMSE y sesgo por
+variante; ganancias finales y su justificación en el texto.}}

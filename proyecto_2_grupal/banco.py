@@ -158,7 +158,7 @@ def construir_modelo(nombre):
 def main():
     opciones = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     opciones.add_argument("accion", choices=["preparar", "compilar", "flashear", "consola", "monitor", "graficar",
-                                             "pid", "modelo", "menuconfig", "pruebas", "limpiar"])
+                                             "pid", "modelo", "control", "menuconfig", "pruebas", "limpiar"])
     opciones.add_argument("-p", "--puerto")
     opciones.add_argument("--nombre", default="ensayo", help="prefijo de las capturas en datos/")
     opciones.add_argument("--archivo", type=Path, help="CSV para la accion graficar")
@@ -167,6 +167,12 @@ def main():
     opciones.add_argument("--alto", help="pid: %% de motor de la velocidad alta (omite el barrido)")
     opciones.add_argument("--bajo", help="pid: %% de motor de la velocidad baja (omite el barrido)")
     opciones.add_argument("--motor", type=float, nargs="+", help="pid: porcentajes del barrido (20..40)")
+    opciones.add_argument("--simular", action="store_true", help="control: simulacion sin conectar hardware")
+    opciones.add_argument("--rampa", type=float, default=600, help="control: pendiente descendente en RPM/s")
+    opciones.add_argument("--periodo", type=int, default=20, help="control: periodo de muestreo en ms")
+    opciones.add_argument("--max-freno", type=float, default=155, help="control: maximo angulo del ensayo")
+    for ganancia in ("kp", "ki", "kd"):
+        opciones.add_argument("--"+ganancia, type=float, help="control: ganancia para rad/s")
     args = opciones.parse_args()
     if args.accion == "pid" and (args.alto is None) != (args.bajo is None):
         opciones.error("pid requiere --alto y --bajo juntos")
@@ -182,6 +188,19 @@ def main():
         fallar("no se encontro ESP-IDF 5.5 ni su entorno de Python; revisar docs/04_capturas_y_graficas.md")
     usar_python_idf(idf)
     entorno = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+
+    if args.accion == "control":
+        if args.motor and len(args.motor)!=1:
+            opciones.error("control acepta un unico --motor")
+        nombre=args.nombre if args.nombre!="ensayo" else "identificacion_acrilico_20_40"
+        orden=[sys.executable,str(RAIZ/"herramientas/control_pid.py"),"--nombre",nombre,
+               "--motor",str(args.motor[0] if args.motor else 35),"--rampa",str(args.rampa),
+               "--periodo",str(args.periodo),"--max-freno",str(args.max_freno)]
+        orden += ["--simular"] if args.simular else ["--puerto",detectar_puerto(args.puerto)]
+        for ganancia in ("kp","ki","kd"):
+            if getattr(args,ganancia) is not None: orden += ["--"+ganancia,str(getattr(args,ganancia))]
+        if args.sin_abrir_grafica: orden += ["--sin-abrir-grafica"]
+        return subprocess.run(orden,env=entorno).returncode
 
     if args.accion == "preparar":
         return subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(RAIZ / "requirements.txt")]).returncode

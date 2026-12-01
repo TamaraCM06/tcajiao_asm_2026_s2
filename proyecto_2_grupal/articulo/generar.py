@@ -13,12 +13,17 @@ import json
 import math
 from pathlib import Path
 
+import sys
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI.parent / "herramientas"))
+import derivados_modelo as der  # noqa: E402  reglas del modelo, comunes con control_pid.py
+import metricas_control as met  # noqa: E402  metricas de docs/06 §6.6
 DATOS = AQUI.parent / "datos"
 GEN = AQUI / "generado"
 RPM_A_RAD = 2 * math.pi / 60
@@ -142,7 +147,7 @@ def modelo(campana, m):
     m["ceroZ"] = num(cero_z, 4)
     m["valRmse"] = num(mod["validacion_rmse_rpm"], 1)
     # Regla de control_pid.py: tau más lento identificado, wc = 1/(4 tau), Kp = wc/Dmax, Ki = Kp b.
-    tau_dis = max(fz["tau_alto_s"], fz["tau_bajo_s"], mod["ts_s"])
+    tau_dis = der.tau_diseno(mod, mod["ts_s"])
     m["disenoWc"] = num(1 / (4 * tau_dis), 3)
     m["razonMuestreo"] = num(2 * math.pi / mod["ts_s"] / (1 / (4 * tau_dis)), 0)
     m["valRmseRel"] = num(100 * mod["validacion_rmse_relativo"], 1)
@@ -244,7 +249,7 @@ def figura_validacion(campana, m):
     plt.close(fig)
 
 
-def ensayos_pid(campana, m, pedido):
+def ensayos_pid(campana, m, pedido, sigma_rel):
     """Tabla de intentos y métricas del ensayo PID de la Sección VI.
 
     Sin --pid se toma el primer ensayo completo (por fecha) con las ganancias iniciales del modelo
@@ -269,17 +274,15 @@ def ensayos_pid(campana, m, pedido):
     if not nombre:
         return None
     d = json.loads((control / f"{nombre}.json").read_text(encoding="utf-8"))
-    t, ang, w, ref, err, u, sat = columnas(control / f"{nombre}.csv", "tiempo_ms", "freno_deg", "velocidad_rpm",
-                                           "referencia_rpm", "error_rpm", "control_norm", "saturado")
+    t, ang, w, ref, err, u = columnas(control / f"{nombre}.csv", "tiempo_ms", "freno_deg", "velocidad_rpm",
+                                      "referencia_rpm", "error_rpm", "control_norm")
     t = t / 1000
-    # Tramo evaluado: desde que el PID actúa (u > 0) hasta la primera lectura nula o el fin de la rampa.
-    activo = np.flatnonzero(u > 0)
-    i0 = activo[0]
-    nulos = np.flatnonzero((w <= 0) & (np.arange(len(w)) > i0))
-    fin_ref = np.flatnonzero((ref <= 0) & (np.arange(len(ref)) > i0))
-    i1 = min(nulos[0] if len(nulos) else len(w), fin_ref[0] if len(fin_ref) else len(w))
+    # Tramo y métricas de docs/06 §6.6, con el mismo módulo que control_pid.py.
+    datos = met.cargar(control / f"{nombre}.csv")
+    i0, i1 = met.tramo(datos)
+    metricas = met.metricas(datos, sigma_rel)
     e = err[i0:i1]
-    dt = np.diff(t[i0:i1 + 1])
+    nulos = np.flatnonzero((w <= 0) & (np.arange(len(w)) > i0))
     cfg = d["configuracion"]["pid"]
     perfil = d.get("perfil", {})
     m["pidNombre"] = nombre.replace("_", "\\_")
@@ -294,11 +297,11 @@ def ensayos_pid(campana, m, pedido):
     m["pidDmax"] = num(perfil.get("dmax", float("nan")), 0)
     m["pidWcero"] = num(w[i0], 0)
     m["pidDuracionRampa"] = num(w[i0] / cfg["pendiente_rpm_s"], 1)
-    m["pidRmse"] = num(math.sqrt(np.mean(e ** 2)), 1)
-    m["pidIae"] = num(float(np.sum(np.abs(e) * dt)), 0)
-    m["pidSesgo"] = num(float(np.mean(e)), 0)
-    m["pidErrMax"] = num(float(np.max(np.abs(e))), 0)
-    m["pidSat"] = num(100 * float(np.mean(sat[i0:i1])), 1)
+    m["pidRmse"] = num(metricas["rmse"], 1)
+    m["pidIae"] = num(metricas["iae"], 0)
+    m["pidSesgo"] = num(metricas["sesgo"], 0)
+    m["pidErrMax"] = num(metricas["error_max"], 0)
+    m["pidSat"] = num(metricas["saturacion"], 1)
     # Anticipación que suma el firmware: (pendiente - c - b*omega)/Dmax, recortada a [0, 1] (aplicacion.c).
     base = np.clip((cfg["pendiente_rpm_s"] - perfil["c"] - perfil["b"] * w[i0:i1]) / perfil["dmax"], 0, 1)
     m["pidBaseMin"] = num(float(base.min()), 3)
@@ -310,8 +313,8 @@ def ensayos_pid(campana, m, pedido):
     m["pidUMax"] = num(float(u[i0:i1].max()), 3)
     m["pidAngMin"] = num(float(ang[i0:i1].min()), 1)
     m["pidAngMax"] = num(float(ang[i0:i1].max()), 1)
-    m["pidTramo"] = num(t[i1 - 1] - t[i0], 2)
-    m["pidTparada"] = num((t[nulos[0]] - t[i0]) if len(nulos) else float("nan"), 2)
+    m["pidTramo"] = num(metricas["tramo_s"], 2)
+    m["pidTparada"] = num(metricas["tiempo_frenado"], 2)
     m["pidUltimaRpm"] = num(w[nulos[0] - 1] if len(nulos) else float("nan"), 0)
     fin = d["fin"]
     m["pidDtMin"] = num(fin["dt_min_us"] / 1000, 2)
@@ -465,26 +468,15 @@ def fisica(campana, mod, m):
     m["pendFin"] = num((dd[-1] - dd[-2]) / (ang[-1] - ang[-2]), 0)
 
     # Viaje del servo con la velocidad nominal sin carga de la hoja de datos: 0,1 s / 60° [mg90s].
-    vel = 0.1 / 60
+    vel = der.SERVO_S_POR_GRADO
     lib = mod["freno"]["liberado_deg"]
     m["servoViajeContacto"] = num((mod["freno"]["contacto_observado_deg"] - lib) * vel * 1000, 0)
     m["servoViajeMax"] = num((mod["freno"]["maximo_deg"] - lib) * vel * 1000, 0)
     m["servoGradosContacto"] = num(mod["freno"]["contacto_observado_deg"] - lib, 0)
 
     # Ruido de la medición en los 300 ms previos al freno (residuo de una recta), escalones de ajuste.
-    residuos, relativos = [], []
-    for f in leer_csv(campana / "indice.csv"):
-        if f["grupo"] not in ("escalones", "freno_maximo") or f["completo"] != "si":
-            continue
-        t, th, wv = columnas(campana / f["archivo"], "tiempo_ms", "freno_deg", "velocidad_rpm")
-        k_esc = int(np.flatnonzero(th != th[0])[0])
-        if k_esc >= 5:
-            p = np.polyfit(t[:k_esc], wv[:k_esc], 1)
-            r = wv[:k_esc] - np.polyval(p, t[:k_esc])
-            residuos.extend(r)
-            relativos.extend(r / np.mean(wv[:k_esc]))
-    sigma = float(np.std(residuos, ddof=1))
-    sigma_rel = float(np.std(relativos, ddof=1))
+    dispersion = der.ruido(campana)
+    sigma, sigma_rel = dispersion["absoluto"], dispersion["relativo"]
     m["ruidoRel"] = num(100 * sigma_rel, 1)
     m["ruidoW"] = num(sigma, 0)
     m["ruidoDeriv"] = num(math.sqrt(2) * sigma / mod["ts_s"], 0)
@@ -492,7 +484,7 @@ def fisica(campana, mod, m):
     # Regla de diseño: tau_d = tau más lento, wc = 1/(4 tau_d). Con la cancelación del PI,
     # L(s) = wc/(s(tau s + 1)) y el lazo cerrado tau s^2 + s + wc = 0 tiene zeta = 1/(2 sqrt(tau wc)).
     fz = mod["freno"]
-    tau_d = max(fz["tau_alto_s"], fz["tau_bajo_s"], mod["ts_s"])
+    tau_d = der.tau_diseno(mod, mod["ts_s"])
     wc = 1 / (4 * tau_d)
     m["zetaDiseno"] = num(1 / (2 * math.sqrt(tau_d * wc)), 2)
     m["zetaAlto"] = num(1 / (2 * math.sqrt(fz["tau_alto_s"] * wc)), 1)
@@ -532,24 +524,24 @@ def zeta_z(p, ts):
     return min(zetas), -1 / max(x.real for x in s)
 
 
-def mejoras(mod, sigma_rel, m):
+def mejoras(campana, mod, sigma_rel, m):
     """Números de diseño de las mejoras: regiones, periodo de 40 ms, antibloqueo y perturbación.
 
     Mismas reglas que el diseño base (wc = 1/(4 tau), Kp = wc/Dmax, Ki = Kp b), aplicadas a cada caso.
     """
-    fz, fr, ident = mod["freno"], mod["friccion"], mod["identificacion"]
+    fz, fr = mod["freno"], mod["friccion"]
     b, c = fr["b_1_s"], fr["c_rpm_s"]
     dmax_rad = fz["desaceleraciones_rpm_s"][-1] * RPM_A_RAD
     tau_b = fz["tau_bajo_s"]
     # Región alta: tau = borde superior de la banda de sensibilidad (tau_alto no queda resuelto).
-    tau_r = ident["tau"]["alto"]["banda_sensibilidad_5pct_s"][1]
+    tau_r = der.ganancias_region_alta(mod, fz["desaceleraciones_rpm_s"][-1], mod["ts_s"])["tau_s"]
     wc_b, wc_r = 1 / (4 * tau_b), 1 / (4 * tau_r)
-    umbral = (fz["rpm_niveles"][0] + fz["rpm_niveles"][1]) / 2
+    umbral = der.umbral_regiones(mod)
     m["regTau"] = num(tau_r * 1000, 0)
     m["regWc"] = num(wc_r, 2)
     m["regFactor"] = num(wc_r / wc_b, 1)
     m["regUmbral"] = num(umbral, 0)
-    m["regHist"] = num(0.05 * umbral, 0)
+    m["regHist"] = num(der.HISTERESIS_REGIONES * umbral, 0)
     m["regZetaAlto"] = num(1 / (2 * math.sqrt(fz["tau_alto_s"] * wc_r)), 1)
     m["regTauLc"] = num(2 * tau_r, 2)
 
@@ -571,8 +563,8 @@ def mejoras(mod, sigma_rel, m):
     # Antibloqueo: desaceleración estimada con una diferencia de n = 5 muestras (100 ms, el timeout del sensor).
     # El ruido medido es relativo (sigma_rel de la velocidad), así que el margen escala con omega:
     # d_lim(omega, theta) = c + b omega + D(theta) + 3 sqrt(2) sigma_rel omega / (n Ts).
-    n_ab, ts = 5, mod["ts_s"]
-    k_ab = 3 * math.sqrt(2) * sigma_rel / (n_ab * ts)
+    n_ab, ts = der.ANTIBLOQUEO_MUESTRAS, mod["ts_s"]
+    k_ab = der.k_antibloqueo(sigma_rel, ts, n_ab)
     m["abN"] = n_ab
     m["abVentana"] = num(n_ab * ts * 1000, 0)
     m["abK"] = num(k_ab, 2)
@@ -581,28 +573,24 @@ def mejoras(mod, sigma_rel, m):
     m["abUmbralEj"] = num(c + b * w_ej + d_ej + k_ab * w_ej, 0)
     m["abMargenEj"] = num(k_ab * w_ej, 0)
     m["abBloqueoEj"] = num(w_ej / (n_ab * ts), 0)
-    m["abLiberacion"] = num(1000 * (fz["contacto_observado_deg"] - fz["liberado_deg"]) * 0.1 / 60 * 2, 0)
+    m["abLiberacion"] = num(der.t_liberacion_ms(mod), 0)
 
     # Perturbación: escalón de +5° sobre el ángulo que ordena el PID, a 1 s del inicio de la rampa.
     # Equivale a la diferencia de D(theta) entre el ángulo de operación del primer ensayo y +5°.
-    ang = np.array(fz["angulos_deg"], float)
-    dd = np.array(fz["desaceleraciones_rpm_s"], float)
     base = 136.0
-    m["pertGrados"] = 5
-    m["pertInicio"] = num(1.0, 1)
-    m["pertDelta"] = num(float(np.interp(base + 5, ang, dd) - np.interp(base, ang, dd)), 0)
+    m["pertGrados"] = num(der.PERTURBACION_DEG, 0)
+    m["pertInicio"] = num(der.PERTURBACION_INICIO_MS / 1000, 1)
+    m["pertDelta"] = num(der.desaceleracion(mod, base + der.PERTURBACION_DEG) - der.desaceleracion(mod, base), 0)
     m["pertBase"] = num(base, 0)
 
     # Lazo abierto de la comparación final: ángulo cuya D iguala la desaceleración que la rampa pide a la
     # zapata a la velocidad media de la rampa, D(theta) = alpha - c - b omega0/2 (inversa por interpolación).
-    niveles = json.loads((DATOS / m.campana_nombre / "niveles.json").read_text(encoding="utf-8"))["mesetas_rpm"]
     for motor, clave in ((35, "Alto"), (25, "Bajo")):
-        w0 = float(niveles[str(motor)])
-        pedida = 600 - c - b * w0 / 2
+        w0 = der.meseta(campana, motor)
         m[f"laMotor{clave}"] = motor
         m[f"laW{clave}"] = num(w0, 0)
-        m[f"laD{clave}"] = num(pedida, 0)
-        m[f"laAngulo{clave}"] = num(float(np.interp(pedida, dd, ang)), 1)
+        m[f"laD{clave}"] = num(600 - c - b * w0 / 2, 0)
+        m[f"laAngulo{clave}"] = num(der.angulo_lazo_abierto(mod, w0, 600), 1)
     # Estudio del derivativo: T_d = Kd/Kp en tau_d/2 y tau_d (el cero del PD cancela el polo del actuador en T_d = tau).
     m["tdMedio"] = num(tau_b / 2 * 1000, 0)
     m["tdLento"] = num(tau_b * 1000, 0)
@@ -612,11 +600,8 @@ def estudio_ganancias(campana, mod, m):
     """Valores del estudio de sintonía tal como los usa herramientas/control_pid.py.
 
     Kp de las variantes reales: ganancias de las capturas PID completas a 35 %, 600 RPM/s y 20 ms.
-    Ki y Kd de las variantes: constante ESTUDIO de control_pid.py (misma fuente que los ensayos).
+    Ki y Kd de las variantes: derivados_modelo.variantes_estudio (misma fuente que los ensayos).
     """
-    import sys
-    sys.path.insert(0, str(AQUI.parent / "herramientas"))
-    from control_pid import ESTUDIO
     kps = set()
     for ruta in (campana / "control").glob("PID_*.json"):
         d = json.loads(ruta.read_text(encoding="utf-8"))
@@ -628,7 +613,7 @@ def estudio_ganancias(campana, mod, m):
     m["estKpBase"] = num(kps[0] * 1000, 3)
     m["estKpAlto"] = num(kps[-1] * 1000, 3)
     m["estKpFactor"] = num(kps[-1] / kps[0], 1)
-    variantes = {nombre: (ki, kd) for nombre, ki, kd in ESTUDIO}
+    variantes = {nombre: (ki, kd) for nombre, _, ki, kd in der.variantes_estudio(mod)}
     ki0 = variantes["BASE"][0]
     m["estKiFactor"] = num(variantes["I4"][0] / ki0, 0)
     m["estTi"] = num(kps[-1] / ki0, 1)
@@ -667,11 +652,11 @@ def main():
     muestreo(mod, m)
     sigma_rel = fisica(campana, mod, m)
     estudio_ganancias(campana, mod, m)
-    mejoras(mod, sigma_rel, m)
+    mejoras(campana, mod, sigma_rel, m)
     figura_freno(mod)
     figura_registro(campana, mod)
     figura_validacion(campana, m)
-    cfg, perfil = ensayos_pid(campana, m, args.pid) or (None, None)
+    cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")

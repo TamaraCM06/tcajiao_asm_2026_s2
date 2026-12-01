@@ -25,6 +25,9 @@ import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
 RAIZ = Path(__file__).resolve().parent
 FIRMWARE = RAIZ / "firmware"
 SALIDAS = RAIZ / "salidas"
@@ -143,7 +146,13 @@ def construir_modelo(nombre):
     else:
         argumentos = [programa, "--no-gui", "--eval", orden]
     print(f"banco: {tipo} → datos/{nombre}/modelo/")
-    return subprocess.run(argumentos).returncode
+    resultado = subprocess.run(argumentos).returncode
+    if resultado == 0:
+        idf = buscar_idf()
+        python = str(idf[2]) if idf else sys.executable
+        resultado = subprocess.run([python, str(RAIZ/'herramientas/graficas_modelo.py'),
+                                    str(carpeta/'modelo')], env=dict(os.environ,PYTHONUTF8='1')).returncode
+    return resultado
 
 
 def main():

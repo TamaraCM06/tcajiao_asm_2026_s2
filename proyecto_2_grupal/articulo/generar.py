@@ -13,8 +13,11 @@ import json
 import math
 from pathlib import Path
 
+import os
 import sys
 
+# Figuras reproducibles: sin fecha de creación incrustada, el PDF solo cambia si cambian los datos.
+os.environ.setdefault("SOURCE_DATE_EPOCH", "0")
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402

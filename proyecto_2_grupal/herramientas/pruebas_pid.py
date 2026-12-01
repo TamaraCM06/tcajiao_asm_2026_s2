@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pruebas en el banco para el PID: barrido de velocidad y ensayos del plan, con un solo comando.
 
-Se abre con: python banco.py pid [--nombre identificacion] [--plan archivo.csv] [--alto 60 --bajo 40]
+Se abre con: python banco.py pid [--nombre identificacion] [--plan archivo.csv] [--alto 40 --bajo 25]
 1. Barrido: gira el disco a cada % de motor hasta que la velocidad se estabiliza con el mismo
    criterio que el firmware usa en ENSAYO (por defecto 5 lecturas dentro de ±7 %, una cada 500 ms;
    se leen del CONFIG de la placa) y guarda datos/<nombre>/velocidad/vel_m<motor>_r01.csv. Elige la velocidad alta (el mayor %) y la
@@ -13,6 +13,7 @@ Si se vuelve a correr con el mismo nombre, reutiliza las velocidades elegidas y 
 import argparse
 import csv
 import json
+import math
 import statistics
 import sys
 import time
@@ -30,10 +31,41 @@ PLAN_INICIAL = Path(__file__).resolve().parent / "plan_identificacion.csv"
 CAMPOS_INDICE = ["fecha", "grupo", "nivel", "repeticion", "motor", "freno", "espera_ms", "archivo",
                  "completo", "rpm_inicial", "motivo"]
 TIPO = {"caida_libre": "caida", "freno_maximo": "fmax", "escalones": "esc", "validacion": "val"}
-BARRIDO = [30, 40, 50, 60]
+# Rango util medido en el montaje; no modifica los limites generales del firmware.
+MOTOR_MINIMO, MOTOR_MAXIMO = 20, 40
+FRENO_CONTACTO, FRENO_MAXIMO = 133, 159
+BARRIDO = [20, 25, 30, 35, 40]
 ESTABILIDAD_INICIAL = {"estabilidad_tolerancia_porcentaje": 7.0, "estabilidad_lecturas": 5,
                        "estabilidad_periodo_ms": 500}   # si el firmware no informa su criterio
 FRACCION_BAJA = 0.6                          # la velocidad baja busca el 60 % de la alta
+
+
+def validar_motores(porcentajes, maximo_placa):
+    for motor in porcentajes:
+        if not math.isfinite(motor) or not MOTOR_MINIMO <= motor <= min(MOTOR_MAXIMO, maximo_placa):
+            raise ValueError(f"Motor {motor:g} % fuera del rango de campana: "
+                             f"{MOTOR_MINIMO:g}..{min(MOTOR_MAXIMO, maximo_placa):g} %")
+
+
+def validar_niveles(niveles, maximo_placa):
+    validar_motores([niveles["alto"], niveles["bajo"]], maximo_placa)
+    if niveles["alto"] <= niveles["bajo"]:
+        raise ValueError("El porcentaje alto debe ser mayor que el bajo")
+
+
+def validar_plan(plan, servo):
+    liberado = servo["liberado_deg"]
+    if not servo["minimo_deg"] <= liberado < FRENO_CONTACTO:
+        raise ValueError(f"La posicion liberada debe quedar por debajo del contacto ({FRENO_CONTACTO} grados)")
+    for ensayo in plan:
+        angulo = ensayo["freno"]
+        if not math.isfinite(angulo) or not servo["minimo_deg"] <= angulo <= servo["maximo_deg"]:
+            raise ValueError(f"Angulo {angulo:g} fuera del rango informado por la placa")
+        if ensayo["grupo"] == "caida_libre":
+            if angulo != liberado:
+                raise ValueError("Los ensayos de caida libre deben usar LIBERADO")
+        elif not FRENO_CONTACTO <= angulo <= FRENO_MAXIMO:
+            raise ValueError(f"Angulo {angulo:g} fuera del rango util de frenado: {FRENO_CONTACTO}..{FRENO_MAXIMO} grados")
 
 
 class Placa:
@@ -44,13 +76,22 @@ class Placa:
         self.serie.port, self.serie.baudrate, self.serie.timeout = puerto, 115200, 0.05
         self.serie.dtr = self.serie.rts = False  # abrir sin reiniciar la placa
         self.serie.open()
+        self._recibido = bytearray()
 
     def enviar(self, linea):
         self.serie.write((linea + "\n").encode("ascii"))
 
     def linea(self):
         """('json', mensaje), ('fila', texto) o (None, None) si no llego nada."""
-        texto = self.serie.readline().decode("utf-8", "replace").strip()
+        self._recibido.extend(self.serie.readline())
+        if b"\n" not in self._recibido:
+            if len(self._recibido)>8192:
+                self._recibido.clear()
+                return "json", {"tipo":"error", "motivo":"linea_serial_demasiado_larga"}
+            return None, None
+        linea, _, resto = self._recibido.partition(b"\n")
+        self._recibido = bytearray(resto)
+        texto = linea.decode("utf-8", "replace").strip()
         if texto.startswith("# "):
             try:
                 return "json", json.loads(texto[2:])
@@ -202,22 +243,23 @@ def elegir_niveles(mesetas):
     bajo = min((m for m in validas if m < alto), key=lambda m: abs(validas[m] - FRACCION_BAJA * validas[alto]))
     print(f"\nVelocidad alta: motor {alto:g} % ({validas[alto]:.0f} RPM) · "
           f"baja: motor {bajo:g} % ({validas[bajo]:.0f} RPM)")
-    respuesta = input("Enter para aceptar, o escribir 'alto bajo' en % (p. ej. 60 35): ").strip().split()
+    respuesta = input("Enter para aceptar, o escribir 'alto bajo' en % (p. ej. 40 25): ").strip().split()
     if len(respuesta) == 2:
         alto, bajo = float(respuesta[0]), float(respuesta[1])
     return {"alto": alto, "bajo": bajo, "mesetas_rpm": {f"{m:g}": r for m, r in mesetas.items()}}
 
 
-def correr(placa, ensayo):
+def correr(placa, ensayo, limite_aceleracion_s):
     """Un ENSAYO completo; devuelve (captura o None, rpm inicial, motivo o mensaje de error)."""
     placa.serie.reset_input_buffer()
+    placa._recibido.clear()
     placa.enviar(f"CONFIG 20 {int(ensayo['duracion_s'] * 1000)} 100")
     respuesta = placa.esperar("ok", 1.0)
     if not respuesta or respuesta.get("tipo") == "error":
         return None, None, respuesta or {"motivo": "sin_respuesta_CONFIG"}
     placa.enviar(f"ENSAYO {ensayo['motor']:g} {ensayo['freno']:g} {ensayo['espera_ms']}")
     captura, rpm_inicial, cero_desde, cierre_pedido = None, None, None, False
-    limite = time.monotonic() + 20 + ensayo["duracion_s"]
+    limite = time.monotonic() + limite_aceleracion_s + ensayo["duracion_s"] + 2
     ultima = 0.0
     while time.monotonic() < limite:
         clase, m = placa.linea()
@@ -299,6 +341,8 @@ def main():
     opciones.add_argument("--bajo", type=float, help="%% de motor de la velocidad baja (omite el barrido)")
     opciones.add_argument("--motor", type=float, nargs="+", default=BARRIDO, help="%% del barrido")
     args = opciones.parse_args()
+    if (args.alto is None) != (args.bajo is None):
+        opciones.error("--alto y --bajo deben indicarse juntos")
 
     carpeta = consola.DATOS / args.nombre
     carpeta.mkdir(parents=True, exist_ok=True)
@@ -313,32 +357,45 @@ def main():
         sys.exit("La placa no respondio la configuracion: ¿firmware flasheado?")
     maximo = config["motor"]["maximo_porcentaje"]
     liberado = config["servo"]["liberado_deg"]
+    valores = {"alto": MOTOR_MAXIMO, "bajo": MOTOR_MINIMO, "LIBERADO": liberado,
+               "MAXIMO": FRENO_MAXIMO}
+    try:
+        validar_plan(leer_plan(args.plan, valores), config["servo"])
+    except ValueError as error:
+        sys.exit(f"Plan invalido: {error}")
+    # MOTOR requiere CONFIG tambien al arrancar la placa sin haber abierto la consola.
+    placa.enviar(f"CONFIG {consola.AJUSTES_INICIALES['periodo']} {consola.DURACION_MS} {consola.TIMEOUT_MS}")
+    respuesta = placa.esperar("ok")
+    if not respuesta or respuesta.get("tipo") == "error":
+        sys.exit(describir_error(respuesta, config) if respuesta else "La placa no confirmo CONFIG")
     placa.enviar(f"FRENO {liberado}")
     archivo_niveles = carpeta / "niveles.json"
     try:
-        if args.alto and args.bajo:
+        if args.alto is not None:
             niveles = {"alto": args.alto, "bajo": args.bajo}
         elif archivo_niveles.exists():
             niveles = json.loads(archivo_niveles.read_text(encoding="utf-8"))
             print(f"Velocidades ya elegidas: alta {niveles['alto']:g} %, baja {niveles['bajo']:g} % ({archivo_niveles.name})")
         else:
-            porcentajes = [m for m in args.motor if 0 < m <= maximo]
-            if len(porcentajes) < len(args.motor):
-                print(f"La placa admite hasta {maximo} % de motor (CONFIG_ASM_MOTOR_MAXIMO_PORCENTAJE); se omite el resto")
+            porcentajes = sorted(set(args.motor))
+            validar_motores(porcentajes, maximo)
+            if len(porcentajes) < 2:
+                raise ValueError("El barrido necesita al menos dos porcentajes distintos")
             input(f"Barrido de velocidad a {', '.join(f'{m:g}' for m in porcentajes)} %. Enter para empezar: ")
             criterio = criterio_estabilidad(config)
             print(f"Criterio de estabilidad (el del ENSAYO): {criterio[1]} lecturas dentro de ±{criterio[0] * 100:g} %, "
                   f"una cada {criterio[2] * 1000:g} ms")
             niveles = elegir_niveles(barrido(placa, carpeta, porcentajes,
                                              config["motor"]["maximo_impulso_ms"] / 1000 - 0.5, liberado, criterio))
+        validar_niveles(niveles, maximo)
         archivo_niveles.write_text(json.dumps(niveles, indent=2) + "\n", encoding="utf-8")
+    except ValueError as error:
+        placa.enviar("STOP")
+        sys.exit(f"Niveles invalidos: {error}. Para repetir el barrido en otra carpeta usa --nombre identificacion_acrilico_20_40")
     except (KeyboardInterrupt, EOFError):
         placa.enviar("STOP")
         sys.exit("\nBarrido interrumpido")
-    if max(niveles["alto"], niveles["bajo"]) > maximo:
-        sys.exit(f"La placa admite hasta {maximo} % de motor (CONFIG_ASM_MOTOR_MAXIMO_PORCENTAJE)")
-    valores = {"alto": niveles["alto"], "bajo": niveles["bajo"], "LIBERADO": liberado,
-               "MAXIMO": config["servo"]["maximo_deg"]}
+    valores.update(alto=niveles["alto"], bajo=niveles["bajo"])
 
     plan = leer_plan(args.plan, valores)
     completos = hechos(indice)
@@ -356,11 +413,11 @@ def main():
             if opcion == "s":
                 continue
             consola.DATOS = carpeta / ensayo["grupo"]  # Captura guarda en la carpeta del grupo
-            captura, rpm_inicial, motivo = correr(placa, ensayo)
+            captura, rpm_inicial, motivo = correr(placa, ensayo, config["motor"]["maximo_impulso_ms"] / 1000)
             print()
             completo = bool(captura and captura.meta.get("completo"))
             if captura and captura.filas:
-                ruta_csv = captura.base.with_suffix(".csv")
+                ruta_csv = captura.ruta(".csv")
                 try:
                     for linea in resumen_breve(ruta_csv):
                         print("  " + linea)

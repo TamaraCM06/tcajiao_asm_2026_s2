@@ -18,7 +18,7 @@ def pid():
         yield modulo
 
 
-VALORES = {"alto": 60, "bajo": 40, "LIBERADO": 90, "MAXIMO": 153}
+VALORES = {"alto": 40, "bajo": 25, "LIBERADO": 90, "MAXIMO": 159}
 
 
 # Cada ensayo del plan tiene un nombre unico que lleva grupo, nivel, motor, freno y repeticion.
@@ -26,11 +26,27 @@ def test_plan_y_nombres(pid):
     plan = pid.leer_plan(HERRAMIENTAS / "plan_identificacion.csv", VALORES)
     nombres = [pid.clave(e) for e in plan]
     assert len(plan) == 32 and len(set(nombres)) == 32
-    assert nombres[0] == "caida_libre/caida_alto_m60_f90_r01"
-    assert "freno_maximo/fmax_bajo_m40_f153_r03" in nombres
-    assert "escalones/esc_alto_m60_f120_r02" in nombres
-    assert "validacion/val_bajo_m40_f135_r01" in nombres
+    assert nombres[0] == "caida_libre/caida_alto_m40_f90_r01"
+    assert "freno_maximo/fmax_bajo_m25_f159_r03" in nombres
+    assert "escalones/esc_alto_m40_f145_r02" in nombres
+    assert "validacion/val_bajo_m25_f152_r01" in nombres
     assert {e["grupo"] for e in plan} == {"caida_libre", "freno_maximo", "escalones", "validacion"}
+
+
+@pytest.mark.parametrize("motor", [19.9, 40.1, 42.5, float("nan"), float("inf")])
+def test_rechaza_potencia_fuera_del_montaje(pid, motor):
+    with pytest.raises(ValueError, match="fuera del rango"):
+        pid.validar_niveles({"alto": motor, "bajo": 20}, 100)
+
+
+def test_plan_respeta_montaje_con_firmware_ampliado(pid):
+    servo = {"minimo_deg": 0, "maximo_deg": 180, "liberado_deg": 90}
+    plan = pid.leer_plan(HERRAMIENTAS / "plan_identificacion.csv", VALORES)
+    pid.validar_plan(plan, servo)
+    with pytest.raises(ValueError, match="rango util"):
+        pid.validar_plan([dict(plan[-1], freno=180)], servo)
+    with pytest.raises(ValueError, match="LIBERADO"):
+        pid.validar_plan([dict(plan[0], freno=133)], servo)
 
 
 # Un reintento exitoso cuenta como hecho; un ensayo incompleto no.

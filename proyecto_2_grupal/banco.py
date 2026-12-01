@@ -157,7 +157,10 @@ def main():
     opciones.add_argument("--plan", help="pid: CSV del plan (por defecto herramientas/plan_identificacion.csv)")
     opciones.add_argument("--alto", help="pid: %% de motor de la velocidad alta (omite el barrido)")
     opciones.add_argument("--bajo", help="pid: %% de motor de la velocidad baja (omite el barrido)")
+    opciones.add_argument("--motor", type=float, nargs="+", help="pid: porcentajes del barrido (20..40)")
     args = opciones.parse_args()
+    if args.accion == "pid" and (args.alto is None) != (args.bajo is None):
+        opciones.error("pid requiere --alto y --bajo juntos")
 
     if args.accion == "limpiar":
         shutil.rmtree(SALIDAS, ignore_errors=True)
@@ -197,6 +200,7 @@ def main():
         orden = [sys.executable, str(RAIZ / "herramientas/pruebas_pid.py"), "--puerto", detectar_puerto(args.puerto),
                  "--nombre", args.nombre if args.nombre != "ensayo" else "identificacion"]
         orden += ["--plan", args.plan] if args.plan else []
+        orden += ["--motor", *[f"{motor:g}" for motor in args.motor]] if args.motor else []
         orden += ["--alto", args.alto, "--bajo", args.bajo] if args.alto and args.bajo else []
         resultado = subprocess.run(orden, env=entorno).returncode
         if resultado == 0 and input("\nTodos los ensayos completos. ¿Construir el modelo ahora? [Enter = si, n = no] ")\

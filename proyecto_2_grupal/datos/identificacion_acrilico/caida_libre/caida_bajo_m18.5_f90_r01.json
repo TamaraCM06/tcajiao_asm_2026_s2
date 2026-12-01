@@ -1,0 +1,104 @@
+{
+  "protocolo": 1,
+  "fecha_pc": "2026-11-30 18:12:08",
+  "receptor": "herramientas/consola.py",
+  "configuracion": {
+    "ensayo": {
+      "tipo": "configuracion",
+      "grupo": "ensayo",
+      "periodo_ms": 20,
+      "duracion_ms": 60000,
+      "timeout_ms": 100,
+      "estabilidad_tolerancia_porcentaje": 7.0,
+      "estabilidad_lecturas": 5,
+      "estabilidad_periodo_ms": 500
+    },
+    "sensor": {
+      "tipo": "configuracion",
+      "grupo": "sensor",
+      "gpio": 27,
+      "flanco_bajada": true,
+      "pulsos_por_vuelta": 20,
+      "ventana_pulsos": 20,
+      "minimo_pulso_us": 200
+    },
+    "servo": {
+      "tipo": "configuracion",
+      "grupo": "servo",
+      "gpio": 18,
+      "frecuencia_hz": 50,
+      "minimo_deg": 0,
+      "maximo_deg": 180,
+      "liberado_deg": 90,
+      "pulso_minimo_us": 500,
+      "pulso_maximo_us": 2500
+    },
+    "motor": {
+      "tipo": "configuracion",
+      "grupo": "motor",
+      "enable_gpio": 25,
+      "entrada1_gpio": 26,
+      "entrada2_gpio": 33,
+      "frecuencia_hz": 1000,
+      "maximo_porcentaje": 100,
+      "maximo_impulso_ms": 60000
+    }
+  },
+  "eventos": [
+    {
+      "tipo": "evento",
+      "evento": "freno",
+      "tiempo_ms": 300.277,
+      "valor": 90.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 4081.289,
+      "valor": 0.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 4281.289,
+      "valor": 2.0
+    }
+  ],
+  "errores": [],
+  "inicio": {
+    "tipo": "inicio",
+    "protocolo": 1,
+    "ensayo": 4,
+    "firmware": "1",
+    "corte_motor_us": 562585999
+  },
+  "plan": {
+    "grupo": "caida_libre",
+    "nivel": "bajo",
+    "freno": 90.0,
+    "espera_ms": 300,
+    "duracion_s": 60.0,
+    "repeticiones": "3",
+    "descripcion": "Caida libre desde la velocidad baja: friccion",
+    "motor": 18.5,
+    "repeticion": 1,
+    "nombre": "caida_bajo_m18.5_f90_r01"
+  },
+  "fin": {
+    "tipo": "fin",
+    "ensayo": 4,
+    "motivo": "STOP",
+    "completo": true,
+    "producidas": 265,
+    "enviadas": 265,
+    "vencimientos_perdidos": 0,
+    "pulsos_rechazados": 0,
+    "dt_min_us": 19996,
+    "dt_max_us": 20761,
+    "tiempo_fin_ms": 5286.437,
+    "liberado_deg": 90
+  },
+  "muestras_recibidas": 265,
+  "filas_invalidas": 0,
+  "completo": true
+}

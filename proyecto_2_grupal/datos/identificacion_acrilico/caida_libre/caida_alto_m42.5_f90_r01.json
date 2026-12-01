@@ -1,0 +1,134 @@
+{
+  "protocolo": 1,
+  "fecha_pc": "2026-11-30 18:10:12",
+  "receptor": "herramientas/consola.py",
+  "configuracion": {
+    "ensayo": {
+      "tipo": "configuracion",
+      "grupo": "ensayo",
+      "periodo_ms": 20,
+      "duracion_ms": 60000,
+      "timeout_ms": 100,
+      "estabilidad_tolerancia_porcentaje": 7.0,
+      "estabilidad_lecturas": 5,
+      "estabilidad_periodo_ms": 500
+    },
+    "sensor": {
+      "tipo": "configuracion",
+      "grupo": "sensor",
+      "gpio": 27,
+      "flanco_bajada": true,
+      "pulsos_por_vuelta": 20,
+      "ventana_pulsos": 20,
+      "minimo_pulso_us": 200
+    },
+    "servo": {
+      "tipo": "configuracion",
+      "grupo": "servo",
+      "gpio": 18,
+      "frecuencia_hz": 50,
+      "minimo_deg": 0,
+      "maximo_deg": 180,
+      "liberado_deg": 90,
+      "pulso_minimo_us": 500,
+      "pulso_maximo_us": 2500
+    },
+    "motor": {
+      "tipo": "configuracion",
+      "grupo": "motor",
+      "enable_gpio": 25,
+      "entrada1_gpio": 26,
+      "entrada2_gpio": 33,
+      "frecuencia_hz": 1000,
+      "maximo_porcentaje": 100,
+      "maximo_impulso_ms": 60000
+    }
+  },
+  "eventos": [
+    {
+      "tipo": "evento",
+      "evento": "freno",
+      "tiempo_ms": 300.246,
+      "valor": 90.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 12881.258,
+      "valor": 2.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 12901.254,
+      "valor": 0.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 13001.258,
+      "valor": 2.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 13041.258,
+      "valor": 0.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 13141.254,
+      "valor": 2.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 13181.254,
+      "valor": 0.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 13281.258,
+      "valor": 2.0
+    }
+  ],
+  "errores": [],
+  "inicio": {
+    "tipo": "inicio",
+    "protocolo": 1,
+    "ensayo": 1,
+    "firmware": "1",
+    "corte_motor_us": 447265030
+  },
+  "plan": {
+    "grupo": "caida_libre",
+    "nivel": "alto",
+    "freno": 90.0,
+    "espera_ms": 300,
+    "duracion_s": 60.0,
+    "repeticiones": "3",
+    "descripcion": "Caida libre desde la velocidad alta: friccion",
+    "motor": 42.5,
+    "repeticion": 1,
+    "nombre": "caida_alto_m42.5_f90_r01"
+  },
+  "fin": {
+    "tipo": "fin",
+    "ensayo": 1,
+    "motivo": "STOP",
+    "completo": true,
+    "producidas": 715,
+    "enviadas": 715,
+    "vencimientos_perdidos": 0,
+    "pulsos_rechazados": 49,
+    "dt_min_us": 19990,
+    "dt_max_us": 20688,
+    "tiempo_fin_ms": 14286.414,
+    "liberado_deg": 90
+  },
+  "muestras_recibidas": 715,
+  "filas_invalidas": 0,
+  "completo": true
+}

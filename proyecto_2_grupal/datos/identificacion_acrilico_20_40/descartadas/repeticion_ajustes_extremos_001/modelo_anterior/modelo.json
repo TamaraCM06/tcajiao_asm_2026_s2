@@ -1,0 +1,46 @@
+{
+  "fecha": "2026-11-30T18:44:37",
+  "ts_s": 0.02,
+  "ecuacion": "dw/dt = -(c + b*w) - k*max(0, theta - theta_c); theta con retardo tau",
+  "friccion": {
+    "c_rpm_s": 85.4584879113244,
+    "b_1_s": 0.090634393824988072
+  },
+  "freno": {
+    "k_rpm_s_por_grado": 3.7227840314209187E+8,
+    "contacto_deg": -0,
+    "liberado_deg": 90,
+    "maximo_deg": 159,
+    "tau_s": 0.0341536894434429
+  },
+  "pid": {
+    "entrada": "u en [0,1]: theta = contacto + u*(maximo - contacto)",
+    "G_s": "-5.919e+10 / ((s + 0.09063)(0.03415 s + 1)) [RPM]",
+    "Ku_rpm_s": 5.9192266099592606E+10,
+    "Ku_rad_s2": 6.1985996109270763E+9,
+    "polos_s": [
+      -0.090634393824988072,
+      -29.279413623993936
+    ],
+    "polos_z": [
+      0.99818895404991914,
+      0.5567782281436745
+    ],
+    "cero_z": -0.82258059566394559
+  },
+  "rampa": {
+    "alto": {
+      "w0_rpm": 2052.8,
+      "a_min_rpm_s": 271.51277155525992,
+      "a_max_rpm_s": 5.9192266207709694E+10,
+      "a_sugerida_rpm_s": 2.9596133239611233E+10
+    },
+    "bajo": {
+      "w0_rpm": 592.95,
+      "a_min_rpm_s": 139.20015172985109,
+      "a_max_rpm_s": 5.9192266207709694E+10,
+      "a_sugerida_rpm_s": 2.9596133173454922E+10
+    }
+  },
+  "validacion_rmse_rpm": 807.80802224687966
+}

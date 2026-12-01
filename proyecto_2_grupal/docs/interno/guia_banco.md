@@ -1,94 +1,111 @@
-# Prompt: pruebas en el banco y cierre de la evidencia
+# Guía del banco: probar todo y confirmar que funciona
 
-Uso interno del grupo (no es documentación del proyecto). Rama `nf/refactor/entrega-final`. Sirve
-para quien corre el banco, solo o con Claude Code: copiar desde "Contexto" en una sesión abierta en
-`proyecto_2_grupal/`, con la placa conectada.
+Uso interno. Rama `nf/refactor/entrega-final`. Desde `proyecto_2_grupal`, con la placa conectada
+(agrega `-p <puerto>` si hay más de una). Cada ensayo pide **Enter**: antes, disco detenido y goma
+sin rozar.
+
+**Cómo usarla:** haz cada paso, toma las capturas que pide (pantalla de la terminal y la gráfica que
+se abre) y pégalas en un chat con Claude junto con el texto de "Pregúntale a Claude". Si Claude dice
+que algo no cuadra, **detente** y avisa antes de seguir. No borres ni edites nada de `datos/`.
 
 ---
 
-## Contexto
+## 0. Preparar (una vez)
 
-Proyecto Grupal 2 de CE 1110 (`docs/referencias/enunciado.md`): banco de frenado con PID digital que mueve el freno
-(servo MG90S con zapata) para seguir una rampa decreciente. Entrega: 2 dic 2026, 23:50.
+```
+git switch nf/refactor/entrega-final
+python banco.py preparar
+python banco.py pruebas
+python banco.py flashear
+```
 
-La rama `nf/refactor/entrega-final` deja el código completo y probado **en la PC**; falta correrlo en
-el banco, guardar la evidencia y completar el texto. La documentación describe el sistema como es:
-`docs/04_modelo.md` (modelo), `docs/05_control.md` (control, campañas, mejoras,
-métricas y formato), `docs/03_ejecucion.md` (comandos y dónde queda cada evidencia) y el
-artículo (`articulo/`). Léelos antes de empezar.
+📸 Captura: final de `pruebas` y final de `flashear`.
+💬 *"¿Las pruebas pasaron (debe decir ~97 passed) y el flasheo terminó sin error?"*
 
-### Qué cambió en esta rama (respecto a `development`)
+## 1. Humo: el firmware nuevo funciona (1 ensayo)
 
-- `herramientas/derivados_modelo.py`: única fuente de ganancias, curva inversa, variantes del
-  estudio, ángulo de lazo abierto y parámetros de las mejoras (lo usan `control_pid.py` y el artículo).
-- `herramientas/metricas_control.py`: IAE, RMSE, sesgo, cruces, saturación, tiempo de frenado,
-  recuperación y antibloqueo; reproduce exactamente las cifras ya publicadas en el artículo.
-- Firmware: comandos `PIDG` (regiones), `PIDX` (perturbación) y `PIDA` (antibloqueo), grupo
-  `mejoras` en `CONFIG` y CSV PID de 10 columnas. Las capturas viejas de 7 columnas se siguen leyendo.
-- `control_pid.py`: `--etiqueta`, `--lazo-abierto`, `--final`, `--regiones`, `--perturbacion`,
-  `--antibloqueo`, motor ≤ 40 %, métricas al terminar, simulador con las mismas mejoras. Las
-  capturas existentes siguen contando en `--listar` (hay pruebas que lo verifican).
-- `banco.py predecir --archivo <csv>`: predicción de un lazo abierto nuevo con el modelo.
-- `articulo/generar.py`: tablas de sintonía, casos, comparación final y mejoras desde `datos/`, más
-  `articulo/generado/resultados.md`.
-- 97 pruebas en verde (`python banco.py pruebas`) y firmware compilado con ESP-IDF 5.5.
+```
+python banco.py control --etiqueta humo
+```
 
-### Lo que ya predice la simulación (para comparar con el banco, no para reportar como medido)
+📸 Captura: las últimas líneas de la terminal y la gráfica.
+💬 *"¿Terminó sin 'Ensayo interrumpido', imprimió la línea IAE/RMSE y la velocidad sigue la rampa
+naranja? Abre el JSON más reciente `datos/identificacion_acrilico_20_40/control/PID_humo_*.json` y dime
+si dice `"completo": true` y si `configuracion` tiene el grupo `mejoras`."*
 
-- Regiones: con `--regiones` el error de seguimiento baja mucho (simulado: RMSE ~8 frente a ~19 RPM).
-- Perturbación de +2°: el PI corrige solo en parte dentro de un frenado de ~2 s (el integral es lento);
-  el error crece ~130 RPM. Con +5° el freno mínimo ya frena más que la rampa, por eso el valor es 2°.
-- Antibloqueo: en simulación no se activa nunca, porque la planta simulada no decelera más de lo
-  que explica el modelo. Si en el banco se activa, es una caída real que el modelo no explica.
+⛔ Si este paso falla, no sigas: manda el `.serial.txt` de ese ensayo.
 
-## Reglas
+## 2. Estudio de Ki y Kd (8 ensayos)
 
-- **No edites ni borres nada de `datos/`**, tampoco capturas fallidas: el JSON dice por qué no cuentan.
-- Si un ensayo falla, guarda la salida, revisa el `.serial.txt` de ese intento y busca la causa antes
-  de cambiar código. Si cambias código: prueba primero (`firmware/tests/`), `python banco.py pruebas`
-  en verde, `python banco.py compilar` y volver a flashear.
-- Commits con el formato del historial (`datos(control): ...`, `docs(articulo): ...`). **Sin
-  `Co-Authored-By` ni atribución a Claude.** No hagas push, merge ni tag sin preguntar.
-- No escribas resultados que no salgan de `articulo/generado/resultados.md` o de los JSON.
+```
+python banco.py control --estudio --listar
+python banco.py control --estudio
+python banco.py control --estudio --listar
+```
 
-## Pasos en el banco, en orden
+📸 Captura: el último `--listar`.
+💬 *"¿Todas las variantes (BASE, I0, I4, D1, D3) dicen 2/2?"*
 
-Desde `proyecto_2_grupal`, con `-p <puerto>` si hay más de una placa. Cada ensayo pide Enter.
+## 3. Elegir ganancias finales
 
-0. **Preparar.** `python banco.py preparar` (una vez), `python banco.py pruebas`,
-   `python banco.py flashear`. Banco revisado: disco fijo, goma sin rozar en 90°, fuentes conectadas.
-1. **Humo (1 ensayo).** `python banco.py control --etiqueta humo`. Debe terminar con una línea
-   `IAE … RMSE …`, un CSV cuya cabecera tiene 10 columnas y un JSON con `"completo": true` y el grupo
-   `mejoras` en `configuracion`. Si falla, detente aquí: el resto depende de esto.
-2. **Estudio de Ki/Kd (8 ensayos).** `python banco.py control --estudio --listar` y luego
-   `python banco.py control --estudio`. Al terminar, `--estudio --listar` debe dar 2/2 en todas las
-   variantes.
-3. **Ganancias finales.** `articulo/compilar.sh` y abrir `articulo/generado/resultados.md` (sección
-   Sintonía). Elegir con el criterio de `docs/05` §5.5 (menor IAE, saturación < 20 %, cruces ≤ 2; no
-   combinar Ki y Kd sin validar) y crear `datos/identificacion_acrilico_20_40/control/sintonia.json`
-   con el formato de `docs/05` §5.5 y una frase de criterio.
-4. **Comparación final.** `python banco.py control --final --listar` (dice cuántas faltan; si las
-   ganancias finales son las de diseño ya hay 2 de 3 PID por velocidad) y `python banco.py control --final`.
-5. **Mejoras.** Usa las ganancias finales con `--kp --ki --kd` (o las de diseño si no cambiaron):
-   - Regiones (3): `python banco.py control --etiqueta reg --regiones --kp … --ki … --kd …`.
-   - Perturbación (3): `python banco.py control --etiqueta pert --perturbacion 2 --kp … --ki … --kd …`.
-   - Antibloqueo (3 + 3): `python banco.py control --etiqueta ab --motor 25 --rampa 2500 --max-freno 159
-     --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no`.
-   - Periodos: A (20 ms) y F (40 ms) ya tienen 2 capturas cada uno; para la tercera repetición,
-     `python banco.py control --etiqueta ts20` y `python banco.py control --etiqueta ts40 --periodo 40`.
-   - Predicción: `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/LA_<una
-     captura de la comparación final>.csv --sin-abrir-grafica`.
-6. **Commit de los datos**: `git add datos/` y `datos(control): estudio, comparacion final y mejoras`.
+```
+articulo/compilar.sh
+```
 
-## Cierre del texto
+📸 Captura: la tabla "Sintonía" de `articulo/generado/resultados.md`.
+💬 *"Con el criterio de docs/05_control.md §5.5 (menor IAE, saturación < 20 %, cruces ≤ 2), ¿qué
+variante elijo? Escríbeme el `sintonia.json`."* → guárdalo en
+`datos/identificacion_acrilico_20_40/control/sintonia.json`.
 
-1. `articulo/compilar.sh`: las tablas reemplazan solas los recuadros reservados. Debe seguir en
-   4 páginas; si no, recortar texto, no tablas.
-2. Reemplazar los `\pendiente{...}` restantes con análisis basado en `resultados.md`: sintonía y
-   ganancias finales (Sección VI), comparación final (Sección VII), una o dos frases de resultados en
-   el abstract (150-250 palabras) y conclusiones y recomendaciones.
-3. El recuadro `\contexto{...}` de la Sección III lo completa el grupo (foto, materiales, cambios desde
-   la Tarea 2, protecciones). La foto va en `articulo/figuras/`.
-4. Revisar que `docs/05` siga describiendo lo que pasó en el banco; si algo se comportó distinto,
-   documentar la observación (no cambiar la especificación para que calce sin entender por qué).
-5. Commit `docs(articulo): resultados del banco` y avisar para el PR a `development`.
+## 4. Lazo abierto vs. PID (requisito §2.6)
+
+```
+python banco.py control --final --listar
+python banco.py control --final
+```
+
+📸 Captura: una gráfica de lazo abierto (`LA_...png`) y la tabla "Comparación final" de
+`resultados.md` (corre `articulo/compilar.sh` antes).
+💬 *"¿Todas las condiciones tienen 3/3 y el PID sigue mejor la rampa que el lazo abierto?"*
+
+## 5. Puntos extra
+
+Si en el paso 3 las ganancias cambiaron, agrega `--kp … --ki … --kd …` a estos comandos.
+
+| Extra | Comando (×3) |
+|---|---|
+| Periodos | `python banco.py control --etiqueta ts40 --periodo 40` |
+| Regiones | `python banco.py control --etiqueta reg --regiones` |
+| Perturbación | `python banco.py control --etiqueta pert --perturbacion 2` |
+| Antibloqueo | `python banco.py control --etiqueta ab --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no` |
+| Predicción (×1) | `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/<un LA_...>.csv` |
+
+📸 Captura: la gráfica y las últimas líneas de un ensayo de cada mejora, y la tabla "Mejoras" de
+`resultados.md` (después de `articulo/compilar.sh`).
+💬 *"Revisa cada mejora: ¿regiones cambia de región y baja el error?, ¿la perturbación muestra error
+máximo y recuperación?, ¿el antibloqueo se activó en `ab` y no en `ab_no`?, ¿la predicción da un RMSE
+parecido al 9 % del modelo? Compáralo con lo que predice docs/interno/guia_banco.md, sección
+'Qué esperar'."*
+
+## 6. Guardar
+
+```
+articulo/compilar.sh
+git add datos articulo
+git commit -m "datos(control): estudio, comparacion final y mejoras"
+```
+
+📸 Captura: la salida de `compilar.sh`.
+💬 *"¿Dice 4 páginas? ¿Qué recuadros PENDIENTE quedan por redactar?"* — y avisa al grupo para el push.
+
+---
+
+## Qué esperar (lo que predice la simulación)
+
+- Ensayo normal: velocidad cerca de la rampa, sin saturar.
+- Regiones: error claramente menor que sin regiones (simulado: RMSE ~8 vs. ~19 RPM).
+- Perturbación +2°: el error sube ~130 RPM y el PID lo corrige solo en parte antes de detenerse; es
+  esperado (el integral es lento).
+- Antibloqueo: en simulación nunca se activa; si en el banco se activa, fue una caída real fuera del
+  modelo (eso es lo que se quiere mostrar).
+- Si algo se aleja mucho de esto, no es necesariamente un error: muéstraselo a Claude con capturas.

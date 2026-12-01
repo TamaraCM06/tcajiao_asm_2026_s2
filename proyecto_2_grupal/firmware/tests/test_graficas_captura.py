@@ -8,6 +8,10 @@ import sys
 
 import pytest
 
+# El visor nativo usa Qt por PySide6 (requirements.txt); sin esa dependencia esas pruebas no aplican.
+SIN_PYSIDE6 = pytest.mark.skipif(__import__("importlib").util.find_spec("PySide6") is None,
+                                 reason="El visor nativo requiere PySide6-Essentials")
+
 
 # La figura conserva todas las muestras, el pico intermedio y el angulo ordenado.
 def test_figura_conserva_datos_y_huecos(consola):
@@ -81,6 +85,7 @@ def test_dependencia_ausente_conserva_csv(consola, monkeypatch, tmp_path):
 
 
 # El visor usa otro proceso del mismo Python, conserva las rutas con espacios y no abre URLs.
+@SIN_PYSIDE6
 def test_visor_nativo_independiente(consola, monkeypatch, tmp_path):
     import graficas_captura
     llamadas = []
@@ -109,6 +114,7 @@ def test_visor_sin_dependencia(consola, monkeypatch, tmp_path):
 # Verifica Qt y los mismos ejes del CSV en un proceso separado, sin mostrar ventanas durante las pruebas.
 @pytest.mark.skipif(sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")),
                     reason="La seleccion del backend interactivo requiere un entorno de escritorio")
+@SIN_PYSIDE6
 def test_ventana_matplotlib_qt(consola, tmp_path):
     ruta_csv = tmp_path / "prueba.csv"
     ruta_csv.write_text("tiempo_ms,freno_deg,velocidad_rpm\n0,90,1000\n20,152,900\n40,152,0\n", encoding="utf-8")

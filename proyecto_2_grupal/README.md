@@ -19,7 +19,7 @@ defensa: **2 de diciembre de 2026**, 23:50.
 ~~~text
 banco.py        entrada única: preparar, compilar, flashear, consola, graficar, pid, modelo, monitor, pruebas, limpiar
 firmware/       ESP-IDF 5.5.5 (src, include, tests en PC)
-herramientas/   consola, campaña PID, análisis CSV, gráficas Python, modelo_planta.m y visualizar_ensayo.m
+herramientas/   consola, campañas de identificación y control, análisis CSV, gráficas Python y modelo_planta.m
 datos/          capturas de la consola (CSV + JSON + PNG) y campañas en datos/<campaña>/ con su modelo
 articulo/       artículo IEEE (LaTeX) y generar.py, que toma sus números de datos/
 tarea_2/        Tarea 2 entregada (informe, código y su enunciado), independiente del resto

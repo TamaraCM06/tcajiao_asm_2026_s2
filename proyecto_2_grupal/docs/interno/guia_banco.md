@@ -8,6 +8,35 @@ sin rozar.
 se abre) y pégalas en un chat con Claude junto con el texto de "Pregúntale a Claude". Si Claude dice
 que algo no cuadra, **detente** y avisa antes de seguir. No borres ni edites nada de `datos/`.
 
+## Prompt para Claude (pegar al abrir la sesión)
+
+Abrir Claude Code en `proyecto_2_grupal/` y pegar esto antes del paso 0:
+
+```text
+Soy del grupo del Proyecto 2 de CE 1110 (banco de frenado con PID en ESP32). Estoy en la rama
+nf/refactor/entrega-final y voy a correr en el banco la guía docs/interno/guia_banco.md. Lee primero
+esa guía, docs/referencias/enunciado.md, docs/05_control.md y articulo/README.md.
+
+Tu trabajo:
+1. En cada paso te pego capturas (terminal y gráfica). Compáralas con lo que dice la guía y con
+   "Qué esperar". Dime claramente si cuadra o no. Si no cuadra, para y ayúdame a encontrar la causa
+   con evidencia (el .serial.txt y el JSON del ensayo están en datos/<campaña>/control/) antes de
+   proponer cambios al código.
+2. Si hay que corregir código: primero una prueba que falle (firmware/tests/), luego el cambio,
+   `python banco.py pruebas` en verde y `python banco.py compilar`; me dices cuándo reflashear.
+3. En el paso 3 elige las ganancias finales con el criterio de docs/05_control.md §5.5 usando
+   articulo/generado/resultados.md y escribe datos/identificacion_acrilico_20_40/control/sintonia.json.
+4. Al terminar deja el repo listo para el grupo:
+   - articulo/compilar.sh y confirma que sigue en 4 páginas;
+   - reemplaza los \pendiente{...} del artículo con análisis basado SOLO en resultados.md y los JSON
+     (sintonía y ganancias finales, comparación final, una o dos frases en el abstract, conclusiones
+     y recomendaciones); el recuadro \contexto{...} lo dejamos nosotros;
+   - si algo en el banco se comportó distinto a docs/05_control.md, anótalo ahí como observación;
+   - commits con el formato del historial (datos(control): ..., docs(articulo): ...).
+Reglas: no edites ni borres nada de datos/ (tampoco capturas fallidas), no inventes resultados,
+sin Co-Authored-By ni atribución a Claude en commits, y no hagas push, merge ni tag sin preguntarme.
+```
+
 ---
 
 ## 0. Preparar (una vez)

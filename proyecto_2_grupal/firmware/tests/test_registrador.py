@@ -22,7 +22,7 @@ def ejecutor(tmp_path_factory):
     compilador = shutil.which("gcc")
     assert compilador, "Se requiere GCC para comprobar el mismo nucleo C."
     fuentes = [FIRMWARE / "src" / nombre for nombre in (
-        "estimador_velocidad.c", "conversion_freno.c", "comandos.c", "reloj_registro.c", "hardware.c")]
+        "estimador_velocidad.c", "conversion_freno.c", "comandos.c", "reloj_registro.c", "hardware.c", "pid_controller.c")]
     subprocess.run([compilador, "-std=c11", "-D__USE_MINGW_ANSI_STDIO=1", "-Wall", "-Wextra", "-Werror",
                     "-I", str(FIRMWARE / "include"), "-I", str(FIRMWARE / "tests/dobles"),
                     "-I", str(directorio), *(str(fuente) for fuente in fuentes),
@@ -35,7 +35,7 @@ def ejecutor(tmp_path_factory):
     "comandos", "configuracion", "temporizacion", "hardware", "inicio_bloqueado", "recorrido", "bloqueos",
     "ensayo_automatico", "estabilidad_bajada", "estabilidad_subida", "estabilidad_limites",
     "estabilidad_lecturas_invalidas", "estabilidad_cadencia", "diagnostico_invalido_sostenido",
-    "cola_llena", "fallo_corte"])
+    "cola_llena", "fallo_corte", "pid_cierre", "pid_config_incompleta"])
 def test_escenario_produccion(ejecutor, escenario):
     subprocess.run([str(ejecutor), escenario], check=True, capture_output=True, text=True)
 

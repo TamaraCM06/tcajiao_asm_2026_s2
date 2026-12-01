@@ -41,6 +41,15 @@ TaskHandle_t xTaskGetCurrentTaskHandle(void) { return NULL; }
 void vTaskPrioritySet(TaskHandle_t tarea, unsigned prioridad) { (void)tarea; (void)prioridad; }
 /* Sustituye esperas del RTOS. */
 void vTaskDelay(unsigned tiempo) { (void)tiempo; }
+int xTaskCreatePinnedToCore(void (*funcion)(void *), const char *nombre, unsigned pila,
+    void *argumento, unsigned prioridad, TaskHandle_t *tarea, int nucleo)
+{ (void)funcion; (void)nombre; (void)pila; (void)argumento; (void)prioridad; (void)tarea; (void)nucleo; return pdPASS; }
+QueueHandle_t xQueueCreate(unsigned longitud, size_t tamano)
+{ (void)longitud; (void)tamano; return NULL; }
+int xQueueReceive(QueueHandle_t cola, void *valor, uint32_t espera)
+{ (void)cola; (void)valor; (void)espera; return 0; }
+int xQueueOverwrite(QueueHandle_t cola, const void *valor)
+{ (void)cola; (void)valor; return pdPASS; }
 /* Sustituye instalacion serial. */
 esp_err_t protocolo_iniciar(void) { return ESP_OK; }
 /* Captura las mismas lineas que formatea la aplicacion de produccion. */
@@ -486,6 +495,34 @@ int main(int cantidad_argumentos, char **argumentos)
             vigilar_ensayo_automatico(tiempo_virtual_us);
             assert(!acelerando && registrando && motor_virtual == 0);
         }
+    } else if (!strcmp(escenario, "pid_config_incompleta")) {
+        angulo_virtual=10;
+        ejecutar_comando("ENSAYOPID 20 0");
+        assert(motor_virtual==0 && !acelerando && !registrando);
+        assert(strstr(mensajes[cantidad_mensajes-1],"falta_configuracion_PID"));
+    } else if (!strcmp(escenario, "pid_cierre")) {
+        ensayo.duracion_ms=10000;
+        angulo_virtual=10;
+        ejecutar_comando("PID 0.01 0.001 0");
+        ejecutar_comando("PIDM 10 0.1 300");
+        ejecutar_comando("PIDR 600 30 80");
+        ejecutar_comando("PIDP 30 0.1");
+        ejecutar_comando("PIDP 80 1");
+        ejecutar_comando("ENSAYOPID 20 0");
+        assert(acelerando && motor_virtual==20);
+        for (unsigned j=0;j<5;++j) {
+            tiempo_virtual_us+=500000; vigilar_ensayo_automatico(tiempo_virtual_us);
+        }
+        assert(registrando && motor_virtual==0 && modo_pid && !freno_pendiente);
+        assert(angulo_virtual>=30 && angulo_virtual<=80);
+        unsigned antes=ordenes_servo;
+        ejecutar_comando("FRENO 40"); assert(ordenes_servo==antes);
+        velocidad_virtual.estado=VELOCIDAD_SIN_PULSOS; velocidad_virtual.velocidad_rpm=0;
+        for (unsigned j=0;j<51;++j) { tiempo_virtual_us+=20000; adquirir_muestra(); }
+        assert(!registrando && cerrando && angulo_virtual==10 && motor_virtual==0);
+        assert(muestras_enviadas==reloj.muestras_producidas);
+        intentar_cierre();
+        assert(strstr(mensajes[cantidad_mensajes-1],"\"completo\":true"));
     } else if (!strcmp(escenario, "bloqueos")) {
         angulo_virtual = 10; iniciar_registro();
         unsigned anteriores = ordenes_motor;

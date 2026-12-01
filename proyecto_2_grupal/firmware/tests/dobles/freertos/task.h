@@ -12,4 +12,6 @@ TaskHandle_t xTaskGetCurrentTaskHandle(void);
 void vTaskPrioritySet(TaskHandle_t tarea, unsigned prioridad);
 /* No introduce esperas en los ensayos host. */
 void vTaskDelay(unsigned tiempo);
+int xTaskCreatePinnedToCore(void (*funcion)(void *), const char *nombre, unsigned pila,
+    void *argumento, unsigned prioridad, TaskHandle_t *tarea, int nucleo);
 #endif

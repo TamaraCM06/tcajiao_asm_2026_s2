@@ -31,5 +31,7 @@ void pid_reiniciar(pid_controlador_t *pid);
 /* Un paso de control: recibe referencia y medicion de la muestra k y
  * devuelve el mando saturado que se aplica hasta la muestra k + 1 (ZOH). */
 float pid_paso(pid_controlador_t *pid, float omega_ref, float omega);
+/* Incluye anticipacion en la saturacion y anti-windup, en unidades normalizadas. */
+float pid_paso_con_base(pid_controlador_t *pid, float omega_ref, float omega, float base);
 
 #endif

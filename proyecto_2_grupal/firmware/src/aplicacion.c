@@ -2,6 +2,7 @@
 #include "conversion_freno.h"
 #include "hardware.h"
 #include "motor.h"
+#include "pid_controller.h"
 #include "protocolo_serial.h"
 #include "reloj_registro.h"
 #include "sensor_optico.h"
@@ -11,6 +12,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/queue.h"
 #include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
@@ -49,6 +51,50 @@ static int64_t ultima_lectura_estabilidad_us = -1;
 static int64_t ultimo_pulso_estabilidad_us = -1;
 static int64_t inicio_aceleracion_us;
 static int64_t ultimo_diagnostico_estabilidad_us = -1;
+
+#define RPM_A_RAD_S (0.10471975511965977)
+#define PID_PUNTOS_MAXIMOS 16
+static pid_controlador_t controlador;
+static bool modo_pid, pid_ganancias_listas, pid_modelo_listo, pid_rampa_lista;
+static double pid_kp, pid_ki, pid_kd, pid_tf_s = 0.04;
+static double pid_c, pid_b, pid_dmax, pid_pendiente_rpm_s, pid_min_deg, pid_max_deg;
+static double pid_angulos[PID_PUNTOS_MAXIMOS], pid_fracciones[PID_PUNTOS_MAXIMOS];
+static unsigned pid_puntos;
+static bool pid_fin_pendiente;
+static int64_t pid_inicio_us = -1, pid_ultima_us = -1, pid_cero_us = -1, pid_invalida_us = -1;
+static double pid_w0_rpm, pid_referencia_rpm, pid_error_rpm, pid_u;
+static QueueHandle_t pid_cola_servo;
+static volatile bool pid_fallo_servo;
+static double pid_angulo_solicitado;
+
+/* En ESP32 ledc_ll_set_duty_start espera activamente la trama PWM anterior.
+ * Este unico trabajador de PID vive en CPU1: la adquisicion y la ISR optica,
+ * instaladas en CPU0, no deben esperar esa actualizacion de 50 Hz. La cola
+ * conserva solo la ultima orden, no reproduce ordenes atrasadas. */
+static void actualizar_servo_pid(void *argumento)
+{
+    (void)argumento;
+    double angulo;
+    for (;;) {
+        if (xQueueReceive(pid_cola_servo,&angulo,portMAX_DELAY)==pdTRUE &&
+            servo_freno_ordenar(angulo)!=ESP_OK) pid_fallo_servo=true;
+    }
+}
+
+static esp_err_t ordenar_servo(double angulo)
+{
+    if (!modo_pid || !pid_cola_servo) {
+        esp_err_t resultado=servo_freno_ordenar(angulo);
+        if (resultado==ESP_OK) pid_angulo_solicitado=angulo;
+        return resultado;
+    }
+    uint32_t pulso;
+    if (!freno_convertir_pulso(&montaje,angulo,&pulso)) return ESP_ERR_INVALID_ARG;
+    if (pid_fallo_servo) return ESP_FAIL;
+    if (xQueueOverwrite(pid_cola_servo,&angulo)!=pdPASS) return ESP_FAIL;
+    pid_angulo_solicitado=angulo;
+    return ESP_OK;
+}
 
 /* Exige una referencia nueva tras iniciar un ensayo o perder una lectura valida. */
 static void reiniciar_estabilidad(void)
@@ -104,6 +150,10 @@ static bool informar_configuracion(void)
         "\"maximo_porcentaje\":%d,\"maximo_impulso_ms\":%d}", montaje.motor_enable_gpio,
         montaje.motor_entrada1_gpio, montaje.motor_entrada2_gpio, montaje.motor_frecuencia_hz,
         montaje.motor_maximo_porcentaje, montaje.motor_maximo_impulso_ms);
+    if (modo_pid) correcto &= protocolo_emitir("# {\"tipo\":\"configuracion\",\"grupo\":\"pid\","
+        "\"kp\":%.9g,\"ki\":%.9g,\"kd\":%.9g,\"tf_s\":%.6g,\"pendiente_rpm_s\":%.6g,"
+        "\"minimo_deg\":%.6g,\"maximo_deg\":%.6g,\"unidades\":\"rad/s\",\"anti_windup\":true}",
+        pid_kp,pid_ki,pid_kd,pid_tf_s,pid_pendiente_rpm_s,pid_min_deg,pid_max_deg);
     return correcto;
 }
 
@@ -152,7 +202,7 @@ static void terminar_registro(const char *motivo, bool correcto)
     motivo_cierre = motivo;
     cierre_correcto &= correcto;
     esp_err_t resultado_motor = motor_ordenar(0, tiempo_fin_us);
-    esp_err_t resultado_servo = servo_freno_ordenar(montaje.servo_liberado_deg);
+    esp_err_t resultado_servo = ordenar_servo(montaje.servo_liberado_deg);
     if (resultado_motor != ESP_OK || resultado_servo != ESP_OK) {
         cierre_correcto = false;
         motivo_cierre = "fallo_actuador";
@@ -175,11 +225,82 @@ static void intentar_cierre(void)
         (tiempo_fin_us - reloj.inicio_us) / 1000.0, montaje.servo_liberado_deg)) cerrando = false;
 }
 
+/* Inversa de la curva identificada. u=0 libera; por debajo de la primera fuerza
+ * medida se usa el primer angulo activo, sin inventar una calibracion intermedia. */
+static double pid_angulo(double u)
+{
+    if (u <= 0) return montaje.servo_liberado_deg;
+    for (unsigned j=0; j<pid_puntos; ++j) {
+        if (u <= pid_fracciones[j]) {
+            if (j==0) return pid_angulos[0];
+            double proporcion=(u-pid_fracciones[j-1])/(pid_fracciones[j]-pid_fracciones[j-1]);
+            return pid_angulos[j-1]+proporcion*(pid_angulos[j]-pid_angulos[j-1]);
+        }
+    }
+    return pid_max_deg;
+}
+
+static bool controlar_pid(const lectura_velocidad_t *lectura)
+{
+    int64_t ahora=lectura->tiempo_lectura_us;
+    if (pid_ultima_us>=0 && ahora-pid_ultima_us>(int64_t)ensayo.periodo_ms*2000) {
+        terminar_registro("pid_plazo_perdido",false); return false;
+    }
+    pid_ultima_us=ahora;
+    if (lectura->estado==VELOCIDAD_SIN_PULSOS) {
+        pid_u=0;
+        if (ordenar_servo(montaje.servo_liberado_deg)!=ESP_OK) {
+            terminar_registro("fallo_actuador",false); return false;
+        }
+        if (pid_cero_us<0) pid_cero_us=ahora;
+        if (ahora-pid_cero_us>=1000000) pid_fin_pendiente=true;
+        pid_referencia_rpm=pid_inicio_us<0?0:fmax(0,pid_w0_rpm-pid_pendiente_rpm_s*(ahora-pid_inicio_us)/1e6);
+        pid_error_rpm=-pid_referencia_rpm;
+        return true;
+    }
+    if (lectura->estado!=VELOCIDAD_VALIDA || !isfinite(lectura->velocidad_rpm)) {
+        if (pid_invalida_us<0) pid_invalida_us=ahora;
+        if (ahora-pid_invalida_us>(int64_t)ensayo.timeout_ms*2000) {
+            terminar_registro("pid_sensor_invalido",false); return false;
+        }
+        /* No integra informacion ausente; libera mientras espera pulsos nuevos. */
+        pid_u=0;
+        if (ordenar_servo(montaje.servo_liberado_deg)!=ESP_OK) {
+            terminar_registro("fallo_actuador",false); return false;
+        }
+        pid_error_rpm=NAN;
+        return true;
+    }
+    pid_invalida_us=pid_cero_us=-1;
+    double rpm=lectura->velocidad_rpm;
+    if (ahora-reloj.inicio_us<(int64_t)espera_freno_ms*1000) {
+        pid_referencia_rpm=rpm; pid_error_rpm=pid_u=0; return true;
+    }
+    if (pid_inicio_us<0) {
+        double pendiente=pid_pendiente_rpm_s*RPM_A_RAD_S;
+        if (pendiente<pid_c+pid_b*rpm*RPM_A_RAD_S || pendiente>pid_c+pid_dmax) {
+            terminar_registro("pid_rampa_no_alcanzable",false); return false;
+        }
+        pid_inicio_us=ahora; pid_w0_rpm=rpm; pid_reiniciar(&controlador);
+    }
+    pid_referencia_rpm=fmax(0,pid_w0_rpm-pid_pendiente_rpm_s*(ahora-pid_inicio_us)/1e6);
+    pid_error_rpm=rpm-pid_referencia_rpm;
+    double omega=rpm*RPM_A_RAD_S;
+    double base=fmax(0,fmin(1,(pid_pendiente_rpm_s*RPM_A_RAD_S-pid_c-pid_b*omega)/pid_dmax));
+    pid_u=pid_paso_con_base(&controlador,pid_referencia_rpm*RPM_A_RAD_S,omega,base);
+    if (ordenar_servo(pid_angulo(pid_u))!=ESP_OK) {
+        terminar_registro("fallo_actuador",false); return false;
+    }
+    return true;
+}
+
 /* Toma una instantanea real; si hubo un retraso no repite muestras para cubrirlo. */
 static void adquirir_muestra(void)
 {
     lectura_velocidad_t lectura = sensor_optico_leer();
     if (!reloj_registro_muestrear(&reloj, lectura.tiempo_lectura_us, ensayo.periodo_ms)) return;
+    if (modo_pid && pid_fallo_servo) { terminar_registro("fallo_actuador",false); return; }
+    if (modo_pid && !controlar_pid(&lectura)) return;
     if (lectura.estado != estado_sensor_anterior) {
         if (!informar_evento("estado_sensor", lectura.estado, lectura.tiempo_lectura_us)) {
             terminar_registro("cola_llena", false);
@@ -187,12 +308,18 @@ static void adquirir_muestra(void)
         }
         estado_sensor_anterior = lectura.estado;
     }
-    if (!protocolo_emitir("%.3f,%.3f,%.3f", (lectura.tiempo_lectura_us - reloj.inicio_us) / 1000.0,
-        servo_freno_angulo(), lectura.velocidad_rpm)) {
+    bool enviada;
+    if (modo_pid) enviada=protocolo_emitir("%.3f,%.3f,%.3f,%.3f,%.3f,%.6f,%d",
+        (lectura.tiempo_lectura_us-reloj.inicio_us)/1000.0,pid_angulo_solicitado,lectura.velocidad_rpm,
+        pid_referencia_rpm,pid_error_rpm,pid_u,controlador.saturado?1:0);
+    else enviada=protocolo_emitir("%.3f,%.3f,%.3f", (lectura.tiempo_lectura_us - reloj.inicio_us) / 1000.0,
+        servo_freno_angulo(), lectura.velocidad_rpm);
+    if (!enviada) {
         terminar_registro("cola_llena", false);
         return;
     }
     ++muestras_enviadas;
+    if (modo_pid && pid_fin_pendiente) terminar_registro("disco_detenido",true);
 }
 
 /* Exige calibracion, parametros y velocidad recientes antes de cortar el motor. */
@@ -209,6 +336,13 @@ static void iniciar_registro(void)
     if (motor_ordenar(0, esp_timer_get_time()) != ESP_OK) { informar_error("fallo_corte_motor"); return; }
     reloj_registro_iniciar(&reloj, esp_timer_get_time());
     registrando = true;
+    if (modo_pid) {
+        pid_inicio_us=pid_ultima_us=pid_cero_us=pid_invalida_us=-1;
+        pid_fin_pendiente=false;
+        pid_angulo_solicitado=montaje.servo_liberado_deg;
+        pid_referencia_rpm=lectura.velocidad_rpm; pid_error_rpm=pid_u=0;
+        pid_iniciar(&controlador,pid_kp,pid_ki,pid_kd,ensayo.periodo_ms/1000.0,pid_tf_s,0,1,true);
+    }
     cierre_correcto = true;
     muestras_enviadas = 0;
     ++numero_ensayo;
@@ -218,7 +352,9 @@ static void iniciar_registro(void)
     protocolo_emitir("# {\"tipo\":\"inicio\",\"protocolo\":1,\"ensayo\":%" PRIu32 ","
         "\"firmware\":\"%s\",\"corte_motor_us\":%" PRId64 "}", numero_ensayo,
         esp_app_get_description()->version, reloj.inicio_us);
-    if (!informar_configuracion() || !protocolo_emitir("tiempo_ms,freno_deg,velocidad_rpm")) {
+    const char *cabecera=modo_pid?"tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,control_norm,saturado":
+        "tiempo_ms,freno_deg,velocidad_rpm";
+    if (!informar_configuracion() || !protocolo_emitir("%s",cabecera)) {
         terminar_registro("cola_llena", false);
         return;
     }
@@ -299,14 +435,14 @@ static void vigilar_ensayo_automatico(int64_t tiempo_us)
             acelerando = false;
             informar_evento("velocidad_maxima", velocidad_referencia_estabilidad_rpm, tiempo_us);
             iniciar_registro();
-            freno_pendiente = registrando;
+            freno_pendiente = registrando && !modo_pid;
         }
         return;
     }
     if (freno_pendiente && !registrando) freno_pendiente = false;
     if (freno_pendiente && tiempo_us - reloj.inicio_us >= (int64_t)espera_freno_ms * 1000) {
         freno_pendiente = false;
-        if (servo_freno_ordenar(freno_automatico_deg) != ESP_OK) {
+        if (ordenar_servo(freno_automatico_deg) != ESP_OK) {
             informar_error("mando_rechazado");
             terminar_registro("fallo_actuador", false);
             return;
@@ -340,7 +476,7 @@ static void ejecutar_comando(const char *linea)
         else if (!cerrando) {
             if (hardware_listo) {
                 esp_err_t resultado_motor = motor_ordenar(0, esp_timer_get_time());
-                esp_err_t resultado_servo = servo_freno_ordenar(montaje.servo_liberado_deg);
+                esp_err_t resultado_servo = ordenar_servo(montaje.servo_liberado_deg);
                 if (resultado_motor != ESP_OK || resultado_servo != ESP_OK) {
                     informar_error("fallo_actuador"); return;
                 }
@@ -368,7 +504,43 @@ static void ejecutar_comando(const char *linea)
             ensayo.periodo_ms, ensayo.duracion_ms, ensayo.timeout_ms);
         return;
     }
-    if (comando.tipo == COMANDO_ENSAYO) { iniciar_ensayo_automatico(&comando); return; }
+    if (comando.tipo>=COMANDO_PID && comando.tipo<=COMANDO_PIDF) {
+        if (registrando || acelerando || motor_porcentaje()>0) { informar_error("PID_requiere_reposo"); return; }
+        double a=comando.valores[0],b=comando.valores[1],c=comando.valores[2];
+        bool valido=false;
+        if (comando.tipo==COMANDO_PID && a>=0 && b>=0 && c>=0 && a+b+c>0) {
+            pid_kp=a; pid_ki=b; pid_kd=c; pid_puntos=0;
+            pid_ganancias_listas=true; pid_modelo_listo=pid_rampa_lista=false; valido=true;
+        } else if (comando.tipo==COMANDO_PIDM && a>=0 && b>=0 && c>0) {
+            pid_c=a; pid_b=b; pid_dmax=c; pid_modelo_listo=true; valido=true;
+        } else if (comando.tipo==COMANDO_PIDR && a>0 && b<c && b>=montaje.servo_minimo_deg &&
+                   c<=montaje.servo_maximo_deg && b>montaje.servo_liberado_deg) {
+            pid_pendiente_rpm_s=a; pid_min_deg=b; pid_max_deg=c; pid_puntos=0; pid_rampa_lista=true; valido=true;
+        } else if (comando.tipo==COMANDO_PIDF && a>0 && a<=10000) {
+            pid_tf_s=a/1000; valido=true;
+        } else if (comando.tipo==COMANDO_PIDP && pid_rampa_lista && pid_puntos<PID_PUNTOS_MAXIMOS &&
+                   a>=pid_min_deg && a<=pid_max_deg && b>0 && b<=1 &&
+                   (!pid_puntos || (a>pid_angulos[pid_puntos-1] && b>pid_fracciones[pid_puntos-1]))) {
+            pid_angulos[pid_puntos]=a; pid_fracciones[pid_puntos++]=b; valido=true;
+        }
+        if (!valido) informar_error("parametros_PID_invalidos");
+        else protocolo_emitir("# {\"tipo\":\"ok\",\"comando\":\"PID_CONFIG\"}");
+        return;
+    }
+    if (comando.tipo==COMANDO_ENSAYOPID) {
+        if (registrando || acelerando) { informar_error("ensayo_activo"); return; }
+        if (!pid_ganancias_listas || !pid_modelo_listo || !pid_rampa_lista || pid_puntos<2 ||
+            fabs(pid_fracciones[pid_puntos-1]-1)>1e-6 || fabs(pid_angulos[pid_puntos-1]-pid_max_deg)>1e-6 ||
+            ensayo.periodo_ms<10 || ensayo.periodo_ms>100) { informar_error("falta_configuracion_PID"); return; }
+        comando_t inicio={.tipo=COMANDO_ENSAYO,.valores={comando.valores[0],montaje.servo_liberado_deg,comando.valores[1]}};
+        modo_pid=true; iniciar_ensayo_automatico(&inicio);
+        if (!acelerando) modo_pid=false;
+        return;
+    }
+    if (comando.tipo == COMANDO_ENSAYO) {
+        if (registrando || acelerando) { informar_error("ensayo_activo"); return; }
+        modo_pid=false; iniciar_ensayo_automatico(&comando); return;
+    }
     if (comando.tipo != COMANDO_MOTOR && comando.tipo != COMANDO_FRENO) {
         informar_error("comando_invalido"); return;
     }
@@ -380,8 +552,9 @@ static void ejecutar_comando(const char *linea)
         }
         resultado = motor_ordenar(comando.valores[0], esp_timer_get_time());
     } else {
+        if (modo_pid && registrando) { informar_error("ensayo_activo"); return; }
         if (motor_porcentaje() > 0) { informar_error("cortar_motor_antes_de_frenar"); return; }
-        resultado = servo_freno_ordenar(comando.valores[0]);
+        resultado = ordenar_servo(comando.valores[0]);
     }
     if (resultado != ESP_OK) {
         informar_error("mando_rechazado");
@@ -415,6 +588,12 @@ void app_main(void)
     tarea_aplicacion = xTaskGetCurrentTaskHandle();
     vTaskPrioritySet(NULL, 4);
     preparar_hardware();
+    if (hardware_listo) {
+        pid_cola_servo=xQueueCreate(1,sizeof(double));
+        if (!pid_cola_servo || xTaskCreatePinnedToCore(actualizar_servo_pid,"servo_pid",3072,NULL,2,NULL,1)!=pdPASS) {
+            hardware_listo=false; motivo_hardware="fallo_tarea_servo";
+        }
+    }
     esp_timer_create_args_t argumentos = {.callback = solicitar_muestra, .name = "asm2_registro"};
     if (esp_timer_create(&argumentos, &temporizador) != ESP_OK) {
         hardware_listo = false;

@@ -33,6 +33,11 @@ void pid_reiniciar(pid_controlador_t *pid)
 
 float pid_paso(pid_controlador_t *pid, float omega_ref, float omega)
 {
+    return pid_paso_con_base(pid, omega_ref, omega, 0.0f);
+}
+
+float pid_paso_con_base(pid_controlador_t *pid, float omega_ref, float omega, float base)
+{
     const float e = omega - omega_ref;
 
     /* Derivativo sobre la medicion (sin salto por la referencia), filtrado con
@@ -47,7 +52,7 @@ float pid_paso(pid_controlador_t *pid, float omega_ref, float omega)
     pid->omega_previa = omega;
 
     const float p = pid->kp * e;
-    const float u_sin_limite = p + pid->integral + pid->derivada;
+    const float u_sin_limite = base + p + pid->integral + pid->derivada;
     const float u = recortar(u_sin_limite, pid->u_min, pid->u_max);
     pid->u_sin_limite = u_sin_limite;
     pid->saturado = (u != u_sin_limite);

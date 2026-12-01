@@ -108,6 +108,80 @@ la gráfica sin abrir el visor nativo, añadir `--sin-abrir-grafica`.
 
 ## Archivos y protocolo
 
+### Estudio de los tres terminos (apartado 2.5 del enunciado)
+
+El estudio de Kp ya tiene dos valores experimentales. Para estudiar Ki y Kd,
+se conserva Kp=0,00347449, motor 35 %, rampa 600 RPM/s, Ts=20 ms y maximo
+155°. La anticipacion y el filtro derivativo se conservan sin cambios.
+
+| Variante | Ki | Kd | Comparacion |
+|---|---:|---:|---|
+| BASE | 0,000209939 | 0 | PI de trabajo, dos capturas existentes |
+| I0 | 0 | 0 | Proporcional con anticipacion; efecto de retirar integral |
+| I4 | 0,000839756 | 0 | Integral cuatro veces mayor |
+| D1 | 0,000209939 | 0,0001 | Derivada filtrada pequena |
+| D3 | 0,000209939 | 0,0003 | Derivada filtrada mayor |
+
+Ki original corresponde a Ti=Kp/Ki de unos 16,5 s, largo frente al frenado de
+unos segundos. Multiplicarlo por cuatro reduce Ti a 4,1 s para observar su efecto.
+Los Kd candidatos corresponden a Td=Kd/Kp de unos 29 y 86 ms. Con una pendiente
+de 600 RPM/s, su contribucion derivativa estacionaria seria aproximadamente
+-0,0063 y -0,0188 unidades de accion, respectivamente: cambios moderados frente
+a la accion observada de alrededor de 0,15. No son ganancias finales ni
+garantizan una mejora; se comparan contra Kd=0. El filtro se mantiene en unos
+210 ms para no confundir su efecto con el de cambiar Kd.
+
+```powershell
+python banco.py control --nombre identificacion_acrilico_20_40 --estudio --listar
+python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --estudio
+```
+
+Se requieren dos capturas completas por variante. Se reutilizan las referencias
+compatibles que ya existen y se realizan dos pasadas en orden inverso, con Enter
+antes de cada ensayo. Cada JSON incluye `caso_estudio` y las ganancias exactas.
+Si una captura falla, se interrumpe la campana; el mismo comando la reanuda.
+Solo se cuentan capturas con el mismo modelo, perfil y datos integros. Mantener
+fuente y montaje, y comparar tambien las RPM iniciales efectivas: igual PWM no
+garantiza igual velocidad inicial.
+
+Comparar RMSE, IAE, sesgo, cambios de la orden del servo, saturacion y repetibilidad.
+No seleccionar una variante por un solo RMSE menor ni combinar automaticamente
+la mejor Ki y Kd sin validar esa combinacion. Conservar Kd=0 sigue siendo una
+opcion si las comparaciones respaldan la justificacion tecnica. Este estudio
+no sustituye los experimentos finales del apartado 2.6: lazo abierto frente a
+cerrado, tres repeticiones por condicion y dos velocidades iniciales diferentes.
+
+### Completar la comparacion A-F
+
+Consultar cobertura sin conectar hardware:
+
+```powershell
+python banco.py control --nombre identificacion_acrilico_20_40 --listar
+```
+
+Reanudar solo los casos pendientes hasta tener dos capturas completas de cada uno:
+
+```powershell
+python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --pendientes
+```
+
+El orden prioriza F (40 ms). A corresponde a motor 35 %, rampa 600 y 20 ms;
+B y C cambian la rampa a 450 y 900; D y E cambian el motor a 30 y 25 %;
+F cambia el periodo a 40 ms. Se conservan maximo de 155° y ganancias iniciales.
+Antes de cada ensayo pide Enter. Si falla uno, la campana se interrumpe;
+se puede reanudar con el mismo comando. Solo cuentan capturas completas con
+CSV presente, filas ordenadas, misma version del modelo y mismo perfil de control.
+Las simulaciones y los intentos fallidos no cuentan.
+
+La conexion resincroniza y reintenta STOP hasta tres veces, verificando despues
+por STATUS que el motor este apagado y no haya ensayo activo. No se reenvian
+automaticamente las ordenes que inician movimiento ni los puntos de la curva.
+Cada intento deja tambien un archivo `.serial.txt` con las lineas recibidas,
+incluida la configuracion inicial y la parada final. Si una fila no se puede
+interpretar, se conserva con su motivo en `lineas_invalidas` del JSON. Se sigue
+recibiendo hasta FIN, pero la captura no se declara completa si hubo lineas
+invalidas o faltan filas. No se rellenan ni interpolan datos.
+
 Las capturas de control se guardan en `datos/<campaña>/control/` como CSV, JSON y
 PNG. `Sim_` identifica simulaciones y `PID_` mediciones. Los nombres son únicos;
 no reemplazan las capturas de identificación. El JSON conserva el modelo, las

@@ -1,0 +1,62 @@
+{
+  "motivo": "Repetir dos capturas cuyos ajustes dieron D y tau extremos; no se afirma que la adquisicion fuera incorrecta.",
+  "archivos_retirados": [
+    "escalones/esc_bajo_m20_f150_r01.csv",
+    "escalones/esc_bajo_m20_f150_r01.json",
+    "escalones/esc_bajo_m20_f150_r01.png",
+    "freno_maximo/fmax_bajo_m20_f159_r01.csv",
+    "freno_maximo/fmax_bajo_m20_f159_r01.json",
+    "freno_maximo/fmax_bajo_m20_f159_r01.png"
+  ],
+  "ajustes_anteriores": [
+    {
+      "archivo": "escalones/esc_bajo_m20_f150_r01.csv",
+      "nivel": "bajo",
+      "freno": "150",
+      "w0": "448.32",
+      "D": "2.16524e+09",
+      "tau": "1.17449e+06",
+      "rmse": "31.3311"
+    },
+    {
+      "archivo": "freno_maximo/fmax_bajo_m20_f159_r01.csv",
+      "nivel": "bajo",
+      "freno": "159",
+      "w0": "446.462",
+      "D": "5.91923e+10",
+      "tau": "8.90276e+07",
+      "rmse": "27.4281"
+    }
+  ],
+  "ensayos_pendientes": [
+    {
+      "fecha": "2026-11-30T18:22:30",
+      "grupo": "freno_maximo",
+      "nivel": "bajo",
+      "repeticion": "1",
+      "motor": "20.0",
+      "freno": "159.0",
+      "espera_ms": "300",
+      "archivo": "freno_maximo/fmax_bajo_m20_f159_r01.csv",
+      "completo": "no",
+      "rpm_inicial": "453.7",
+      "motivo": "repetir_ajuste_no_identificable"
+    },
+    {
+      "fecha": "2026-11-30T18:43:19",
+      "grupo": "escalones",
+      "nivel": "bajo",
+      "repeticion": "1",
+      "motor": "20.0",
+      "freno": "150.0",
+      "espera_ms": "300",
+      "archivo": "escalones/esc_bajo_m20_f150_r01.csv",
+      "completo": "no",
+      "rpm_inicial": "451.1",
+      "motivo": "repetir_ajuste_no_identificable"
+    }
+  ],
+  "modelo_anterior": "modelo_anterior/",
+  "indice_original": "indice_original.csv",
+  "reanudar": "python banco.py pid --nombre identificacion_acrilico_20_40"
+}

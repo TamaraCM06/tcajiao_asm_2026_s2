@@ -41,6 +41,12 @@ comando_t comando_interpretar(const char *linea)
     }
     if (cantidad == 4 && !strcmp(palabras[0], "CONFIG")) comando.tipo = COMANDO_CONFIG;
     if (cantidad == 4 && !strcmp(palabras[0], "ENSAYO")) comando.tipo = COMANDO_ENSAYO;
+    if (cantidad == 4 && !strcmp(palabras[0], "PID")) comando.tipo = COMANDO_PID;
+    if (cantidad == 4 && !strcmp(palabras[0], "PIDR")) comando.tipo = COMANDO_PIDR;
+    if (cantidad == 4 && !strcmp(palabras[0], "PIDM")) comando.tipo = COMANDO_PIDM;
+    if (cantidad == 3 && !strcmp(palabras[0], "PIDP")) comando.tipo = COMANDO_PIDP;
+    if (cantidad == 2 && !strcmp(palabras[0], "PIDF")) comando.tipo = COMANDO_PIDF;
+    if (cantidad == 3 && !strcmp(palabras[0], "ENSAYOPID")) comando.tipo = COMANDO_ENSAYOPID;
     if (cantidad == 2 && !strcmp(palabras[0], "MOTOR")) comando.tipo = COMANDO_MOTOR;
     if (cantidad == 2 && !strcmp(palabras[0], "FRENO")) comando.tipo = COMANDO_FRENO;
     if (comando.tipo == COMANDO_INVALIDO) return comando;

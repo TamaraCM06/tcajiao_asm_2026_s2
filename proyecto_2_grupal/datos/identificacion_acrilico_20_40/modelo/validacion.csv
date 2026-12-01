@@ -1,0 +1,5 @@
+archivo,freno,rmse,parada_medida,parada_modelo,rmse_relativo
+validacion/val_alto_m40_f142_r01.csv,142,162.150769,1.98,2.079996,0.0819834329
+validacion/val_alto_m40_f152_r01.csv,152,151.491399,1.02,0.999996,0.0732233737
+validacion/val_bajo_m20_f142_r01.csv,142,49.2190879,0.759985,0.899989,0.0940782149
+validacion/val_bajo_m20_f152_r01.csv,152,78.2505227,0.5,0.66,0.110866585

@@ -1,0 +1,5 @@
+fecha,grupo,nivel,repeticion,motor,freno,espera_ms,archivo,completo,rpm_inicial,motivo
+2026-11-30T18:10:27,caida_libre,alto,1,42.5,90.0,300,caida_libre/caida_alto_m42.5_f90_r01.csv,si,1708.0,STOP
+2026-11-30T18:10:56,caida_libre,alto,2,42.5,90.0,300,caida_libre/caida_alto_m42.5_f90_r02.csv,si,2158.9,STOP
+2026-11-30T18:11:32,caida_libre,alto,3,42.5,90.0,300,caida_libre/caida_alto_m42.5_f90_r03.csv,si,1809.2,STOP
+2026-11-30T18:12:13,caida_libre,bajo,1,18.5,90.0,300,caida_libre/caida_bajo_m18.5_f90_r01.csv,si,551.8,STOP

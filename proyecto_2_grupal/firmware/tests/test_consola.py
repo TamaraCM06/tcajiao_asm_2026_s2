@@ -2,6 +2,24 @@
 import pytest
 
 
+@pytest.mark.parametrize("numerar", [True, False])
+def test_capturas_con_decimales_no_truncan_ni_pisan_archivos(consola, monkeypatch, tmp_path, numerar):
+    monkeypatch.setattr(consola, "DATOS", tmp_path)
+    nombre = "esc_alto_m42.5_f145_r01"
+    rutas = []
+    for _ in range(2):
+        captura = consola.Captura(nombre, numerar=numerar)
+        captura.linea_datos(consola.CABECERA)
+        captura.linea_datos("0,90,1000")
+        ruta = captura.cerrar({"completo": True, "enviadas": 1})
+        rutas.append(ruta)
+        assert ruta.name.startswith(nombre)
+        assert ruta.with_suffix(".json").exists()
+        assert "0,90,1000" in ruta.read_text(encoding="utf-8")
+    assert rutas[0] != rutas[1]
+    assert len(list(tmp_path.glob("*.csv"))) == 2
+
+
 # Las decisiones no se recortan por el reloj de pantalla ni se mezclan con el sondeo STATUS.
 def test_decisiones_sin_recorte_ni_sondeo(consola, monkeypatch):
     lineas = []

@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "fecha": "2026-11-30T20:00:18",
+  "ts_s": 0.02,
+  "ecuacion": "dw/dt=-c-b*w-a; tau_nivel*da/dt+a=D(theta), D monotona por tramos",
+  "friccion": {
+    "c_rpm_s": 85.4584879113244,
+    "b_1_s": 0.090634393824988072
+  },
+  "freno": {
+    "angulos_deg": [
+      133,
+      135,
+      140,
+      145,
+      150,
+      155,
+      159
+    ],
+    "desaceleraciones_rpm_s": [
+      159.28552254345414,
+      244.67352425205729,
+      632.92994835367222,
+      1043.4211530527978,
+      1691.6846608366072,
+      2453.4964748451812,
+      3043.0991425244351
+    ],
+    "contacto_observado_deg": 133,
+    "liberado_deg": 90,
+    "maximo_deg": 159,
+    "tau_s": 0.22783912601879375,
+    "tau_alto_s": 0.035603867997792311,
+    "tau_bajo_s": 0.42007438403979519,
+    "rpm_niveles": [
+      2103.197,
+      657.376
+    ]
+  },
+  "identificacion": {
+    "n_ajuste": 22,
+    "n_validacion": 4,
+    "n_caidas": 6,
+    "metodo": "Perfil de tau hasta horizonte observado; D por minimos cuadrados robustos y regresion isotona; validacion separada",
+    "tau": {
+      "alto": {
+        "tau_s": 0.035603867997792311,
+        "banda_sensibilidad_5pct_s": [
+          0,
+          0.08105382627348616
+        ],
+        "limite_observable_s": 6.519996,
+        "toca_limite": false,
+        "respuesta_no_resuelta": true,
+        "costo_minimo": 1.8260855002137604
+      },
+      "bajo": {
+        "tau_s": 0.42007438403979519,
+        "banda_sensibilidad_5pct_s": [
+          0.36625211622536546,
+          0.55260945620560109
+        ],
+        "limite_observable_s": 6.519996,
+        "toca_limite": false,
+        "respuesta_no_resuelta": false,
+        "costo_minimo": 1.8260855002137604
+      }
+    },
+    "lineal_comparacion_k": 110.99868460963391,
+    "lineal_comparacion_intercepto": -39.613778574329942
+  },
+  "pid": {
+    "entrada": "u=desaceleracion solicitada/Dmax; inversa de tabla para ordenar servo",
+    "G_s": "-3043.1/((s+0.0906344)(0.227839*s+1)) RPM; equivalente nominal",
+    "Ku_rpm_s": 3043.0991425244351,
+    "Ku_rad_s2": 318.67259701000546,
+    "polos_s": [
+      -0.090634393824988072,
+      -4.3890617800101337
+    ],
+    "polos_z": [
+      0.99818895404991914,
+      0.915961234516657
+    ],
+    "numerador_z": [
+      -2.5932146539713306,
+      -2.5169183123590995
+    ],
+    "denominador_z": [
+      1,
+      -1.9141501885665761,
+      0.91430238663245456
+    ],
+    "kp": 0.0018675364619722429,
+    "ki": 0.00016926303517691713,
+    "kd": 0,
+    "tf_s": 0.11391956300939687,
+    "ganancias_experimentales": false
+  },
+  "validacion_rmse_rpm": 110.27794445052199,
+  "validacion_rmse_relativo": 0.090037901650319024
+}

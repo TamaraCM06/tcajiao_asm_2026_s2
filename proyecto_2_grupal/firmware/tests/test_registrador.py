@@ -35,7 +35,8 @@ def ejecutor(tmp_path_factory):
     "comandos", "configuracion", "temporizacion", "hardware", "inicio_bloqueado", "recorrido", "bloqueos",
     "ensayo_automatico", "estabilidad_bajada", "estabilidad_subida", "estabilidad_limites",
     "estabilidad_lecturas_invalidas", "estabilidad_cadencia", "diagnostico_invalido_sostenido",
-    "cola_llena", "fallo_corte", "pid_cierre", "pid_config_incompleta"])
+    "cola_llena", "fallo_corte", "pid_cierre", "pid_config_incompleta", "pid_mejoras_comandos", "pid_regiones",
+    "pid_perturbacion", "pid_antibloqueo"])
 def test_escenario_produccion(ejecutor, escenario):
     subprocess.run([str(ejecutor), escenario], check=True, capture_output=True, text=True)
 

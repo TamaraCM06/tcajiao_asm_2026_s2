@@ -80,8 +80,10 @@ def metricas(datos, sigma_rel):
 
 
 def recuperacion(datos, inicio_ms, sigma_rel, previo_s=0.5, seguidas=5):
-    """Perturbacion aplicada inicio_ms despues del inicio del frenado: error maximo posterior y tiempo
-    hasta que |e - e_previo| queda dentro de 2*sigma_rel*omega_ref durante `seguidas` muestras."""
+    """Perturbacion aplicada inicio_ms despues del inicio del frenado. Banda: |e - e_previo| dentro de
+    2*sigma_rel*omega_ref. Devuelve el error maximo posterior, si el error salio de la banda y el
+    tiempo desde la perturbacion hasta volver a ella durante `seguidas` muestras (NaN si no volvio;
+    0 si nunca salio)."""
     i0, i1 = tramo(datos)
     t, e, ref = datos['t_s'], datos['error_rpm'], datos['referencia_rpm']
     t_pert = t[i0] + inicio_ms / 1000
@@ -91,13 +93,16 @@ def recuperacion(datos, inicio_ms, sigma_rel, previo_s=0.5, seguidas=5):
         raise ValueError('El tramo no cubre la perturbacion')
     e_pre = float(np.mean(e[previo]))
     dentro = np.abs(e[despues] - e_pre) < 2 * sigma_rel * ref[despues]
-    t_rec = float('nan')
-    for j in range(len(despues) - seguidas + 1):
-        if dentro[j:j + seguidas].all():
-            t_rec = float(t[despues[j]] - t_pert)
-            break
+    fuera = np.flatnonzero(~dentro)
+    t_rec = 0.0
+    if len(fuera):
+        t_rec = float('nan')
+        for j in range(fuera[0], len(despues) - seguidas + 1):
+            if dentro[j:j + seguidas].all():
+                t_rec = float(t[despues[j]] - t_pert)
+                break
     return dict(error_previo=e_pre, error_max_perturbacion=float(np.nanmax(np.abs(e[despues]))),
-                tiempo_recuperacion=t_rec)
+                salio_de_banda=bool(len(fuera)), tiempo_recuperacion=t_rec)
 
 
 def antibloqueo(datos, n=5):

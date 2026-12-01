@@ -67,6 +67,23 @@ static QueueHandle_t pid_cola_servo;
 static volatile bool pid_fallo_servo;
 static double pid_angulo_solicitado;
 
+/* Mejoras del PID (docs/06_control_pid.md §6.7). PID las reinicia a desactivadas. */
+#define PID_HISTERESIS_REGIONES 0.05
+#define PID_PERTURBACION_MAXIMA_DEG 20
+#define PID_ANTIBLOQUEO_MUESTRAS_MAXIMAS 20
+#define PID_ANTIBLOQUEO_LIBERACION_MAXIMA_MS 2000
+static double pid_kp_alta, pid_ki_alta, pid_umbral_rpm;      /* PIDG; umbral 0 desactiva */
+static int pid_region = -1;                                    /* -1 sin elegir, 0 baja, 1 alta */
+static double pid_perturbacion_deg, pid_perturbacion_inicio_ms; /* PIDX; 0 grados desactiva */
+static double pid_perturbacion_aplicada;
+static double pid_antibloqueo_k, pid_antibloqueo_liberacion_ms; /* PIDA; k 0 desactiva */
+static unsigned pid_antibloqueo_n;
+static double pid_antibloqueo_omega[PID_ANTIBLOQUEO_MUESTRAS_MAXIMAS + 1];
+static int64_t pid_antibloqueo_tiempo_us[PID_ANTIBLOQUEO_MUESTRAS_MAXIMAS + 1];
+static unsigned pid_antibloqueo_cuenta, pid_antibloqueo_activaciones;
+static bool pid_antibloqueo_activo;
+static int64_t pid_antibloqueo_hasta_us = -1;
+
 /* En ESP32 ledc_ll_set_duty_start espera activamente la trama PWM anterior.
  * Este unico trabajador de PID vive en CPU1: la adquisicion y la ISR optica,
  * instaladas en CPU0, no deben esperar esa actualizacion de 50 Hz. La cola
@@ -154,6 +171,12 @@ static bool informar_configuracion(void)
         "\"kp\":%.9g,\"ki\":%.9g,\"kd\":%.9g,\"tf_s\":%.6g,\"pendiente_rpm_s\":%.6g,"
         "\"minimo_deg\":%.6g,\"maximo_deg\":%.6g,\"unidades\":\"rad/s\",\"anti_windup\":true}",
         pid_kp,pid_ki,pid_kd,pid_tf_s,pid_pendiente_rpm_s,pid_min_deg,pid_max_deg);
+    if (modo_pid) correcto &= protocolo_emitir("# {\"tipo\":\"configuracion\",\"grupo\":\"mejoras\","
+        "\"regiones_kp\":%.9g,\"regiones_ki\":%.9g,\"regiones_umbral_rpm\":%.6g,\"regiones_histeresis\":%.3g,"
+        "\"perturbacion_deg\":%.6g,\"perturbacion_inicio_ms\":%.6g,"
+        "\"antibloqueo_k\":%.6g,\"antibloqueo_n\":%u,\"antibloqueo_liberacion_ms\":%.6g}",
+        pid_kp_alta, pid_ki_alta, pid_umbral_rpm, PID_HISTERESIS_REGIONES, pid_perturbacion_deg,
+        pid_perturbacion_inicio_ms, pid_antibloqueo_k, pid_antibloqueo_n, pid_antibloqueo_liberacion_ms);
     return correcto;
 }
 
@@ -240,60 +263,147 @@ static double pid_angulo(double u)
     return pid_max_deg;
 }
 
+/* Fraccion de Dmax que da un angulo, con la misma tabla de la inversa; 0 antes del contacto. */
+static double pid_fraccion(double angulo)
+{
+    if (pid_puntos == 0 || angulo < pid_angulos[0]) return 0;
+    for (unsigned j = 1; j < pid_puntos; ++j) {
+        if (angulo <= pid_angulos[j]) {
+            double proporcion = (angulo - pid_angulos[j - 1]) / (pid_angulos[j] - pid_angulos[j - 1]);
+            return pid_fracciones[j - 1] + proporcion * (pid_fracciones[j] - pid_fracciones[j - 1]);
+        }
+    }
+    return pid_fracciones[pid_puntos - 1];
+}
+
+/* Regiones de operacion: ganancias segun la velocidad, con histeresis. El integral esta en
+ * unidades de u, asi que conservarlo evita un salto de la accion al conmutar. */
+static void actualizar_region(double rpm)
+{
+    if (pid_umbral_rpm <= 0) return;
+    double histeresis = PID_HISTERESIS_REGIONES * pid_umbral_rpm;
+    if (pid_region < 0) pid_region = rpm >= pid_umbral_rpm;
+    else if (pid_region == 1 && rpm < pid_umbral_rpm - histeresis) pid_region = 0;
+    else if (pid_region == 0 && rpm >= pid_umbral_rpm + histeresis) pid_region = 1;
+    controlador.kp = pid_region ? pid_kp_alta : pid_kp;
+    controlador.ki = pid_region ? pid_ki_alta : pid_ki;
+}
+
+/* Antibloqueo simplificado: con las ultimas n+1 velocidades validas estima la desaceleracion y
+ * libera el freno si supera la que explican la friccion y el freno ordenado, mas el margen de
+ * ruido k*omega. Devuelve true mientras el freno debe seguir liberado. */
+static bool antibloqueo_libera(int64_t ahora, double omega)
+{
+    if (pid_antibloqueo_k <= 0) return false;
+    if (pid_antibloqueo_activo) {
+        if (ahora < pid_antibloqueo_hasta_us) return true;
+        pid_antibloqueo_activo = false;
+        pid_antibloqueo_cuenta = 0;  /* exige n+1 lecturas nuevas antes de evaluar otra vez */
+    }
+    if (pid_antibloqueo_cuenta == pid_antibloqueo_n + 1) {
+        for (unsigned j = 1; j <= pid_antibloqueo_n; ++j) {
+            pid_antibloqueo_omega[j - 1] = pid_antibloqueo_omega[j];
+            pid_antibloqueo_tiempo_us[j - 1] = pid_antibloqueo_tiempo_us[j];
+        }
+        --pid_antibloqueo_cuenta;
+    }
+    pid_antibloqueo_omega[pid_antibloqueo_cuenta] = omega;
+    pid_antibloqueo_tiempo_us[pid_antibloqueo_cuenta++] = ahora;
+    if (pid_antibloqueo_cuenta < pid_antibloqueo_n + 1) return false;
+    double desaceleracion = (pid_antibloqueo_omega[0] - omega) / ((ahora - pid_antibloqueo_tiempo_us[0]) / 1e6);
+    double limite = pid_c + pid_b * omega + pid_fraccion(pid_angulo_solicitado) * pid_dmax +
+        pid_antibloqueo_k * omega;
+    if (desaceleracion <= limite) return false;
+    pid_antibloqueo_activo = true;
+    pid_antibloqueo_hasta_us = ahora + (int64_t)(pid_antibloqueo_liberacion_ms * 1000);
+    pid_antibloqueo_cuenta = 0;
+    ++pid_antibloqueo_activaciones;
+    return true;
+}
+
+/* Libera el freno sin integrar: sin pulsos, lectura invalida o antibloqueo. */
+static bool liberar_freno_pid(void)
+{
+    pid_u = 0;
+    pid_perturbacion_aplicada = 0;
+    if (ordenar_servo(montaje.servo_liberado_deg) != ESP_OK) {
+        terminar_registro("fallo_actuador", false);
+        return false;
+    }
+    return true;
+}
+
 static bool controlar_pid(const lectura_velocidad_t *lectura)
 {
-    int64_t ahora=lectura->tiempo_lectura_us;
-    if (pid_ultima_us>=0 && ahora-pid_ultima_us>(int64_t)ensayo.periodo_ms*2000) {
-        terminar_registro("pid_plazo_perdido",false); return false;
+    int64_t ahora = lectura->tiempo_lectura_us;
+    if (pid_ultima_us >= 0 && ahora - pid_ultima_us > (int64_t)ensayo.periodo_ms * 2000) {
+        terminar_registro("pid_plazo_perdido", false);
+        return false;
     }
-    pid_ultima_us=ahora;
-    if (lectura->estado==VELOCIDAD_SIN_PULSOS) {
+    pid_ultima_us = ahora;
+    if (lectura->estado == VELOCIDAD_SIN_PULSOS) {
         /* Un cero por timeout no es una lectura invalida: termina ese intervalo. */
-        pid_invalida_us=-1;
-        pid_u=0;
-        if (ordenar_servo(montaje.servo_liberado_deg)!=ESP_OK) {
-            terminar_registro("fallo_actuador",false); return false;
-        }
-        if (pid_cero_us<0) pid_cero_us=ahora;
-        if (ahora-pid_cero_us>=1000000) pid_fin_pendiente=true;
-        pid_referencia_rpm=pid_inicio_us<0?0:fmax(0,pid_w0_rpm-pid_pendiente_rpm_s*(ahora-pid_inicio_us)/1e6);
-        pid_error_rpm=-pid_referencia_rpm;
+        pid_invalida_us = -1;
+        pid_antibloqueo_cuenta = 0;
+        if (!liberar_freno_pid()) return false;
+        if (pid_cero_us < 0) pid_cero_us = ahora;
+        if (ahora - pid_cero_us >= 1000000) pid_fin_pendiente = true;
+        pid_referencia_rpm = pid_inicio_us < 0 ? 0 :
+            fmax(0, pid_w0_rpm - pid_pendiente_rpm_s * (ahora - pid_inicio_us) / 1e6);
+        pid_error_rpm = -pid_referencia_rpm;
         return true;
     }
-    if (lectura->estado!=VELOCIDAD_VALIDA || !isfinite(lectura->velocidad_rpm)) {
+    if (lectura->estado != VELOCIDAD_VALIDA || !isfinite(lectura->velocidad_rpm)) {
         /* El segundo de parada debe ser continuo, sin NaN intermedios. */
-        pid_cero_us=-1;
-        if (pid_invalida_us<0) pid_invalida_us=ahora;
-        if (ahora-pid_invalida_us>(int64_t)ensayo.timeout_ms*2000) {
-            terminar_registro("pid_sensor_invalido",false); return false;
+        pid_cero_us = -1;
+        pid_antibloqueo_cuenta = 0;
+        if (pid_invalida_us < 0) pid_invalida_us = ahora;
+        if (ahora - pid_invalida_us > (int64_t)ensayo.timeout_ms * 2000) {
+            terminar_registro("pid_sensor_invalido", false);
+            return false;
         }
         /* No integra informacion ausente; libera mientras espera pulsos nuevos. */
-        pid_u=0;
-        if (ordenar_servo(montaje.servo_liberado_deg)!=ESP_OK) {
-            terminar_registro("fallo_actuador",false); return false;
-        }
-        pid_error_rpm=NAN;
+        if (!liberar_freno_pid()) return false;
+        pid_error_rpm = NAN;
         return true;
     }
-    pid_invalida_us=pid_cero_us=-1;
-    double rpm=lectura->velocidad_rpm;
-    if (ahora-reloj.inicio_us<(int64_t)espera_freno_ms*1000) {
-        pid_referencia_rpm=rpm; pid_error_rpm=pid_u=0; return true;
+    pid_invalida_us = pid_cero_us = -1;
+    double rpm = lectura->velocidad_rpm;
+    if (ahora - reloj.inicio_us < (int64_t)espera_freno_ms * 1000) {
+        pid_referencia_rpm = rpm;
+        pid_error_rpm = pid_u = 0;
+        return true;
     }
-    if (pid_inicio_us<0) {
-        double pendiente=pid_pendiente_rpm_s*RPM_A_RAD_S;
-        if (pendiente<pid_c+pid_b*rpm*RPM_A_RAD_S || pendiente>pid_c+pid_dmax) {
-            terminar_registro("pid_rampa_no_alcanzable",false); return false;
+    if (pid_inicio_us < 0) {
+        double pendiente = pid_pendiente_rpm_s * RPM_A_RAD_S;
+        if (pendiente < pid_c + pid_b * rpm * RPM_A_RAD_S || pendiente > pid_c + pid_dmax) {
+            terminar_registro("pid_rampa_no_alcanzable", false);
+            return false;
         }
-        pid_inicio_us=ahora; pid_w0_rpm=rpm; pid_reiniciar(&controlador);
+        pid_inicio_us = ahora;
+        pid_w0_rpm = rpm;
+        pid_reiniciar(&controlador);
     }
-    pid_referencia_rpm=fmax(0,pid_w0_rpm-pid_pendiente_rpm_s*(ahora-pid_inicio_us)/1e6);
-    pid_error_rpm=rpm-pid_referencia_rpm;
-    double omega=rpm*RPM_A_RAD_S;
-    double base=fmax(0,fmin(1,(pid_pendiente_rpm_s*RPM_A_RAD_S-pid_c-pid_b*omega)/pid_dmax));
-    pid_u=pid_paso_con_base(&controlador,pid_referencia_rpm*RPM_A_RAD_S,omega,base);
-    if (ordenar_servo(pid_angulo(pid_u))!=ESP_OK) {
-        terminar_registro("fallo_actuador",false); return false;
+    pid_referencia_rpm = fmax(0, pid_w0_rpm - pid_pendiente_rpm_s * (ahora - pid_inicio_us) / 1e6);
+    pid_error_rpm = rpm - pid_referencia_rpm;
+    double omega = rpm * RPM_A_RAD_S;
+    actualizar_region(rpm);
+    if (antibloqueo_libera(ahora, omega)) return liberar_freno_pid();
+    double base = fmax(0, fmin(1, (pid_pendiente_rpm_s * RPM_A_RAD_S - pid_c - pid_b * omega) / pid_dmax));
+    pid_u = pid_paso_con_base(&controlador, pid_referencia_rpm * RPM_A_RAD_S, omega, base);
+    double angulo = pid_angulo(pid_u);
+    pid_perturbacion_aplicada = 0;
+    /* Perturbacion: roce extra que el controlador no conoce, solo con el freno aplicado. */
+    if (pid_perturbacion_deg != 0 && pid_u > 0 &&
+        ahora - pid_inicio_us >= (int64_t)(pid_perturbacion_inicio_ms * 1000)) {
+        double perturbado = fmin(montaje.servo_maximo_deg,
+            fmax(montaje.servo_minimo_deg, angulo + pid_perturbacion_deg));
+        pid_perturbacion_aplicada = perturbado - angulo;
+        angulo = perturbado;
+    }
+    if (ordenar_servo(angulo) != ESP_OK) {
+        terminar_registro("fallo_actuador", false);
+        return false;
     }
     return true;
 }
@@ -313,9 +423,10 @@ static void adquirir_muestra(void)
         estado_sensor_anterior = lectura.estado;
     }
     bool enviada;
-    if (modo_pid) enviada=protocolo_emitir("%.3f,%.3f,%.3f,%.3f,%.3f,%.6f,%d",
-        (lectura.tiempo_lectura_us-reloj.inicio_us)/1000.0,pid_angulo_solicitado,lectura.velocidad_rpm,
-        pid_referencia_rpm,pid_error_rpm,pid_u,controlador.saturado?1:0);
+    if (modo_pid) enviada = protocolo_emitir("%.3f,%.3f,%.3f,%.3f,%.3f,%.6f,%d,%d,%.3f,%d",
+        (lectura.tiempo_lectura_us - reloj.inicio_us) / 1000.0, pid_angulo_solicitado, lectura.velocidad_rpm,
+        pid_referencia_rpm, pid_error_rpm, pid_u, controlador.saturado ? 1 : 0, pid_region > 0 ? 1 : 0,
+        pid_perturbacion_aplicada, pid_antibloqueo_activo ? 1 : 0);
     else enviada=protocolo_emitir("%.3f,%.3f,%.3f", (lectura.tiempo_lectura_us - reloj.inicio_us) / 1000.0,
         servo_freno_angulo(), lectura.velocidad_rpm);
     if (!enviada) {
@@ -346,6 +457,11 @@ static void iniciar_registro(void)
         pid_angulo_solicitado=montaje.servo_liberado_deg;
         pid_referencia_rpm=lectura.velocidad_rpm; pid_error_rpm=pid_u=0;
         pid_iniciar(&controlador,pid_kp,pid_ki,pid_kd,ensayo.periodo_ms/1000.0,pid_tf_s,0,1,true);
+        pid_region = -1;
+        pid_perturbacion_aplicada = 0;
+        pid_antibloqueo_cuenta = pid_antibloqueo_activaciones = 0;
+        pid_antibloqueo_activo = false;
+        pid_antibloqueo_hasta_us = -1;
     }
     cierre_correcto = true;
     muestras_enviadas = 0;
@@ -356,8 +472,8 @@ static void iniciar_registro(void)
     protocolo_emitir("# {\"tipo\":\"inicio\",\"protocolo\":1,\"ensayo\":%" PRIu32 ","
         "\"firmware\":\"%s\",\"corte_motor_us\":%" PRId64 "}", numero_ensayo,
         esp_app_get_description()->version, reloj.inicio_us);
-    const char *cabecera=modo_pid?"tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,control_norm,saturado":
-        "tiempo_ms,freno_deg,velocidad_rpm";
+    const char *cabecera = modo_pid ? "tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,"
+        "control_norm,saturado,region,perturbacion_deg,antibloqueo" : "tiempo_ms,freno_deg,velocidad_rpm";
     if (!informar_configuracion() || !protocolo_emitir("%s",cabecera)) {
         terminar_registro("cola_llena", false);
         return;
@@ -508,13 +624,14 @@ static void ejecutar_comando(const char *linea)
             ensayo.periodo_ms, ensayo.duracion_ms, ensayo.timeout_ms);
         return;
     }
-    if (comando.tipo>=COMANDO_PID && comando.tipo<=COMANDO_PIDF) {
+    if (comando.tipo >= COMANDO_PID && comando.tipo <= COMANDO_PIDA) {
         if (registrando || acelerando || motor_porcentaje()>0) { informar_error("PID_requiere_reposo"); return; }
         double a=comando.valores[0],b=comando.valores[1],c=comando.valores[2];
         bool valido=false;
         if (comando.tipo==COMANDO_PID && a>=0 && b>=0 && c>=0 && a+b+c>0) {
             pid_kp=a; pid_ki=b; pid_kd=c; pid_puntos=0;
             pid_ganancias_listas=true; pid_modelo_listo=pid_rampa_lista=false; valido=true;
+            pid_umbral_rpm = pid_perturbacion_deg = pid_antibloqueo_k = 0;
         } else if (comando.tipo==COMANDO_PIDM && a>=0 && b>=0 && c>0) {
             pid_c=a; pid_b=b; pid_dmax=c; pid_modelo_listo=true; valido=true;
         } else if (comando.tipo==COMANDO_PIDR && a>0 && b<c && b>=montaje.servo_minimo_deg &&
@@ -526,6 +643,16 @@ static void ejecutar_comando(const char *linea)
                    a>=pid_min_deg && a<=pid_max_deg && b>0 && b<=1 &&
                    (!pid_puntos || (a>pid_angulos[pid_puntos-1] && b>pid_fracciones[pid_puntos-1]))) {
             pid_angulos[pid_puntos]=a; pid_fracciones[pid_puntos++]=b; valido=true;
+        } else if (comando.tipo == COMANDO_PIDG && pid_ganancias_listas && a >= 0 && b >= 0 && c >= 0) {
+            pid_kp_alta = a; pid_ki_alta = b; pid_umbral_rpm = c; valido = true;
+        } else if (comando.tipo == COMANDO_PIDX && pid_ganancias_listas &&
+                   fabs(a) <= PID_PERTURBACION_MAXIMA_DEG && b >= 0 && b <= 60000) {
+            pid_perturbacion_deg = a; pid_perturbacion_inicio_ms = b; valido = true;
+        } else if (comando.tipo == COMANDO_PIDA && pid_ganancias_listas && a >= 0 && b >= 1 &&
+                   b <= PID_ANTIBLOQUEO_MUESTRAS_MAXIMAS && floor(b) == b &&
+                   c > 0 && c <= PID_ANTIBLOQUEO_LIBERACION_MAXIMA_MS) {
+            pid_antibloqueo_k = a; pid_antibloqueo_n = (unsigned)b; pid_antibloqueo_liberacion_ms = c;
+            valido = true;
         }
         if (!valido) informar_error("parametros_PID_invalidos");
         else protocolo_emitir("# {\"tipo\":\"ok\",\"comando\":\"PID_CONFIG\"}");

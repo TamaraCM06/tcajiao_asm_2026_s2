@@ -81,6 +81,18 @@ def test_recuperacion_tras_escalon(met, tmp_path):
     assert r['tiempo_recuperacion'] == pytest.approx(0.3, abs=0.021)
 
 
+def test_recuperacion_cuenta_desde_que_el_error_sale_de_la_banda(met, tmp_path):
+    """Con el retardo del freno el error tarda en crecer: no se cuenta como recuperado antes de salir."""
+    ref = rampa(150, w0=1500)
+    t = np.arange(150) * 0.02
+    rampa_error = np.clip((t - 1.0) / 0.2, 0, 1) * np.clip((1.6 - t) / 0.2, 0, 1)  # sube 0,2 s y baja en 1,6 s
+    w = ref - 300 * rampa_error * (ref > 0)
+    r = met.recuperacion(met.cargar(escribir_pid(tmp_path / 'p.csv', w, ref, np.full(150, 0.2))), 1000, 0.06)
+    assert r['salio_de_banda'] and r['tiempo_recuperacion'] > 0.4
+    sin_efecto = met.recuperacion(met.cargar(escribir_pid(tmp_path / 'q.csv', ref, ref, np.full(150, 0.2))), 1000, 0.06)
+    assert not sin_efecto['salio_de_banda'] and sin_efecto['tiempo_recuperacion'] == 0
+
+
 def test_lazo_abierto_calcula_referencia_desde_el_freno(met, tmp_path):
     ruta = tmp_path / 'la.csv'
     with ruta.open('w', encoding='utf-8') as archivo:
@@ -126,3 +138,17 @@ def test_ganancias_base_y_parametros_de_mejoras(der, modelo):
     assert der.t_liberacion_ms(modelo) == pytest.approx(143.3, abs=0.1)
     with pytest.raises(ValueError):
         der.angulo_lazo_abierto(modelo, 1000, 10000)
+
+
+@pytest.mark.parametrize('archivo', ['val_alto_m40_f142_r01', 'val_alto_m40_f152_r01',
+                                     'val_bajo_m20_f142_r01', 'val_bajo_m20_f152_r01'])
+def test_prediccion_coincide_con_la_validacion_de_la_campana(modelo, archivo):
+    """predecir.py usa la misma ecuacion que identificar_csv.m: mismo RMSE y paradas."""
+    predecir = cargar_modulo('predecir')
+    resultado, *_ = predecir.predecir(CAMPANA / f'validacion/{archivo}.csv', modelo)
+    import csv
+    with (CAMPANA / 'modelo/validacion.csv').open(encoding='utf-8') as tabla:
+        esperado = next(f for f in csv.DictReader(tabla) if archivo in f['archivo'])
+    assert resultado['rmse'] == pytest.approx(float(esperado['rmse']), rel=1e-6)
+    assert resultado['parada_medida'] == pytest.approx(float(esperado['parada_medida']), abs=1e-6)
+    assert resultado['parada_modelo'] == pytest.approx(float(esperado['parada_modelo']), abs=1e-6)

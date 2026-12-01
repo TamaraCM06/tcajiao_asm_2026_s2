@@ -7,6 +7,8 @@
   python banco.py consola  [-p PUERTO] [--nombre escalon]   ensayos y capturas en datos/
   python banco.py pid      [-p PUERTO] [--nombre identificacion]   barrido de velocidad + ensayos del plan
   python banco.py modelo   [--nombre identificacion]   modelo de la planta en MATLAB (u Octave) con esos datos
+  python banco.py control  [-p PUERTO] [--simular] ...  ensayo PID, lazo abierto y campanas (docs/06_control_pid.md)
+  python banco.py predecir --archivo datos/X.csv   predice con el modelo un ensayo de lazo abierto nuevo
   python banco.py graficar --archivo datos/X.csv [--sin-abrir-grafica]   PNG de una captura
   python banco.py monitor  [-p PUERTO] serie sin filtro (salir con Ctrl+])
   python banco.py menuconfig           cambio temporal; lo vigente va en firmware/sdkconfig.defaults
@@ -158,7 +160,7 @@ def construir_modelo(nombre):
 def main():
     opciones = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     opciones.add_argument("accion", choices=["preparar", "compilar", "flashear", "consola", "monitor", "graficar",
-                                             "pid", "modelo", "control", "menuconfig", "pruebas", "limpiar"])
+                                             "pid", "modelo", "control", "predecir", "menuconfig", "pruebas", "limpiar"])
     opciones.add_argument("-p", "--puerto")
     opciones.add_argument("--nombre", default="ensayo", help="prefijo de las capturas en datos/")
     opciones.add_argument("--archivo", type=Path, help="CSV para la accion graficar")
@@ -171,6 +173,14 @@ def main():
     opciones.add_argument("--pendientes", action="store_true", help="control: ejecutar casos A-F pendientes")
     opciones.add_argument("--listar", action="store_true", help="control: mostrar casos completos y pendientes sin placa")
     opciones.add_argument("--estudio", action="store_true", help="control: estudiar Ki y Kd manteniendo Kp fijo")
+    opciones.add_argument("--final", action="store_true", help="control: lazo abierto y PID a 35 y 25 %%, 3 repeticiones")
+    opciones.add_argument("--etiqueta", help="control: texto que se agrega al nombre de la captura")
+    opciones.add_argument("--lazo-abierto", type=float, nargs="?", const=0.0, default=None, metavar="GRADOS",
+                          help="control: freno fijo (sin valor, el angulo de la rampa)")
+    opciones.add_argument("--regiones", action="store_true", help="control: ganancias por region de velocidad")
+    opciones.add_argument("--perturbacion", type=float, metavar="GRADOS", help="control: roce extra sobre el PID")
+    opciones.add_argument("--perturbacion-inicio", type=float, metavar="MS", help="control: inicio de la perturbacion")
+    opciones.add_argument("--antibloqueo", action="store_true", help="control: antibloqueo simplificado")
     opciones.add_argument("--rampa", type=float, default=600, help="control: pendiente descendente en RPM/s")
     opciones.add_argument("--periodo", type=int, default=20, help="control: periodo de muestreo en ms")
     opciones.add_argument("--max-freno", type=float, default=155, help="control: maximo angulo del ensayo")
@@ -189,10 +199,18 @@ def main():
     if args.accion == "modelo":
         return construir_modelo(args.nombre if args.nombre != "ensayo" else "identificacion")
     idf = buscar_idf()
-    if not idf and args.accion not in ("pruebas", "graficar"):
+    if not idf and args.accion not in ("pruebas", "graficar", "predecir"):
         fallar("no se encontro ESP-IDF 5.5 ni su entorno de Python; revisar docs/04_capturas_y_graficas.md")
     usar_python_idf(idf)
     entorno = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+
+    if args.accion == "predecir":
+        if not args.archivo:
+            opciones.error("predecir requiere --archivo datos/<campaña>/<grupo>/<captura>.csv")
+        orden = [sys.executable, str(RAIZ / "herramientas/predecir.py"), str(args.archivo.resolve()),
+                 *(["--nombre", args.nombre] if args.nombre != "ensayo" else []),
+                 *([] if args.sin_abrir_grafica else ["--abrir"])]
+        return subprocess.run(orden, env=entorno).returncode
 
     if args.accion == "control":
         if args.motor and len(args.motor)!=1:
@@ -207,8 +225,17 @@ def main():
             orden += ["--simular"]
         else:
             orden += ["--puerto",detectar_puerto(args.puerto)]
-        if args.pendientes: orden += ["--pendientes"]
-        if args.estudio: orden += ["--estudio"]
+        for bandera in ("pendientes", "estudio", "final", "regiones", "antibloqueo"):
+            if getattr(args, bandera):
+                orden += ["--" + bandera]
+        if args.etiqueta:
+            orden += ["--etiqueta", args.etiqueta]
+        if args.lazo_abierto is not None:
+            orden += ["--lazo-abierto"] + ([f"{args.lazo_abierto:g}"] if args.lazo_abierto else [])
+        if args.perturbacion is not None:
+            orden += ["--perturbacion", f"{args.perturbacion:g}"]
+        if args.perturbacion_inicio is not None:
+            orden += ["--perturbacion-inicio", f"{args.perturbacion_inicio:g}"]
         for ganancia in ("kp","ki","kd"):
             if getattr(args,ganancia) is not None: orden += ["--"+ganancia,str(getattr(args,ganancia))]
         if args.sin_abrir_grafica: orden += ["--sin-abrir-grafica"]

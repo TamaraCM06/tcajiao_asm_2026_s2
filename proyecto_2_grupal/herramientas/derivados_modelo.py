@@ -16,7 +16,7 @@ RAD = 2 * math.pi / 60  # RPM a rad/s
 SERVO_S_POR_GRADO = 0.1 / 60
 # Mejoras (docs/06 §6.7).
 HISTERESIS_REGIONES = 0.05        # fraccion del umbral
-PERTURBACION_DEG = 5.0
+PERTURBACION_DEG = 2.0           # con 5 grados el freno minimo (contacto + 5) ya frena mas que la rampa
 PERTURBACION_INICIO_MS = 1000.0
 ANTIBLOQUEO_MUESTRAS = 5          # ventana de la desaceleracion estimada, = timeout del sensor a 20 ms
 # Estudio de sintonia (docs/06 §6.5): Kp de trabajo y multiplos de Ki0; Kd absolutos en u por rad/s.

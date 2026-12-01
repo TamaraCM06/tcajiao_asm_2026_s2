@@ -14,10 +14,18 @@ Abrir Claude Code en `proyecto_2_grupal/` y pegar esto antes del paso 0:
 
 ```text
 Soy del grupo del Proyecto 2 de CE 1110 (banco de frenado con PID en ESP32). Estoy en la rama
-nf/refactor/entrega-final y voy a correr en el banco la guía docs/interno/guia_banco.md. Lee primero
-esa guía, docs/referencias/enunciado.md, docs/05_control.md y articulo/README.md.
+nf/refactor/entrega-final y voy a correr en el banco la guía docs/interno/guia_banco.md.
 
-Tu trabajo:
+Antes de empezar, lee completos docs/referencias/enunciado.md (los requisitos que se evalúan),
+docs/01-05, articulo/ (secciones y README) y esta guía, y revisa el repo contra ellos:
+- Haz una tabla "requisito del enunciado (§1-§6) → dónde está en el código → dónde está en la
+  documentación o el artículo → estado (listo / falta medir / falta código / falta texto)".
+- Verifica que la documentación describa lo que hace el código (comandos, columnas del CSV,
+  parámetros) y dime cualquier diferencia o requisito sin cubrir antes de que toque la placa.
+- Corre `python banco.py pruebas` y `python banco.py control --listar`, `--estudio --listar` y
+  `--final --listar` para ver qué datos ya existen.
+
+Tu trabajo durante y después de los ensayos:
 1. En cada paso te pego capturas (terminal y gráfica). Compáralas con lo que dice la guía y con
    "Qué esperar". Dime claramente si cuadra o no. Si no cuadra, para y ayúdame a encontrar la causa
    con evidencia (el .serial.txt y el JSON del ensayo están en datos/<campaña>/control/) antes de
@@ -32,9 +40,10 @@ Tu trabajo:
      (sintonía y ganancias finales, comparación final, una o dos frases en el abstract, conclusiones
      y recomendaciones); el recuadro \contexto{...} lo dejamos nosotros;
    - si algo en el banco se comportó distinto a docs/05_control.md, anótalo ahí como observación;
+   - repite la tabla requisito → código → documentación → estado y dime qué falta para cumplir
+     todo el enunciado (incluidos los puntos extra del §4);
    - commits con el formato del historial (datos(control): ..., docs(articulo): ...).
 Reglas: no edites ni borres nada de datos/ (tampoco capturas fallidas), no inventes resultados,
-sin Co-Authored-By ni atribución a Claude en commits, y no hagas push, merge ni tag sin preguntarme.
 ```
 
 ---

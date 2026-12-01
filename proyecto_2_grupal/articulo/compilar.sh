@@ -8,6 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# PDF reproducibles: sin fecha de compilación incrustada, solo cambian si cambia el contenido.
+export SOURCE_DATE_EPOCH=0 FORCE_SOURCE_DATE=1
+
 AUX=../salidas/articulo
 ARTICULO=$(pwd)
 GEN=generado

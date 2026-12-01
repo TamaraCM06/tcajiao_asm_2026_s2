@@ -161,7 +161,7 @@ Si no existe un valor informado, lo indica en vez de sustituirlo por un límite 
 | Ganancias finales | `datos/<campaña>/control/sintonia.json` | El grupo, tras el estudio de sintonía |
 | Predicciones | `<captura>_prediccion.png/.json` junto a la captura | `banco.py predecir` |
 | Tablas de resultados | `articulo/generado/resultados.md` (y las tablas del artículo) | `articulo/compilar.sh` |
-| Fotos del banco y capturas de pantalla | `docs/capturas/` (`AAAAMMDD_descripcion.png`); la foto del artículo va en `articulo/figuras/` | El grupo |
+| Foto del banco para el artículo | `articulo/figuras/` | El grupo |
 
 Las capturas no se editan ni se borran, tampoco las incompletas: el JSON dice por qué no cuentan.
 El [escalón histórico de la Tarea 2](../tarea_2/evidencias/banco_anterior/escalon_02.csv), su JSON y

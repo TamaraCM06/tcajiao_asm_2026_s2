@@ -47,7 +47,6 @@ artículo (`articulo/`). Léelos antes de empezar.
 - Si un ensayo falla, guarda la salida, revisa el `.serial.txt` de ese intento y busca la causa antes
   de cambiar código. Si cambias código: prueba primero (`firmware/tests/`), `python banco.py pruebas`
   en verde, `python banco.py compilar` y volver a flashear.
-- Las capturas de pantalla son opcionales; si las tomas, van a `docs/capturas/AAAAMMDD_descripcion.png`.
 - Commits con el formato del historial (`datos(control): ...`, `docs(articulo): ...`). **Sin
   `Co-Authored-By` ni atribución a Claude.** No hagas push, merge ni tag sin preguntar.
 - No escribas resultados que no salgan de `articulo/generado/resultados.md` o de los JSON.

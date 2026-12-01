@@ -22,7 +22,7 @@ firmware/       ESP-IDF 5.5.5 (src, include, tests en PC)
 herramientas/   consola, campañas de identificación y control, métricas, gráficas y modelo_planta.m
 datos/          capturas (CSV + JSON + PNG) y campañas en datos/<campaña>/ con su modelo y control
 articulo/       artículo IEEE (LaTeX) y generar.py, que toma sus números de datos/
-docs/           documentación (01-05), capturas/ (fotos y pantallas), referencias/ e interno/ (guía del banco)
+docs/           documentación (01-05), referencias/ (enunciado) e interno/ (guía del banco)
 tarea_2/        Tarea 2 entregada (informe, código y su enunciado), independiente del resto
 salidas/        todo lo generado (ignorado por git)
 ~~~

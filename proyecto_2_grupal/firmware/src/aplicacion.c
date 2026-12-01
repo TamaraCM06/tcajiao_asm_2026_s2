@@ -248,6 +248,8 @@ static bool controlar_pid(const lectura_velocidad_t *lectura)
     }
     pid_ultima_us=ahora;
     if (lectura->estado==VELOCIDAD_SIN_PULSOS) {
+        /* Un cero por timeout no es una lectura invalida: termina ese intervalo. */
+        pid_invalida_us=-1;
         pid_u=0;
         if (ordenar_servo(montaje.servo_liberado_deg)!=ESP_OK) {
             terminar_registro("fallo_actuador",false); return false;
@@ -259,6 +261,8 @@ static bool controlar_pid(const lectura_velocidad_t *lectura)
         return true;
     }
     if (lectura->estado!=VELOCIDAD_VALIDA || !isfinite(lectura->velocidad_rpm)) {
+        /* El segundo de parada debe ser continuo, sin NaN intermedios. */
+        pid_cero_us=-1;
         if (pid_invalida_us<0) pid_invalida_us=ahora;
         if (ahora-pid_invalida_us>(int64_t)ensayo.timeout_ms*2000) {
             terminar_registro("pid_sensor_invalido",false); return false;

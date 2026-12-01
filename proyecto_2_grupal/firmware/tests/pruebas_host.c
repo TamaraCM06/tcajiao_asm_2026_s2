@@ -518,6 +518,19 @@ int main(int cantidad_argumentos, char **argumentos)
         unsigned antes=ordenes_servo;
         ejecutar_comando("FRENO 40"); assert(ordenes_servo==antes);
         velocidad_virtual.estado=VELOCIDAD_SIN_PULSOS; velocidad_virtual.velocidad_rpm=0;
+        /* Dos faltas breves de medida separadas por cero no suman un fallo
+         * persistente, y cada una reinicia el segundo continuo de parada. */
+        for (unsigned j=0;j<5;++j) { tiempo_virtual_us+=20000; adquirir_muestra(); }
+        velocidad_virtual.estado=VELOCIDAD_ESPERANDO; velocidad_virtual.velocidad_rpm=NAN;
+        for (unsigned j=0;j<2;++j) { tiempo_virtual_us+=20000; adquirir_muestra(); }
+        assert(registrando && pid_cero_us<0);
+        velocidad_virtual.estado=VELOCIDAD_SIN_PULSOS; velocidad_virtual.velocidad_rpm=0;
+        for (unsigned j=0;j<15;++j) { tiempo_virtual_us+=20000; adquirir_muestra(); }
+        assert(registrando && pid_invalida_us<0);
+        velocidad_virtual.estado=VELOCIDAD_ESPERANDO; velocidad_virtual.velocidad_rpm=NAN;
+        tiempo_virtual_us+=20000; adquirir_muestra();
+        assert(registrando && pid_cero_us<0);
+        velocidad_virtual.estado=VELOCIDAD_SIN_PULSOS; velocidad_virtual.velocidad_rpm=0;
         for (unsigned j=0;j<51;++j) { tiempo_virtual_us+=20000; adquirir_muestra(); }
         assert(!registrando && cerrando && angulo_virtual==10 && motor_virtual==0);
         assert(muestras_enviadas==reloj.muestras_producidas);

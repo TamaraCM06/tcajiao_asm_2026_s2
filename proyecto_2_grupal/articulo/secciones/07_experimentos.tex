@@ -38,13 +38,18 @@ el tiempo es complementario.
 
 \ifdefined\pertDosIae
 \ifdefined\pertTresIae
-\textbf{Perturbación reproducible.} Tras un segundo de rampa se sumaron grados al mando del
-servo, después del PI, mientras su acción fuera positiva. Con las mismas ganancias y
-\pertDosReps{} repeticiones por amplitud, los offsets de $+2$° y $+3$° dieron IAE medios de
-\pertDosIae{} y \pertTresIae~RPM$\cdot$s y RMSE de \pertDosRmse{} y \pertTresRmse~RPM.
-Sus RPM iniciales medias fueron \pertDosW{} y \pertTresW{}; no se alternaron condiciones,
-por lo que la comparación es descriptiva. La corrección redujo parcialmente el exceso de
-frenado, pero no demostró recuperación robusta de la rampa. El retorno a la banda del error
-previo durante cinco muestras no equivale a error cero ni garantiza permanencia posterior.
+\textbf{Perturbación.} Tras un segundo se sumaron $+2$° o $+3$° al mando positivo del PI,
+con \pertDosReps{} repeticiones por amplitud: IAE medios \pertDosIae/\pertTresIae~RPM$\cdot$s
+y RMSE \pertDosRmse/\pertTresRmse~RPM. Las RPM iniciales \pertDosW/\pertTresW{} y el orden
+sin alternar limitan la comparación. La compensación fue parcial: retornar durante cinco
+muestras a la banda del error previo no equivale a error cero ni recuperación sostenida.
 \fi
+\fi
+
+\ifdefined\abSiIae
+\textbf{Antibloqueo simplificado.} Se alternaron \abSiReps{} ensayos por modo con el mismo
+perfil. Cada habilitado superó el umbral y ordenó liberar \abLiberacionObs~ms antes de reanudar
+el PI. El IAE medio pasó de \abNoIae{} a \abSiIae~RPM$\cdot$s y el RMSE de \abNoRmse{}
+a \abSiRmse~RPM, con RPM iniciales \abNoW/\abSiW{}. Se verificó la respuesta del detector,
+sin ventaja de seguimiento ni identificación de bloqueo físico frente a ruido.
 \fi

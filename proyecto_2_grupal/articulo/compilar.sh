@@ -47,8 +47,14 @@ if [[ "${1:-}" != "--solo-tex" ]]; then
     for lote_perturbacion in "${lotes_perturbacion[@]}"; do
         [[ -z "$lote_perturbacion" ]] || opciones_perturbacion+=(--lote-perturbacion "$lote_perturbacion")
     done
+    lote_antibloqueo=${ANTIBLOQUEO:-}
+    if [[ -z "${ANTIBLOQUEO+x}" && -f antibloqueo.txt ]]; then
+        IFS= read -r lote_antibloqueo < antibloqueo.txt
+    fi
+    opciones_antibloqueo=()
+    [[ -z "$lote_antibloqueo" ]] || opciones_antibloqueo+=(--lote-antibloqueo "$lote_antibloqueo")
     echo "==> Valores, tablas y figuras desde datos/"
-    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"} ${MUESTREO:+--lote-muestreo "$MUESTREO"} ${REGIONES:+--lote-regiones "$REGIONES"} "${opciones_perturbacion[@]}"
+    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"} ${MUESTREO:+--lote-muestreo "$MUESTREO"} ${REGIONES:+--lote-regiones "$REGIONES"} "${opciones_perturbacion[@]}" "${opciones_antibloqueo[@]}"
     echo "==> Esquema de conexiones (SVG -> PDF)"
     rsvg-convert -f pdf -o "$GEN/conexiones.pdf" ../docs/conexiones_esp32.svg
 fi

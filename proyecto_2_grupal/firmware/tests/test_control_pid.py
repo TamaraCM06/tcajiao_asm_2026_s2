@@ -463,3 +463,48 @@ def test_articulo_perturbacion_no_confunde_retorno_con_error_cero(control, model
     referencia.with_suffix('.csv').write_text('cambiado')
     with pytest.raises(ValueError, match='referencia'):
         generar.comparar_perturbacion(campana, modelo, .06253401490666904, lote)
+
+
+def test_articulo_antibloqueo_compara_mismo_perfil_y_verifica_liberacion(control, modelo, monkeypatch, tmp_path):
+    import csv
+    import shutil
+    import sys
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    monkeypatch.setitem(sys.modules, 'control_pid', control)
+    origen = RAIZ / 'datos' / CAMPANA
+    campana = tmp_path / 'datos' / CAMPANA
+    lote = 'antibloqueo_rampa600_20261202'
+    origen_lote = origen / 'control/lotes' / lote
+    rutas = [Path('modelo/modelo.json'), Path('control/lotes/entrega_20261202/sintonia.json'),
+             Path('control/lotes') / lote / 'plan_antibloqueo.json']
+    activado = next(origen_lote.rglob('*6f0346ac.json'))
+    desactivado = next(origen_lote.rglob('*7a3a5bb3.json'))
+    for p in (activado, desactivado):
+        rutas += [p.relative_to(origen), p.with_suffix('.csv').relative_to(origen)]
+    for ruta in rutas:
+        (campana / ruta).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origen / ruta, campana / ruta)
+    spec = importlib.util.spec_from_file_location('gen_ab', RAIZ / 'articulo/generar.py')
+    generar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generar)
+    r = generar.comparar_antibloqueo(campana, modelo, .06253401490666904, lote)
+    assert r['activado']['n'] == r['desactivado']['n'] == 1
+    assert r['activado']['activaciones'][0] == 1
+    assert r['desactivado']['activaciones'][0] == 0
+    evento = r['disparos'][0]
+    assert evento['desaceleracion'] > evento['umbral']
+    assert evento['duracion_ms'] == pytest.approx(159.993)
+    assert evento['reanudacion'] is True
+    # Una bandera activa sin orden de liberar debe impedir un informe de éxito.
+    csv_activado = campana / activado.with_suffix('.csv').relative_to(origen)
+    with csv_activado.open() as f:
+        lector = csv.DictReader(f)
+        campos = lector.fieldnames
+        filas = list(lector)
+    next(f for f in filas if f['antibloqueo'] == '1')['freno_deg'] = '140'
+    with csv_activado.open('w', newline='') as f:
+        escritor = csv.DictWriter(f, fieldnames=campos)
+        escritor.writeheader()
+        escritor.writerows(filas)
+    with pytest.raises(ValueError, match='liberacion'):
+        generar.comparar_antibloqueo(campana, modelo, .06253401490666904, lote)

@@ -1,18 +1,15 @@
 % Conclusiones y recomendaciones en prosa (enunciado §6.f-g). Completar al cerrar los resultados.
 \section{Conclusiones}
 \label{sec:conclusiones}
-El mapa estático con zona muerta y la dinámica de primer orden representan el freno con un RMSE
-de validación del \valRmseRel\,\% de la velocidad inicial. La inversa del mapa permite diseñar un
-control local, pero la variación de su dinámica con la velocidad limita una única linealización.
-La sintonía seleccionó una acción PI sin derivativo con el criterio aplicado a todas las
-repeticiones. El PID redujo el error medio al nivel bajo, pero al alto fue comparable al freno fijo;
-no se demuestra una ventaja general ni una función ABS vehicular. La variación inicial y las
-irregularidades de medición limitan la interpretación.
-Las perturbaciones reproducibles mostraron compensación parcial; el retorno a la banda del error
-previo no demostró recuperación robusta del seguimiento.
+El modelo con zona muerta y primer orden validó con RMSE del \valRmseRel\,\% de la velocidad
+inicial; su dinámica variable limita una única linealización. La sintonía seleccionó PI sin
+derivativo aplicando el criterio a todas las repeticiones. Redujo el error medio al nivel bajo,
+pero al alto fue comparable al freno fijo, sin ventaja general. Las perturbaciones mostraron
+compensación parcial, sin recuperación robusta de la rampa. El antibloqueo ejecutó la liberación
+prevista, pero no mejoró el error medio. La dispersión inicial y el ruido limitan la interpretación:
+el detector no demuestra bloqueo físico ni una función ABS vehicular.
 
 \section{Recomendaciones}
-Se recomienda fijar una banda de RPM iniciales antes de medir y alternar las condiciones tras
-elegir las ganancias, conservando todos los intentos. Regular la alimentación y contrastar los
-pulsos con una medición independiente permitiría separar ruido de oscilación física. Una ventana
-adaptativa de estimación y una sintonía por regiones requieren validación antes de adoptarlas.
+Se recomienda restringir las RPM iniciales a una banda y alternar condiciones, conservando
+todos los intentos. Contrastar los pulsos con una medición independiente y regular la alimentación
+permitiría separar ruido de oscilación física antes de adoptar regiones o antibloqueo.

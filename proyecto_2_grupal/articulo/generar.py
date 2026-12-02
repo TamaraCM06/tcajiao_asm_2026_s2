@@ -796,8 +796,72 @@ def comparar_perturbacion(campana, modelo, sigma_rel, lote):
                 perturbacion=met.resumen(perturbadas) if perturbadas else None, ensayos=detalle)
 
 
+def comparar_antibloqueo(campana, modelo, sigma_rel, lote):
+    """Compara el perfil congelado y contrasta cada bandera de disparo con el CSV."""
+    import control_pid as ctl
+    args = ctl.argumentos().parse_args(['--nombre', campana.name, '--lote', lote])
+    control = campana / 'control'
+    plan = json.loads((ctl.directorio_lote(args) / 'plan_antibloqueo.json').read_text(encoding='utf-8'))
+    for ruta, clave in ((campana / 'modelo/modelo.json', 'sha256_modelo'),
+                        (control / plan['origen_ganancias'], 'sha256_sintonia')):
+        if hashlib.sha256(ruta.read_bytes()).hexdigest() != plan[clave]:
+            raise ValueError('Modelo o sintonia difiere del plan de antibloqueo')
+    grupos = {'activado': [], 'desactivado': []}
+    disparos = []
+    cfg = plan['mejoras_activadas']['antibloqueo']
+    for ruta in ctl.archivos_control(args):
+        meta = json.loads(ruta.read_text(encoding='utf-8'))
+        if not meta.get('completo') or meta.get('perfil') != plan['perfil'] or meta.get('modelo') != modelo or \
+                meta.get('lineas_invalidas') or meta['parametros']['motor'] != plan['motor_porcentaje']:
+            continue
+        mejoras = meta.get('mejoras') or {}
+        if mejoras == plan['mejoras_activadas']:
+            grupo = 'activado'
+        elif mejoras == plan['mejoras_desactivadas']:
+            grupo = 'desactivado'
+        else:
+            continue
+        x = met.cargar(ruta.with_suffix('.csv'))
+        fin = meta['fin']
+        if len(x['t_s']) != fin['enviadas'] or fin['producidas'] != fin['enviadas'] or \
+                fin.get('vencimientos_perdidos', 0) or not np.all(np.diff(x['t_s']) > 0):
+            continue
+        i0, i1 = met.tramo(x)
+        if not np.all(np.isfinite(x['error_rpm'][i0:i1])):
+            continue
+        activo = x['antibloqueo'] > 0
+        if grupo == 'desactivado' and activo.any():
+            raise ValueError('Bandera de antibloqueo en control desactivado')
+        if np.any(x['freno_deg'][activo] != plan['perfil']['liberado']) or np.any(x['control_norm'][activo] != 0):
+            raise ValueError('Bandera de antibloqueo sin orden de liberacion')
+        for i in np.flatnonzero(activo & ~np.r_[False, activo[:-1]]):
+            if not i0 <= i < i1:
+                continue
+            n = cfg['n']
+            if i < i0 + n or not np.all(np.isfinite(x['velocidad_rpm'][i-n:i+1])):
+                raise ValueError('Disparo sin ventana valida de antibloqueo')
+            w = x['velocidad_rpm'][i]
+            desaceleracion = (x['velocidad_rpm'][i-n] - w) / (x['t_s'][i] - x['t_s'][i-n])
+            limite = (plan['perfil']['c'] + plan['perfil']['b'] * w +
+                      der.desaceleracion(modelo, x['freno_deg'][i-1]) + cfg['k'] * w)
+            if desaceleracion <= limite:
+                raise ValueError('Disparo sin superar umbral de antibloqueo')
+            final = i
+            while final < len(activo) and activo[final]:
+                final += 1
+            disparos.append(dict(archivo=ruta.relative_to(control).as_posix(),
+                                 tiempo_s=float(x['t_s'][i]), desaceleracion=float(desaceleracion),
+                                 umbral=float(limite),
+                                 duracion_ms=float(1000 * (x['t_s'][final] - x['t_s'][i]))
+                                 if final < len(activo) else float('nan'),
+                                 reanudacion=bool(final < i1 and x['control_norm'][final] > 0)))
+        grupos[grupo].append(dict(met.metricas(x, sigma_rel), **met.antibloqueo(x, cfg['n'])))
+    return dict({clave: met.resumen(valores) if valores else None for clave, valores in grupos.items()},
+                disparos=disparos)
+
+
 def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=None, lote_regiones=None,
-               lotes_perturbacion=None):
+               lotes_perturbacion=None, lote_antibloqueo=None):
     """Tablas de sintonía, casos A-F, comparación final y mejoras con las capturas que existan.
 
     Cuenta capturas con control_pid.cobertura(), la misma regla que las campañas: completas, mismo
@@ -1004,6 +1068,32 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=No
                 valor(f'pert{sufijo}{nombre}', comparacion['perturbacion'][clave][0], decimales)
             valor(f'pert{sufijo}Reps', comparacion['perturbacion']['n'])
 
+    comparacion_antibloqueo = comparar_antibloqueo(campana, mod, sigma_rel, lote_antibloqueo) if lote_antibloqueo else None
+    if comparacion_antibloqueo:
+        md += ['## Antibloqueo simplificado', '', f'Lote: `{lote_antibloqueo}`; mismo perfil con y sin PIDA.', '',
+               '| Modo | n | RPM iniciales | IAE | RMSE | Sesgo | Frenado (s) | Activaciones |',
+               '|---|---|---|---|---|---|---|---|']
+        for clave, etiqueta in (('desactivado', 'Desactivado'), ('activado', 'Activado')):
+            r = comparacion_antibloqueo[clave]
+            md.append(f"| {etiqueta} | {r['n'] if r else 0} | {celda_md(r, 'w0')} | {celda_md(r, 'iae')} | "
+                      f"{celda_md(r, 'rmse', 1)} | {celda_md(r, 'sesgo')} | {celda_md(r, 'tiempo_frenado', 2)} | "
+                      f"{celda_md(r, 'activaciones', 1)} |")
+            if r:
+                prefijo = 'abSi' if clave == 'activado' else 'abNo'
+                for k, nombre, decimales in (('iae', 'Iae', 0), ('rmse', 'Rmse', 1), ('w0', 'W', 0)):
+                    valor(prefijo + nombre, r[k][0], decimales)
+                valor(prefijo + 'Reps', r['n'])
+        md += ['', '| Captura | Disparo (s) | Desaceleración (RPM/s) | Umbral (RPM/s) | Liberación (ms) | Reanuda PID |',
+               '|---|---|---|---|---|---|']
+        for d in comparacion_antibloqueo['disparos']:
+            md.append(f"| {d['archivo']} | {d['tiempo_s']:.3f} | {d['desaceleracion']:.1f} | {d['umbral']:.1f} | "
+                      f"{d['duracion_ms']:.1f} | {'sí' if d['reanudacion'] else 'no'} |")
+        if comparacion_antibloqueo['disparos']:
+            valor('abLiberacionObs', float(np.mean([d['duracion_ms'] for d in comparacion_antibloqueo['disparos']])))
+        md += ['', 'Se verifica orden de liberación, no posición medida ni bloqueo mecánico. RPM iniciales distintas, '
+               'causa de las caídas no aislada; comparación descriptiva. La desaceleración máxima general del JSON '
+               'puede incluir el cero por timeout y no sustituye la ventana de disparo.', '']
+
     # Mejoras: resumen de los periodos anteriores y modos con mejoras activas.
     md += ["## Mejoras (§6.7)", "", "| Condición | n | IAE | RMSE | Sesgo | Extra |", "|---|---|---|---|---|---|",
            f"| Ts 20 ms | {resumen_ts['TS20']['n'] if resumen_ts['TS20'] else 0} | "
@@ -1015,6 +1105,11 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=No
     for clave, extra, columna in (("regiones", None, None),
                                   ("perturbacion", "recuperacion", "tiempo_recuperacion"),
                                   ("antibloqueo", "antibloqueo", "activaciones")):
+        if clave == 'antibloqueo' and comparacion_antibloqueo:
+            r = comparacion_antibloqueo['activado']
+            md.append(f"| antibloqueo | {r['n'] if r else 0} | {celda_md(r, 'iae')} | "
+                      f"{celda_md(r, 'rmse', 1)} | {celda_md(r, 'sesgo')} | ver comparación activado/desactivado |")
+            continue
         if clave == 'perturbacion' and comparaciones_perturbacion:
             for c in comparaciones_perturbacion:
                 r = c['perturbacion']
@@ -1099,6 +1194,7 @@ def main():
     p.add_argument("--lote-muestreo", help="lote independiente de comparación 20/40 ms")
     p.add_argument("--lote-regiones", help="lote de regiones con referencias explícitas en su plan")
     p.add_argument("--lote-perturbacion", action='append', help="lote de perturbación; se puede repetir")
+    p.add_argument("--lote-antibloqueo", help="lote con plan comparativo activado/desactivado")
     args = p.parse_args()
     campana = DATOS / args.campana
     GEN.mkdir(exist_ok=True)
@@ -1119,7 +1215,8 @@ def main():
     cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
     resultados(campana, mod, sigma_rel, args.lote, macros=m, lote_muestreo=args.lote_muestreo,
-               lote_regiones=args.lote_regiones, lotes_perturbacion=args.lote_perturbacion)
+               lote_regiones=args.lote_regiones, lotes_perturbacion=args.lote_perturbacion,
+               lote_antibloqueo=args.lote_antibloqueo)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")
 

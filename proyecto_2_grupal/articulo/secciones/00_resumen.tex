@@ -1,22 +1,20 @@
 % Resumen en inglés (150-250 palabras) y a lo sumo 6 palabras clave (enunciado §6.a-b).
 % Conteo: detex secciones/00_resumen.tex | wc -w (sin contar el recuadro PENDIENTE).
 \begin{abstract}
-This paper presents a low-cost didactic braking bench in which a digital PID controller regulates
-the angular velocity of a disc during braking. A DC motor spins the disc and is then disconnected;
-a hobby servomotor presses a rubber pad against the disc, and a 20-slot optical sensor read by an
-ESP32 measures the velocity every \ts~ms. The brake can only remove energy, so references are
-reachable decreasing ramps and the controller includes saturation and integrator anti-windup. From
-\ensayosCompletos{} open-loop captures, the plant was modeled as Coulomb plus viscous friction, a
-monotone map from servo angle to braking deceleration with a dead zone, and a first-order brake
-response. On \nValidacion{} captures not used for fitting, the model predicts the velocity within
-\valRmseRel\,\% RMSE of the initial speed. Commanding the brake through the inverse of the map turns
-the plant into a second-order linear system; a model-based feedforward term plus a PI action whose
-zero is placed near the friction pole provides the initial design.
-Experimental tuning retained proportional and integral action without a derivative term. Across
-two initial-speed conditions, the controller reduced mean tracking error at the lower speed but
-offered no consistent advantage at the higher speed; initial-speed dispersion limits the comparison.
-Reproducible actuator disturbances showed partial compensation without robust recovery of ramp
-tracking; returning to the previous-error band did not establish zero tracking error.
+This paper presents a didactic braking bench with an ESP32, a slotted optical sensor, and a
+servomotor pressing a rubber pad against a disc. After disconnecting the DC motor, a digital PID
+tracks a decreasing velocity ramp. The unilateral brake includes saturation and integrator
+anti-windup. From \ensayosCompletos{} open-loop captures, the identified model combines Coulomb
+and viscous friction, a monotone angle-to-deceleration map with a dead zone, and a first-order
+brake response. Independent validation gives \valRmseRel\,\% RMSE relative to initial speed.
+The inverse map supports a local linear design with model-based feedforward and PI feedback;
+experimental tuning retained no derivative action. Across two initial-speed conditions, mean
+tracking error decreased at the lower speed, without a consistent advantage at the higher speed.
+Initial-speed dispersion limits the comparison. Reproducible actuator disturbances showed partial
+compensation without robust recovery of ramp tracking; returning to the previous-error band did
+not establish zero error. A simplified anti-lock detector released and resumed braking in three
+enabled trials, but did not improve mean tracking error against three disabled controls.
+Its activation does not establish physical wheel lock or distinguish it from measurement noise.
 \end{abstract}
 
 \begin{IEEEkeywords}

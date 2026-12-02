@@ -14,6 +14,7 @@ LOTE=entrega_20261202 ./compilar.sh  # tablas solo del lote elegido
 MUESTREO=muestreo_20261202 ./compilar.sh  # añade el lote del extra 20/40 ms
 MUESTREO=muestreo_20261202 REGIONES=regiones_20261202 ./compilar.sh  # añade comparación por regiones
 PERTURBACIONES="perturbacion2_repeticion_20261202 perturbacion3_20261202" ./compilar.sh  # sustituye los lotes de perturbación
+ANTIBLOQUEO=antibloqueo_rampa600_20261202 ./compilar.sh  # sustituye la comparación activado/desactivado
 ./compilar.sh --solo-tex # solo LaTeX
 ./compilar.sh --limpiar
 PID=PID_m35_20261130_202202_190141 ./compilar.sh   # elegir el ensayo PID de la Sección VI
@@ -56,3 +57,10 @@ por SHA256, filtra capturas por perfil y mejora, y recalcula métricas desde CSV
 amplitudes ni presenta el primer retorno a la banda del error previo como recuperación sostenida.
 La síntesis está en la sección VII, el abstract y las conclusiones; el detalle por captura,
 incluido el error previo, queda en `generado/resultados.md`.
+
+`antibloqueo.txt` fija por omisión el lote comparativo de antibloqueo; se puede sustituir con
+`ANTIBLOQUEO` o `--lote-antibloqueo` en Python. Solo se comparan capturas completas del mismo
+perfil y motor previstos en el plan, verificando los hashes de modelo y sintonía. Cada bandera
+de disparo se contrasta con el umbral, la orden de liberación y la reanudación registradas en CSV.
+El análisis distingue respuesta del detector, seguimiento y bloqueo físico: no se presupone
+una mejora por habilitarlo. `ANTIBLOQUEO=""` omite esa comparación al regenerar.

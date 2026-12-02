@@ -113,6 +113,23 @@ Lote: `perturbacion3_20261202`; offset 3 grados.
 
 Retorno = cinco muestras en la banda del error previo; no equivale a error cero ni exige permanencia posterior. Referencias anteriores, RPM iniciales distintas: comparación descriptiva.
 
+## Antibloqueo simplificado
+
+Lote: `antibloqueo_rampa600_20261202`; mismo perfil con y sin PIDA.
+
+| Modo | n | RPM iniciales | IAE | RMSE | Sesgo | Frenado (s) | Activaciones |
+|---|---|---|---|---|---|---|---|
+| Desactivado | 3 | 1929 ± 55 | 190 ± 4 | 81.9 ± 5.0 | -10 ± 42 | 3.19 ± 0.12 | 0.0 ± 0.0 |
+| Activado | 3 | 1895 ± 105 | 209 ± 9 | 93.9 ± 6.0 | -4 ± 37 | 3.03 ± 0.18 | 1.0 ± 0.0 |
+
+| Captura | Disparo (s) | Desaceleración (RPM/s) | Umbral (RPM/s) | Liberación (ms) | Reanuda PID |
+|---|---|---|---|---|---|
+| lotes/antibloqueo_rampa600_20261202/mejoras/ab/PID_ab_m35_20261202_115233_642753_6f0346ac.json | 1.482 | 3621.5 | 3025.4 | 160.0 | sí |
+| lotes/antibloqueo_rampa600_20261202/mejoras/ab/PID_ab_m35_20261202_125150_665393_8f11de58.json | 2.222 | 2229.6 | 2052.4 | 160.0 | sí |
+| lotes/antibloqueo_rampa600_20261202/mejoras/ab/PID_ab_m35_20261202_125221_232701_c3900ffe.json | 0.582 | 4923.1 | 4195.4 | 160.0 | sí |
+
+Se verifica orden de liberación, no posición medida ni bloqueo mecánico. RPM iniciales distintas, causa de las caídas no aislada; comparación descriptiva. La desaceleración máxima general del JSON puede incluir el cero por timeout y no sustituye la ventana de disparo.
+
 ## Mejoras (§6.7)
 
 | Condición | n | IAE | RMSE | Sesgo | Extra |
@@ -122,7 +139,7 @@ Retorno = cinco muestras en la banda del error previo; no equivale a error cero 
 | regiones | 3 | 268 ± 56 | 102.2 ± 8.7 | 13 ± 3 | ver comparación por regiones |
 | perturbacion +2 grados | 3 | 311 ± 52 | 143.0 ± 10.2 | -105 ± 8 | ver detalle de retornos |
 | perturbacion +3 grados | 3 | 367 ± 22 | 159.1 ± 18.3 | -123 ± 16 | ver detalle de retornos |
-| antibloqueo | 0 | — | — | — | |
+| antibloqueo | 3 | 209 ± 9 | 93.9 ± 6.0 | -4 ± 37 | ver comparación activado/desactivado |
 
 ## Predicción sobre datos nuevos
 

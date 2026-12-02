@@ -35,7 +35,7 @@ Mostrar el ensayo en vivo y la tabla de tres repeticiones ya medidas (`resultado
 | Periodos de muestreo | 3 | `python banco.py control --periodo 40` | Mismo seguimiento con la mitad de muestras; tabla A (20 ms) vs. F (40 ms) |
 | Regiones de operación | 3 | `python banco.py control --regiones` | Columna `region` cambia al cruzar 1380 RPM; menor error que con ganancias fijas |
 | Rechazo de perturbaciones | 2 | `python banco.py control --perturbacion 3` | A 1 s se suma roce (+3°) que el PID no conoce; error máximo y recuperación |
-| Antibloqueo simplificado | 5 | `python banco.py control --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` | Columna `antibloqueo` en 1 cuando la caída supera el umbral; comparar con el mismo comando sin `--antibloqueo` |
+| Antibloqueo simplificado | 5 | `python banco.py control --lote antibloqueo_rampa600_20261202 --motor 35 --rampa 600 --max-freno 155 --kp 0.00347449 --ki 0.000209939 --kd 0 --antibloqueo` | Columna `antibloqueo` en 1 cuando la caída supera el umbral; comparar con el mismo comando sin `--antibloqueo` |
 
 Si se usan ganancias finales distintas de las de diseño, agregar `--kp … --ki … --kd …` a los
 comandos de control (están en `datos/<campaña>/control/lotes/entrega_20261202/sintonia.json`).
@@ -81,14 +81,14 @@ ni se modifican los originales. «Listo» indica evidencia en el repositorio, no
 | §2.6: IAE/RMSE, tiempo, oscilaciones, saturación y variabilidad | `metricas_control.py`; JSON y tablas | Sección 07; saturación LA no disponible, declarada | listo para los indicadores registrados; limitaciones explícitas |
 | §2.6: menor tiempo no demuestra mejor ABS | No aplica código | Sección 07 | listo |
 | §3: demostración en vivo y explicación del sistema | Capturas y pruebas acreditan ejecución; falta defensa | Guion de esta página y documentación | falta medir: demostración en vivo y verificación de protecciones |
-| §4.1: antibloqueo simplificado | `antibloqueo_libera`, PIDA | `docs/05_control.md` §5.7 | falta medir: activaciones y comparación específica; tocar con la mano no cuenta |
+| §4.1: antibloqueo simplificado | `antibloqueo_libera`, PIDA; lote `antibloqueo_rampa600_20261202`, 3/3 por modo, una activación por habilitado | `docs/05_control.md` §5.7, informe del lote y artículo sección VII | listo en código, datos y análisis: liberación/reanudación verificadas, sin ventaja de seguimiento ni bloqueo físico demostrado; falta defensa |
 | §4.2: comparación de periodos | Lote `muestreo_20261202`: 3/3 a 20 ms y 3/3 a 40 ms, ganancias finales iguales | `resultados.md` y `docs/05_control.md` §5.7 | listo en implementación, datos y análisis; falta demostrarlo en defensa |
 | §4.3: regiones | `actualizar_region`, PIDG; lote `regiones_20261202`, 3/3 frente a referencias TS20 | §5.7 y `resultados.md`: conmutación verificada, sin ventaja uniforme | listo en implementación, datos y análisis; falta demostración en defensa |
 | §4.4: perturbación reproducible | PIDX; lotes `perturbacion3_20261202` y `perturbacion2_repeticion_20261202`, 3/3 cada uno, referencias TS20 verificadas | §5.7, informes de los lotes, `resultados.md` y sección VII del artículo | listo en datos, análisis y artículo: compensación parcial, sin recuperación robusta de la rampa; distinguir banda del error previo; falta defensa |
 | §4.5: identificación semiautomática y predicción nueva | Adquisición/ajuste; predicción de LA terminado en `3b0bba8f` | `resultados.md`, §5.5: RMSE 6,8 %, tiempos 3,30/3,08 s | listo en código/datos/análisis; demostrar el flujo en defensa |
 | §5: trabajo incremental, equipo y ramas | Historial con varios autores; `master` y `development` | Repositorio | listo en evidencia local; verificar acceso del profesor |
 | §5: nombre, integración y etiqueta de entrega | Nombre actual termina `_s2`, enunciado dice `_s1`; entrega aún en rama de trabajo | Enunciado §5 | falta texto: confirmar convención/acceso; pendiente integración y etiqueta final del grupo |
-| §6: artículo IEEE, abstract inglés y seis keywords | LaTeX y generador desde datos | Abstract con 226 palabras aproximadas; artículo completo | listo: PDF recompilado de 4 páginas, incluidas referencias |
+| §6: artículo IEEE, abstract inglés y seis keywords | LaTeX y generador desde datos | Abstract con 183 palabras aproximadas; artículo completo | listo: PDF recompilado de 4 páginas, incluidas referencias |
 | §6: resultados, conclusiones y recomendaciones | Tablas y macros derivadas de CSV/JSON | Secciones 06–08, sin pendientes de análisis | listo; contexto azul a cargo del grupo |
 | §6: defensa y entrega de fuentes | Código, evidencia y artículo locales | Este guion | falta medir: defensa y cierre de entrega |
 

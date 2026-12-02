@@ -468,6 +468,21 @@ rampa baja de 3,23 ± 0,28 s a 2,78 ± 0,28 s; aquí no demuestra mejor seguimie
 Los registros permiten evaluar el extra de perturbación reproducible, sin afirmar rechazo
 satisfactorio ni diagnosticar un fallo de firmware. Véase el [informe por ensayo](../datos/identificacion_acrilico_20_40/control/lotes/perturbacion3_20261202/resultados.md).
 
+### Nueva repetición con +2°
+
+Después de revisar las tres capturas de +3°, el grupo solicita repetir +2° en un lote
+independiente `perturbacion2_repeticion_20261202`. Se conservan las capturas y el análisis
+de +3°. El nuevo plan mantiene modelo, ganancias, motor 35 %, rampa 600 RPM/s, Ts 20 ms,
+máximo PID 155° e inicio a 1000 ms desde la rampa; cambia únicamente el offset a +2°
+(máximo total 157°). Tres ejecuciones individuales, revisar la primera antes de continuar.
+Las tres referencias sin perturbación siguen identificadas por ruta y SHA256 en el plan.
+No hay resultados todavía ni se presupone recuperación sostenida. La selección de amplitud
+es posterior a la observación de +3° y debe declararse al comparar ambos lotes.
+
+```bash
+python banco.py control --lote perturbacion2_repeticion_20261202 --etiqueta pert2 --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
+```
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

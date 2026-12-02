@@ -315,6 +315,35 @@ sujeto a demostración y evaluación del profesor. No sustituye la comparación 
 velocidades: aquella sigue documentada a 20 ms. Adoptar 40 ms como configuración final para todo
 el rango requeriría validarlo también a la otra velocidad.
 
+### Inicio de la comparación por regiones
+
+Se usa el lote `regiones_20261202`: tres ensayos nuevos con regiones frente a los tres TS20
+recientes del lote `muestreo_20261202`. Los perfiles de esas referencias coinciden con las
+condiciones nuevas: motor 35 %, rampa 600 RPM/s, Ts 20 ms, máximo 155°, Kp 0,00347449,
+Ki 0,000209939 y Kd 0. Se mantiene 20 ms para estudiar solo el cambio de ganancias por velocidad.
+Los hashes de las referencias, el modelo y la sintonía están en `plan_regiones.json`.
+El plan es un registro de la comparación, no un ejecutor automático de tres capturas.
+
+La región alta usa Kp ≈ 0,012004731 y Ki ≈ 0,001088042, calculados con el borde superior de la
+banda del tiempo de respuesta alto. La región baja conserva las ganancias finales. El umbral
+central es 1380,3 RPM: al inicio se elige alta por encima de él; luego se cambia a baja por debajo
+de 1311,3 RPM y se vuelve a alta al alcanzar 1449,3 RPM. Esa histéresis evita cambiar de juego
+por cada pequeña fluctuación alrededor del umbral. El integral se conserva; un cambio en la
+acción proporcional al conmutar sigue siendo posible.
+
+Ejecutar este comando una vez por ensayo (tres veces en total):
+
+```bash
+python banco.py control --lote regiones_20261202 --etiqueta reg --regiones --kp 0.00347449 --ki 0.000209939 --kd 0
+```
+
+Cada ejecución pide Enter y conserva CSV, JSON, PNG y serial en `mejoras/reg/`, con nombre único.
+Revisar la primera captura antes de completar las otras dos. En el CSV `region=1` indica alta y
+`region=0` baja; comprobar que efectivamente se usen ambas. Comparar IAE, RMSE, saturación,
+cruces y variabilidad contra las referencias, junto con sus RPM iniciales. La reutilización de
+TS20 evita nuevos controles, pero no alterna modos en el tiempo: declarar esa limitación.
+Un error menor no se presupone. El firmware ya contiene esta lógica; no requiere reflasheo.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

@@ -559,6 +559,36 @@ Revisar el primer JSON/CSV y serial antes de proponer cambios de código o umbra
 ambos modos por activaciones, seguimiento, desaceleración estimada, parada y RPM iniciales,
 sin presuponer menor error ni menor tiempo. No se requieren cambios de firmware ni reflasheo.
 
+### Revisión del primer antibloqueo y escenario a 600 RPM/s
+
+La captura `e1b2261f` del lote `antibloqueo_20261202` es completa pero tiene cero
+activaciones. Se pausa ese protocolo: ninguna ventana válida anterior al fin de la rampa
+superó el umbral. La más cercana dio 3712,4 RPM/s frente a 4256,6 RPM/s a 0,642 s.
+Frenar fuerte dentro de lo previsto por el modelo no demuestra disparo del antibloqueo.
+
+Se prepara `antibloqueo_rampa600_20261202`: motor 35 %, rampa 600 RPM/s, máximo 155°,
+Ts 20 ms y las mismas ganancias finales. Se mantienen k = 2,65309356 s⁻¹, n = 5 y
+liberación de 143,333 ms. Las tres referencias TS20 anteriores sin mejoras contienen
+5 / 3 / 2 ventanas candidatas por encima del umbral al reproducirlo offline con el ángulo
+previo. Sus rutas y hashes están en el nuevo plan. Esto justifica el escenario sin bajar
+el margen para forzar disparos; no predice activaciones reales ni prueba bloqueo mecánico.
+El máximo general de desaceleración del JSON no sustituye este análisis: puede incluir
+muestras posteriores al fin de rampa y transiciones a cero por timeout.
+
+Primero ejecutar una vez y revisar:
+
+```bash
+python banco.py control --lote antibloqueo_rampa600_20261202 --motor 35 --rampa 600 --periodo 20 --max-freno 155 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab --antibloqueo
+```
+
+Si el primer registro permite continuar, el orden previsto es `ab, ab_no, ab_no, ab, ab,
+ab_no`. Para `ab_no`, quitar `--antibloqueo` y cambiar a `--etiqueta ab_no`. Son seis
+capturas nuevas y alternadas, sin perturbación ni intervención manual. Las referencias
+antiguas justifican el escenario, pero no reemplazan los controles nuevos. Una activación
+debe acompañarse de liberación a 90° y u = 0, con reanudación si sigue habiendo giro válido;
+se analizará si responde a una caída física o si es compatible con ruido. No se requiere
+otro componente ni reflasheo para este ensayo. No se ha medido todavía este lote.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

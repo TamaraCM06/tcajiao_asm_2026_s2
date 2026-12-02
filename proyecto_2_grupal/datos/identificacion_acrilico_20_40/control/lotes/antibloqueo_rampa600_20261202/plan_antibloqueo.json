@@ -1,0 +1,123 @@
+{
+  "tipo": "comparacion_antibloqueo_simplificado",
+  "ejecucion": "Seis ejecuciones individuales; revisar la primera antes de continuar. El plan no ejecuta la placa.",
+  "sha256_modelo": "41bfe4f497b4e1d68d6ff7480aa24ef90377cfebbc325793a814c2b36fe17379",
+  "origen_ganancias": "lotes/entrega_20261202/sintonia.json",
+  "sha256_sintonia": "02483edae765640b95cded7052c35d7566fb379ed45a2f4cbe4b0b6377f14786",
+  "perfil": {
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0.0,
+    "tf_s": 0.2100371920198976,
+    "c": 85.4584879113244,
+    "b": 0.09063439382498807,
+    "dmax": 2453.496474845181,
+    "puntos": [
+      [
+        133.0,
+        0.06492184691380298
+      ],
+      [
+        135.0,
+        0.0997244246163005
+      ],
+      [
+        140.0,
+        0.2579705961850265
+      ],
+      [
+        145.0,
+        0.4252792550348535
+      ],
+      [
+        150.0,
+        0.689499527788543
+      ],
+      [
+        155.0,
+        1.0
+      ]
+    ],
+    "liberado": 90,
+    "ts": 0.02,
+    "pendiente": 600.0,
+    "max_freno": 155.0
+  },
+  "mejoras_activadas": {
+    "antibloqueo": {
+      "k": 2.6530935597195797,
+      "n": 5,
+      "liberacion_ms": 143.33333333333334
+    }
+  },
+  "mejoras_desactivadas": {},
+  "motor_porcentaje": 35,
+  "repeticiones_por_condicion": 3,
+  "orden": [
+    "ab",
+    "ab_no",
+    "ab_no",
+    "ab",
+    "ab",
+    "ab_no"
+  ],
+  "comandos": {
+    "ab": "python banco.py control --lote antibloqueo_rampa600_20261202 --motor 35 --rampa 600 --periodo 20 --max-freno 155 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab --antibloqueo",
+    "ab_no": "python banco.py control --lote antibloqueo_rampa600_20261202 --motor 35 --rampa 600 --periodo 20 --max-freno 155 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab_no"
+  },
+  "directorios": {
+    "ab": "mejoras/ab",
+    "ab_no": "individuales/ab_no"
+  },
+  "criterios_revision": [
+    "Registro completo; sin perdidas ni filas invalidas; revisar NaN y periodo efectivo.",
+    "Configuracion recibida en JSON: mismas ganancias, perfil y motor; solo difiere PIDA.",
+    "Comprobar activaciones reales con columna antibloqueo; una bajada a 90 grados por PID o timeout no demuestra activacion.",
+    "En una activacion con lectura valida comprobar u=0, freno=90 y duracion compatible con 143.333 ms configurados, cuantizados por Ts=20 ms; reanudacion si aun hay giro valido.",
+    "Comparar IAE, RMSE, sesgo, cruces, saturacion, tiempo al primer cero, desaceleracion estimada y RPM iniciales; no confundir menos tiempo con mejor control.",
+    "Cero activaciones no demuestra funcionamiento del disparo. No reducir umbral sin evidencia del primer registro y su serial."
+  ],
+  "limitaciones": [
+    "Antibloqueo simplificado, no medicion de deslizamiento rueda-vehiculo.",
+    "Superaciones retrospectivas calculadas sobre trayectorias sin antibloqueo. No predicen cantidad de activaciones ni resultado de la trayectoria intervenida.",
+    "Las caidas medidas pueden ser fisicas, ruido o error del modelo; activar no demuestra bloqueo mecanico.",
+    "Se mantienen ganancias, margen k, ventana y tiempo de liberacion; no se reduce el umbral para forzar disparos.",
+    "Se planean controles nuevos alternados. Las referencias antiguas justifican el escenario, no reemplazan los tres controles nuevos.",
+    "Sin regiones, perturbacion programada ni intervencion manual; conservar todos los intentos."
+  ],
+  "referencias_reproduccion_umbral": [
+    {
+      "json": "lotes/muestreo_20261202/periodos/TS20/PID_m35_20261202_062057_722106_e3908656.json",
+      "sha256_json": "9ad8014cd18c60794f63be903435984aba5669bffdfc13623703ab712664e103",
+      "sha256_csv": "afa59e12b8dab4934e34de35a91aa3c0c92bfad6a700531cd07a20c5edd2be91"
+    },
+    {
+      "json": "lotes/muestreo_20261202/periodos/TS20/PID_m35_20261202_062300_159511_809a10d2.json",
+      "sha256_json": "215f6e83df65e2476c4f6820cbd023491988acf5cde2ec3cfa0cf0d698bd48d0",
+      "sha256_csv": "d64f6050824e822a67b01154601a4eabda7d6e984d1dad23949361db1353186b"
+    },
+    {
+      "json": "lotes/muestreo_20261202/periodos/TS20/PID_m35_20261202_063625_459272_4823c9b9.json",
+      "sha256_json": "19a92c7fc646498c9e4c1cade0f749f5f02b0a3cf6e5cdc1b7d37f5e0ee5896e",
+      "sha256_csv": "398ebbae634567695fa44e321e35caf9f738e975485eea10a082af3d33be2d2e"
+    }
+  ],
+  "motivo": "Ensayo inicial m25/rampa2500 completo, cero activaciones: no supero umbral en las ventanas validas. Las tres referencias TS20 m35/rampa600 presentan superaciones candidatas al reproducir offline el criterio con el freno previo. Esto no predice activaciones reales ni identifica bloqueo fisico.",
+  "reproduccion_referencias": [
+    {
+      "id": "e3908656",
+      "superaciones_candidatas": 5,
+      "mayor_exceso_rpm_s": 1315.69
+    },
+    {
+      "id": "809a10d2",
+      "superaciones_candidatas": 3,
+      "mayor_exceso_rpm_s": 1964.46
+    },
+    {
+      "id": "4823c9b9",
+      "superaciones_candidatas": 2,
+      "mayor_exceso_rpm_s": 219.38
+    }
+  ]
+}

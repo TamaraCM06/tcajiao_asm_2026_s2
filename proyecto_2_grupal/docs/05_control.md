@@ -395,6 +395,40 @@ El generador usa `plan_regiones.json` para escoger las referencias y aceptar sol
 perfil y mejora previstos. Cambiar una referencia invalida su hash; otros perfiles no se suman
 al promedio de este experimento.
 
+### Inicio de la comparación con perturbación
+
+El lote `perturbacion_20261202` conserva tres referencias TS20 sin perturbación, identificadas
+por ruta y hash en `plan_perturbacion.json`. Se harán tres capturas individuales nuevas con las
+mismas ganancias fijas, motor 35 %, rampa 600 RPM/s, Ts 20 ms y máximo PID de 155°.
+No se habilitan regiones ni antibloqueo en esta comparación.
+
+Desde 1000 ms después del inicio de la rampa (aproximadamente 1,30 s desde el corte del motor),
+el firmware añade +2° al ángulo calculado por el PID. La suma se hace después de la ley de
+control: el PID observa el efecto a través de las RPM y no incorpora ese offset en su anticipación.
+Permanece habilitada hasta el cierre, aplicada solo mientras la acción PID sea mayor que cero.
+Si el PID libera, el offset deja de aplicarse; no es un escalón de par constante medido.
+La orden total queda como máximo en 157°, dentro del máximo identificado de 159°.
+
+Ejecutar una vez por ensayo, tres veces en total; revisar la primera captura antes de continuar:
+
+```bash
+python banco.py control --lote perturbacion_20261202 --etiqueta pert --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
+```
+
+Se espera que el roce adicional tienda a dejar la velocidad por debajo de la referencia y que
+el PID reduzca su acción para compensar. La respuesta puede ser parcial: el freno no devuelve
+energía perdida. No se presupone un error ni un tiempo de recuperación concretos.
+Comprobar en CSV `perturbacion_deg` que el offset realmente se aplicó, y en JSON los parámetros
+efectivos recibidos por la placa. Las capturas quedan en `mejoras/pert/` dentro del lote.
+
+Además de IAE/RMSE y saturación, se registra el error máximo después de la perturbación y el
+tiempo de recuperación definido en §5.6. Se toma el error medio de los 0,5 s anteriores y se
+comprueba el regreso a su banda de ruido durante cinco muestras consecutivas, tras salir de ella.
+`salio_de_banda=false` y recuperación 0 significan que no se detectó salida de la banda; `NaN`
+significa que salió y no se observó recuperación dentro del tramo, no corrupción del registro.
+Estos indicadores no equivalen necesariamente a volver a error cero. No se requiere intervención
+manual sobre el disco ni reflasheo: la lógica PIDX ya está en el firmware.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

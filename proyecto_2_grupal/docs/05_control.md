@@ -230,10 +230,47 @@ Cada una se compara contra el PID con las ganancias finales, mismo motor y rampa
 | Mejora | Cómo funciona | Cómo se corre |
 |---|---|---|
 | Identificación semiautomática | `banco.py pid` (barrido y plan sin intervención) + `banco.py modelo` (ajuste y validación separada) + `banco.py predecir` (predice un ensayo de lazo abierto nuevo con la misma ecuación del ajuste; da RMSE y paradas y deja `<captura>_prediccion.png/.json`) | `python banco.py predecir --archivo datos/<captura>.csv` |
-| Periodos de muestreo | Caso F (40 ms) frente a A (20 ms), mismas reglas de ganancias. El modelo nominal predice casi el mismo polo dominante (1,39 s frente a 1,40 s); las diferencias medibles vienen de la trama repetida del servo y la detección de plazo a 2·Ts | `--periodo 40` |
+| Periodos de muestreo | Campaña `--muestreo`: 20 y 40 ms, tres capturas nuevas por periodo, ganancias finales congeladas en un plan y orden alternado. El modelo nominal predice casi el mismo polo dominante (1,39 s frente a 1,40 s); las diferencias medibles vienen de la trama repetida del servo y la detección de plazo a 2·Ts | `--muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones de operación | Dos juegos de ganancias por velocidad: por encima de 1380 RPM [regUmbral] se diseña con τ = 81 ms [regTau] (Kp 5,2 veces mayor [regFactor]); histéresis ±69 RPM; el integral se conserva al cambiar. Comando `PIDG <kp_alta> <ki_alta> <umbral_rpm>` | `--regiones` |
 | Rechazo de perturbaciones | Desde 1,0 s después del inicio de la rampa, el firmware suma +2° al ángulo del PID sin avisarle (≈ +155 RPM/s de roce [pertDelta]); solo con u > 0. Con +5° el freno mínimo (contacto + 5°) ya frena más que la rampa y no hay nada que compensar. Se mide el error máximo y el tiempo de recuperación (§5.6). Comando `PIDX <delta_deg> <inicio_ms>`. La simulación predice que con las ganancias de diseño el error crece ~130 RPM y no vuelve a la banda dentro del frenado: el integral (Ti ≈ 11-16 s) es lento frente a ~2 s; la recuperación depende de Ki (estudio I4) | `--perturbacion 2` |
 | Antibloqueo simplificado | Si d̂ = (ω[k−5] − ω[k])/(5·Ts) supera c + b·ω + D(θ[k−1]) + 2,65·ω [abK], se libera el freno 143 ms [abLiberacion] sin ejecutar el PID (integral congelado) y luego se reanuda; necesita 6 lecturas válidas nuevas antes de volver a evaluar. No mide deslizamiento vehicular. Comando `PIDA <k_ab> <n> <t_lib_ms>`. Escenario: motor 25 %, rampa 2500 RPM/s, máximo 159°. En simulación no se activa nunca (la planta simulada no decelera más de lo que el modelo explica): una activación en el banco es una caída real no modelada | `--antibloqueo` |
+
+### Comparación de periodos con ganancias finales
+
+El extra §4.2 se ejecuta en un lote independiente. Son seis ensayos nuevos, con motor 35 %, rampa
+600 RPM/s, máximo 155°, Kp = 0,00347449, Ki = 0,000209939 y Kd = 0. Solo cambia Ts:
+20 ms (50 actualizaciones/s) frente a 40 ms (25/s). La trama PWM del servo sigue siendo de 20 ms,
+y el timeout del sensor sigue siendo de 100 ms. El integrador aplica el Ts correspondiente sin
+cambiar Ki; el filtro permanece en aproximadamente 210 ms. El plazo máximo admitido por el PID
+es dos periodos: 40 y 80 ms respectivamente, un efecto derivado de cambiar Ts.
+
+```bash
+python banco.py control --muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202 --listar
+python banco.py control --muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202
+```
+
+Los ensayos se ordenan TS20, TS40, TS40, TS20, TS20, TS40. Cada uno pide Enter y el comando se
+puede reanudar. Se guardan en `control/lotes/muestreo_20261202/periodos/TS20/` y `TS40/`.
+El archivo `plan_muestreo.json` conserva ganancias, modelo, repeticiones y hash de la sintonía de
+origen; si esta cambia después, el lote conserva su configuración. Un modelo o número de
+repeticiones diferente exige otro lote. `--listar` consulta sin crear capturas ni abrir la placa.
+Las capturas de muestreo no se suman a la sintonía ni a la comparación final anteriores.
+
+No se espera que 40 ms sea necesariamente mejor. Se comparan IAE, RMSE, tiempo de frenado,
+cruces, saturación, variabilidad y Δt realmente observado. Las RPM iniciales deben revisarse para
+no confundir su variación con el efecto del muestreo. Un error de plazo o captura incompleta se
+investiga con JSON y registro serial antes de repetir o proponer cambios al firmware.
+
+Para generar las tablas junto con la comparación final, seleccionando ambos lotes explícitamente:
+
+```bash
+MUESTREO=muestreo_20261202 articulo/compilar.sh
+```
+
+`articulo/lote.txt` sigue apuntando a `entrega_20261202` para la sintonía y la comparación final.
+`MUESTREO` selecciona únicamente las filas del extra. El generador también acepta
+`--lote-muestreo muestreo_20261202`. La lectura exige perfiles coincidentes y no mezcla periodos
+con ganancias originales del modelo, simulaciones o mejoras activas.
 
 ## 5.8. Archivos, protocolo serie y robustez
 

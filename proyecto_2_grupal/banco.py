@@ -173,10 +173,12 @@ def main():
     opciones.add_argument("--pendientes", action="store_true", help="control: ejecutar casos A-F pendientes")
     opciones.add_argument("--listar", action="store_true", help="control: mostrar casos completos y pendientes sin placa")
     opciones.add_argument("--estudio", action="store_true", help="control: estudiar Ki y Kd manteniendo Kp fijo")
+    opciones.add_argument("--muestreo", action="store_true", help="control: comparar periodos 20 y 40 ms")
+    opciones.add_argument("--ganancias-de", help="control: lote con las ganancias finales para --muestreo")
     opciones.add_argument("--final", action="store_true", help="control: lazo abierto y PID a 35 y 25 %%, 3 repeticiones")
     opciones.add_argument("--etiqueta", help="control: texto que se agrega al nombre de la captura")
     opciones.add_argument("--lote", help="control: lote independiente en control/lotes/<lote>/")
-    opciones.add_argument("--repeticiones", type=int, default=3, help="control: repeticiones por variante de --estudio")
+    opciones.add_argument("--repeticiones", type=int, default=3, help="control: repeticiones por variante de --estudio o --muestreo")
     opciones.add_argument("--lazo-abierto", type=float, nargs="?", const=0.0, default=None, metavar="GRADOS",
                           help="control: freno fijo (sin valor, el angulo de la rampa)")
     opciones.add_argument("--regiones", action="store_true", help="control: ganancias por region de velocidad")
@@ -224,13 +226,15 @@ def main():
                "--repeticiones",str(args.repeticiones)]
         if args.lote:
             orden += ["--lote",args.lote]
+        if args.ganancias_de:
+            orden += ["--ganancias-de",args.ganancias_de]
         if args.listar:
             orden += ["--listar"]
         elif args.simular:
             orden += ["--simular"]
         else:
             orden += ["--puerto",detectar_puerto(args.puerto)]
-        for bandera in ("pendientes", "estudio", "final", "regiones", "antibloqueo"):
+        for bandera in ("pendientes", "estudio", "final", "muestreo", "regiones", "antibloqueo"):
             if getattr(args, bandera):
                 orden += ["--" + bandera]
         if args.etiqueta:

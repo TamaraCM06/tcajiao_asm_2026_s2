@@ -11,6 +11,7 @@ versión condensada; la documentación completa está en `docs/04_modelo.md` (mo
 ```bash
 ./compilar.sh            # datos -> generado/ -> articulo.pdf
 LOTE=entrega_20261202 ./compilar.sh  # tablas solo del lote elegido
+MUESTREO=muestreo_20261202 ./compilar.sh  # añade el lote del extra 20/40 ms
 ./compilar.sh --solo-tex # solo LaTeX
 ./compilar.sh --limpiar
 PID=PID_m35_20261130_202202_190141 ./compilar.sh   # elegir el ensayo PID de la Sección VI

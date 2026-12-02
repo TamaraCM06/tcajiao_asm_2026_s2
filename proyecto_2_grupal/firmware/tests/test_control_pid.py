@@ -217,6 +217,54 @@ def test_lote_no_permite_salir_de_su_carpeta(control, lote):
         argumentos(control, '--lote', lote)
 
 
+def test_muestreo_congela_ganancias_y_alterna_tres_repeticiones(control, modelo, monkeypatch, tmp_path):
+    from collections import Counter
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    fuente = tmp_path / 'datos' / CAMPANA / 'control/lotes/final/sintonia.json'
+    fuente.parent.mkdir(parents=True)
+    ganancias = dict(kp=.00347449, ki=.000209939, kd=0)
+    fuente.write_text(json.dumps({'ganancias_finales': ganancias}))
+    args = argumentos(control, '--muestreo', '--lote', 'muestreo', '--ganancias-de', 'final')
+    cfg = control.configuraciones_muestreo(args, modelo)
+    assert [a.periodo for a in cfg.values()] == [20, 40]
+    for a in cfg.values():
+        assert (a.kp, a.ki, a.kd) == tuple(ganancias.values())
+        assert (a.motor, a.rampa, a.max_freno) == (35, 600, 155)
+    assert control.directorio_salida(cfg['TS40'], 'PID').parts[-2:] == ('periodos', 'TS40')
+    args.puerto = 'doble'
+    monkeypatch.setattr(control, 'cobertura', lambda *a: {'TS20': [], 'TS40': []})
+    orden = []
+    monkeypatch.setattr(control, 'ejecutar', lambda a, m: orden.append(a.caso_muestreo) or 0)
+    assert control.campana_muestreo(args, modelo) == 0
+    assert orden == ['TS20', 'TS40', 'TS40', 'TS20', 'TS20', 'TS40']
+    assert Counter(orden) == {'TS20': 3, 'TS40': 3}
+    plan = tmp_path / 'datos' / CAMPANA / 'control/lotes/muestreo/plan_muestreo.json'
+    antes = plan.read_bytes()
+    fuente.write_text(json.dumps({'ganancias_finales': dict(kp=.01, ki=0, kd=0)}))
+    assert control.configuraciones_muestreo(args, modelo)['TS20'].kp == ganancias['kp']
+    assert plan.read_bytes() == antes
+    cambiado = json.loads(json.dumps(modelo))
+    cambiado['fecha'] = 'otro modelo'
+    with pytest.raises(ValueError, match='modelo'):
+        control.configuraciones_muestreo(args, cambiado)
+
+
+def test_muestreo_listar_no_crea_datos_y_reanuda_pendientes(control, modelo, monkeypatch, tmp_path):
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    fuente = tmp_path / 'datos' / CAMPANA / 'control/lotes/final/sintonia.json'
+    fuente.parent.mkdir(parents=True)
+    fuente.write_text(json.dumps({'ganancias_finales': dict(kp=.003, ki=.0002, kd=0)}))
+    args = argumentos(control, '--muestreo', '--lote', 'nuevo', '--ganancias-de', 'final', '--listar')
+    monkeypatch.setattr(control, 'cobertura', lambda *a: {'TS20': ['a', 'b'], 'TS40': []})
+    assert control.campana_muestreo(args, modelo) == 0
+    assert not (fuente.parent.parent / 'nuevo').exists()
+    orden = []
+    monkeypatch.setattr(control, 'ejecutar', lambda a, m: orden.append(a.caso_muestreo) or 0)
+    args.listar, args.puerto = False, 'doble'
+    assert control.campana_muestreo(args, modelo) == 0
+    assert orden.count('TS20') == 1 and orden.count('TS40') == 3
+
+
 def test_resultados_del_articulo_solo_cuentan_el_lote_elegido(control, modelo, monkeypatch, tmp_path):
     import sys
     campana = tmp_path / 'datos' / CAMPANA
@@ -277,3 +325,50 @@ def test_resultados_del_articulo_solo_cuentan_el_lote_elegido(control, modelo, m
     for ax in figuras[-1].axes:
         etiquetas = {line.get_label() for line in ax.lines}
         assert 'Ref. PID' in etiquetas and 'Ref. LA' in etiquetas
+    fila = next(l for l in (salida / 'resultados.md').read_text().splitlines() if l.startswith('| Ts 20 ms'))
+    assert fila.split('|')[2].strip() == '1'  # BASE elegida, no ganancias originales del modelo
+
+
+def test_reporte_muestreo_separa_lotes_y_descarta_otras_ganancias(control, modelo, monkeypatch, tmp_path):
+    import csv
+    import sys
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    monkeypatch.setitem(sys.modules, 'control_pid', control)
+    campana = tmp_path / 'datos' / CAMPANA
+    (campana / 'control/lotes/final').mkdir(parents=True)
+    (campana / 'niveles.json').write_bytes((RAIZ / 'datos' / CAMPANA / 'niveles.json').read_bytes())
+    (campana / 'control/lotes/final/sintonia.json').write_text(json.dumps(
+        {'ganancias_finales': dict(kp=.00347449, ki=.000209939, kd=0)}))
+    args = argumentos(control, '--muestreo', '--lote', 'periodos', '--ganancias-de', 'final')
+    control.preparar_muestreo(args, modelo, guardar=True)
+    originales = RAIZ / 'datos' / CAMPANA / 'control'
+    muestra = next(originales.rglob('PID_m35_20261130_230152_069098.json'))
+    for caso, cfg in control.configuraciones_muestreo(args, modelo).items():
+        target = control.directorio_salida(cfg, 'PID') / f'PID_{caso}.json'
+        target.parent.mkdir(parents=True)
+        meta = json.loads(muestra.read_text())
+        meta.update(parametros=vars(cfg), perfil=control.preparar(modelo, cfg))
+        target.write_text(json.dumps(meta))
+        with muestra.with_suffix('.csv').open() as entrada, target.with_suffix('.csv').open('w', newline='') as salida:
+            lector = csv.DictReader(entrada)
+            escritor = csv.DictWriter(salida, fieldnames=lector.fieldnames)
+            escritor.writeheader()
+            for fila in lector:
+                fila['tiempo_ms'] = str(float(fila['tiempo_ms']) * cfg.periodo / 20)
+                escritor.writerow(fila)
+        incorrecta = target.with_name(f'PID_{caso}_otra_ganancia.json')
+        meta['perfil']['kp'] *= 2
+        incorrecta.write_text(json.dumps(meta))
+        incorrecta.with_suffix('.csv').write_bytes(target.with_suffix('.csv').read_bytes())
+    cfgs = control.configuraciones_muestreo(args, modelo)
+    assert all(len(v) == 1 for v in control.cobertura(args, modelo, cfgs).values())
+    assert not any(control.cobertura(args, modelo).values())
+    spec = importlib.util.spec_from_file_location('gen_muestreo', RAIZ / 'articulo/generar.py')
+    generar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generar)
+    salida = tmp_path / 'generado'
+    salida.mkdir()
+    monkeypatch.setattr(generar, 'GEN', salida)
+    generar.resultados(campana, modelo, .063, lote='final', lote_muestreo='periodos')
+    texto = (salida / 'resultados.md').read_text().split('## Comparación de periodos')[1]
+    assert '| 20 | 1 |' in texto and '| 40 | 1 |' in texto

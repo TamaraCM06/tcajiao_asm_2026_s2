@@ -690,7 +690,7 @@ def celda_md(resumen, clave, d=0):
     return f"{media:.{d}f}" + ("" if desv != desv else f" ± {desv:.{d}f}")
 
 
-def resultados(campana, mod, sigma_rel, lote=None, macros=None):
+def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=None):
     """Tablas de sintonía, casos A-F, comparación final y mejoras con las capturas que existan.
 
     Cuenta capturas con control_pid.cobertura(), la misma regla que las campañas: completas, mismo
@@ -825,14 +825,46 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None):
             + " \\\\\n".join(filas) + " \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n", encoding="utf-8")
         figura_final(curvas, sigma_rel)
 
-    # Mejoras: periodo (A frente a F) y capturas con mejoras activas por tipo.
+    # Muestreo: ganancias finales, o perfiles congelados del lote especifico.
+    args_muestreo = argparse_ns(args, lote=lote_muestreo or lote)
+    if (ctl.directorio_lote(args_muestreo) / 'plan_muestreo.json').exists():
+        configs_muestreo = ctl.configuraciones_muestreo(args_muestreo, mod)
+    elif lote_muestreo:
+        raise ValueError('El lote de muestreo no tiene plan_muestreo.json')
+    else:
+        configs_muestreo = {}
+        for ts in (20, 40):
+            cfg = argparse_ns(args, motor=35, rampa=600, periodo=ts, max_freno=155)
+            if ganancias:
+                cfg.kp, cfg.ki, cfg.kd = ganancias['kp'], ganancias['ki'], ganancias['kd']
+            configs_muestreo[f'TS{ts}'] = cfg
+    capturas_ts = ctl.cobertura(args_muestreo, mod, configs_muestreo)
+    resumen_ts = {caso: metricas_de(rutas(nombres), sigma_rel) for caso, nombres in capturas_ts.items()}
+    md += ['## Comparación de periodos', '',
+           f"Lote: `{args_muestreo.lote or 'historico'}`. Motor 35 %, rampa 600 RPM/s, máximo 155°.", '']
+    for caso, cfg in configs_muestreo.items():
+        perfil_ts = ctl.preparar(mod, cfg)
+        md.append(f"{caso}: Kp={perfil_ts['kp']:.9g}, Ki={perfil_ts['ki']:.9g}, Kd={perfil_ts['kd']:.9g}, "
+                  f"Tf={1000 * perfil_ts['tf_s']:.3f} ms.")
+    md += ['', '| Ts (ms) | n | RPM iniciales | IAE | RMSE | Frenado (s) | Cruces | Saturación (%) | Δt observado mín–máx (ms) |',
+           '|---|---|---|---|---|---|---|---|---|']
+    for caso, nombres in capturas_ts.items():
+        r = resumen_ts[caso]
+        intervalos = [np.diff(met.cargar(p)['tiempo_ms']) for p in rutas(nombres)]
+        dt = f'{min(float(t.min()) for t in intervalos):.3f}–{max(float(t.max()) for t in intervalos):.3f}' if intervalos else '—'
+        md.append(f"| {configs_muestreo[caso].periodo} | {r['n'] if r else 0} | {celda_md(r, 'w0')} | "
+                  f"{celda_md(r, 'iae')} | {celda_md(r, 'rmse', 1)} | {celda_md(r, 'tiempo_frenado', 2)} | "
+                  f"{celda_md(r, 'cruces', 1)} | {celda_md(r, 'saturacion', 1)} | {dt} |")
+    md += ['', 'Medias ± desviación; comprobar las RPM iniciales antes de atribuir diferencias al periodo.', '']
+
+    # Mejoras: resumen de los periodos anteriores y modos con mejoras activas.
     md += ["## Mejoras (§6.7)", "", "| Condición | n | IAE | RMSE | Sesgo | Extra |", "|---|---|---|---|---|---|",
-           f"| Ts 20 ms (caso A) | {resumen_casos['A']['n'] if resumen_casos['A'] else 0} | "
-           f"{celda_md(resumen_casos['A'], 'iae')} | {celda_md(resumen_casos['A'], 'rmse', 1)} | "
-           f"{celda_md(resumen_casos['A'], 'sesgo')} | |",
-           f"| Ts 40 ms (caso F) | {resumen_casos['F']['n'] if resumen_casos['F'] else 0} | "
-           f"{celda_md(resumen_casos['F'], 'iae')} | {celda_md(resumen_casos['F'], 'rmse', 1)} | "
-           f"{celda_md(resumen_casos['F'], 'sesgo')} | |"]
+           f"| Ts 20 ms | {resumen_ts['TS20']['n'] if resumen_ts['TS20'] else 0} | "
+           f"{celda_md(resumen_ts['TS20'], 'iae')} | {celda_md(resumen_ts['TS20'], 'rmse', 1)} | "
+           f"{celda_md(resumen_ts['TS20'], 'sesgo')} | |",
+           f"| Ts 40 ms | {resumen_ts['TS40']['n'] if resumen_ts['TS40'] else 0} | "
+           f"{celda_md(resumen_ts['TS40'], 'iae')} | {celda_md(resumen_ts['TS40'], 'rmse', 1)} | "
+           f"{celda_md(resumen_ts['TS40'], 'sesgo')} | |"]
     for clave, extra, columna in (("regiones", None, None),
                                   ("perturbacion", "recuperacion", "tiempo_recuperacion"),
                                   ("antibloqueo", "antibloqueo", "activaciones")):
@@ -905,6 +937,7 @@ def main():
     p.add_argument("--campana", default="identificacion_acrilico_20_40")
     p.add_argument("--pid", default=None, help="nombre del ensayo PID sin extensión")
     p.add_argument("--lote", help="lote de control para las tablas de resultados; omitir usa históricos")
+    p.add_argument("--lote-muestreo", help="lote independiente de comparación 20/40 ms")
     args = p.parse_args()
     campana = DATOS / args.campana
     GEN.mkdir(exist_ok=True)
@@ -924,7 +957,7 @@ def main():
     figura_validacion(campana, m)
     cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
-    resultados(campana, mod, sigma_rel, args.lote, macros=m)
+    resultados(campana, mod, sigma_rel, args.lote, macros=m, lote_muestreo=args.lote_muestreo)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")
 

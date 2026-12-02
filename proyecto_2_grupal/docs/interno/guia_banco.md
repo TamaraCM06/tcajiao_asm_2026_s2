@@ -112,15 +112,22 @@ python banco.py control --lote entrega_20261202 --final
 
 ## 5. Puntos extra
 
-Si en el paso 3 las ganancias cambiaron, agrega `--kp … --ki … --kd …` a estos comandos.
+Para regiones, perturbación y antibloqueo, pasar las ganancias finales explícitamente con
+`--kp … --ki … --kd …`. La campaña de muestreo las carga de la sintonía indicada y las congela en su plan.
 
-| Extra | Comando (×3) |
+| Extra | Comando (×3, excepto la campaña de periodos) |
 |---|---|
-| Periodos | `python banco.py control --lote entrega_20261202 --etiqueta ts40 --periodo 40` |
+| Periodos (6 nuevos, una sola ejecución del comando) | `python banco.py control --muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones | `python banco.py control --lote entrega_20261202 --etiqueta reg --regiones` |
 | Perturbación | `python banco.py control --lote entrega_20261202 --etiqueta pert --perturbacion 2` |
 | Antibloqueo | `python banco.py control --lote entrega_20261202 --etiqueta ab --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no` |
 | Predicción (×1) | `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/lotes/entrega_20261202/comparacion/LA_m35/<un LA_...>.csv` |
+
+Para periodos, consultar primero el mismo comando con `--listar`: TS20 y TS40 deben mostrar
+0/3 antes de iniciar. Se hacen tres por periodo en pasadas alternadas, guardados por separado;
+no se reutilizan BASE ni los A/F históricos. Mantener el montaje durante la campaña y no tocar
+el disco en movimiento. Después, `MUESTREO=muestreo_20261202 articulo/compilar.sh` genera las
+filas correctas sin sustituir el lote de la comparación final. Ver [control §5.7](../05_control.md).
 
 📸 Captura: la gráfica y las últimas líneas de un ensayo de cada mejora, y la tabla "Mejoras" de
 `resultados.md` (después de `LOTE=entrega_20261202 articulo/compilar.sh`).

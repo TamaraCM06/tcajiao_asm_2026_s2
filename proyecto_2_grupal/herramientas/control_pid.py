@@ -6,6 +6,7 @@ mismo comando y solo cuentan capturas completas con el mismo modelo, perfil y si
 """
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -471,6 +472,8 @@ def directorio_salida(args, tipo):
         return root  # compatibilidad con comandos anteriores
     if args.simular:
         grupo, variante = 'simulaciones', args.etiqueta or 'normal'
+    elif getattr(args, 'muestreo', False):
+        grupo, variante = 'periodos', args.caso_muestreo
     elif args.final:
         grupo, variante = 'comparacion', f'{tipo}_m{args.motor:g}'
     elif args.estudio:
@@ -545,6 +548,8 @@ def cobertura(args, modelo, configuraciones=None):
                 continue
             a, guardado = meta['parametros'], meta['perfil']
             for caso, configuracion in configuraciones.items():
+                if a.get('caso_muestreo') != getattr(configuracion, 'caso_muestreo', None):
+                    continue
                 if (a['motor'], a['rampa'], a['periodo']) != (configuracion.motor, configuracion.rampa, configuracion.periodo):
                     continue
                 esperado = preparar(modelo, configuracion)
@@ -660,6 +665,76 @@ def ganancias_finales(args):
     return dict(kp=elegidas['kp'], ki=elegidas['ki'], kd=elegidas['kd'])
 
 
+def preparar_muestreo(args, modelo, guardar=False):
+    """Congela el modelo y las ganancias de origen sin editar la sintonía elegida."""
+    ruta = directorio_lote(args) / 'plan_muestreo.json'
+    if not args.lote:
+        raise ValueError('--muestreo requiere --lote para separar las capturas')
+    if any(getattr(args, g) is not None for g in ('kp', 'ki', 'kd')):
+        raise ValueError('--muestreo usa ganancias finales guardadas; no combinar con --kp/--ki/--kd')
+    if ruta.exists():
+        plan = json.loads(ruta.read_text(encoding='utf-8'))
+        if plan['modelo'] != modelo or plan['repeticiones'] != args.repeticiones:
+            raise ValueError('El modelo o las repeticiones difieren del plan de muestreo; usar otro lote')
+        if args.ganancias_de and args.ganancias_de != plan['ganancias_de']:
+            raise ValueError('El origen de ganancias difiere del plan de muestreo')
+        return plan
+    origen = argparse.Namespace(**vars(args))
+    origen.lote = args.ganancias_de or args.lote
+    fuente = directorio_lote(origen) / 'sintonia.json'
+    ganancias = ganancias_finales(origen)
+    plan = dict(version=1, tipo='muestreo', ganancias_de=origen.lote, ganancias_finales=ganancias,
+                sha256_sintonia=hashlib.sha256(fuente.read_bytes()).hexdigest(), modelo=modelo,
+                repeticiones=args.repeticiones, motor=35, rampa=600, max_freno=155, periodos_ms=[20, 40])
+    if guardar:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        with ruta.open('x', encoding='utf-8') as archivo:
+            json.dump(plan, archivo, indent=2, ensure_ascii=False)
+            archivo.write('\n')
+    return plan
+
+
+def configuraciones_muestreo(args, modelo):
+    plan = preparar_muestreo(args, modelo)
+    configuraciones = {}
+    for ts in plan['periodos_ms']:
+        actual = argparse.Namespace(**vars(args))
+        actual.motor, actual.rampa, actual.max_freno = plan['motor'], plan['rampa'], plan['max_freno']
+        actual.periodo, actual.muestreo, actual.caso_muestreo = ts, True, f'TS{ts}'
+        actual.kp, actual.ki, actual.kd = (plan['ganancias_finales'][g] for g in ('kp', 'ki', 'kd'))
+        preparar(modelo, actual)  # validar ambos perfiles antes de mover el banco
+        configuraciones[actual.caso_muestreo] = actual
+    return configuraciones
+
+
+def campana_muestreo(args, modelo):
+    configuraciones = configuraciones_muestreo(args, modelo)
+    hechos = cobertura(args, modelo, configuraciones)
+    perfil = preparar(modelo, configuraciones['TS20'])
+    print(f'Muestreo: motor 35 %, rampa 600 RPM/s, maximo 155°, '
+          f'Kp={perfil["kp"]:g}, Ki={perfil["ki"]:g}, Kd={perfil["kd"]:g}')
+    for caso in configuraciones:
+        print(f'{caso}: {len(hechos[caso])}/{args.repeticiones} completos; '
+              f'faltan {max(0, args.repeticiones - len(hechos[caso]))}')
+    if args.listar:
+        return 0
+    if not args.puerto:
+        raise ValueError('--muestreo requiere puerto para los ensayos reales')
+    preparar_muestreo(args, modelo, guardar=True)
+    for ronda in range(args.repeticiones):
+        for caso in list(configuraciones)[::(-1 if ronda % 2 else 1)]:
+            if len(hechos[caso]) > ronda:
+                continue
+            print(f'\nMuestreo {caso}: repeticion {len(hechos[caso]) + 1}/{args.repeticiones}')
+            codigo = ejecutar(configuraciones[caso], modelo)
+            if codigo:
+                print('Muestreo interrumpido; reanudar con el mismo comando.')
+                return codigo
+            hechos[caso].append('completada_en_esta_ejecucion')
+    print('Muestreo completo. Comparar seguimiento, variabilidad y tiempos reales del registro.')
+    return 0
+
+
 def campana_final(args, modelo):
     """Lazo abierto y PID a 35 % y 25 %, rampa 600, tres repeticiones; alterna condiciones."""
     ganancias = ganancias_finales(args)
@@ -740,10 +815,12 @@ def argumentos():
     p.add_argument('--pendientes', action='store_true', help='repite solo los casos pendientes de A a F')
     p.add_argument('--listar', action='store_true', help='muestra cobertura sin abrir el puerto')
     p.add_argument('--estudio', action='store_true', help='compara Ki y Kd con Kp fijo y conserva los casos completos')
+    p.add_argument('--muestreo', action='store_true', help='compara 20/40 ms con ganancias finales, en pasadas alternadas')
+    p.add_argument('--ganancias-de', type=nombre_lote, help='muestreo: lote con sintonia.json de origen')
     p.add_argument('--final', action='store_true', help='comparacion final: lazo abierto y PID, 35 y 25 %%, 3 repeticiones')
     p.add_argument('--etiqueta', help='se agrega al nombre de la captura (letras, numeros, _ y -)')
     p.add_argument('--lote', type=nombre_lote, help='separa lectura y escritura en control/lotes/<lote>/')
-    p.add_argument('--repeticiones', type=int, default=3, help='capturas por variante de --estudio (por defecto 3)')
+    p.add_argument('--repeticiones', type=int, default=3, help='capturas por variante de --estudio o --muestreo (3)')
     p.add_argument('--lazo-abierto', type=float, nargs='?', const=0.0, default=None, metavar='GRADOS',
                    help='ENSAYO con freno fijo; sin valor usa D(theta) = rampa - c - b*w0/2')
     p.add_argument('--regiones', action='store_true', help='ganancias por region de velocidad (PIDG)')
@@ -773,15 +850,19 @@ def main(lista=None):
     if args.etiqueta and not re.fullmatch(r'[A-Za-z0-9_-]+', args.etiqueta):
         p.error('--etiqueta solo admite letras, numeros, _ y -')
     hay_mejoras = args.regiones or args.perturbacion or args.antibloqueo
-    campanas = [n for n in ('pendientes', 'estudio', 'final') if getattr(args, n)]
+    campanas = [n for n in ('pendientes', 'estudio', 'final', 'muestreo') if getattr(args, n)]
     if len(campanas) > 1 or (campanas and (hay_mejoras or args.simular or args.lazo_abierto is not None)):
-        p.error('--pendientes, --estudio y --final van solos (sin --simular, mejoras ni --lazo-abierto)')
+        p.error('--pendientes, --estudio, --final y --muestreo van solos (sin simulacion, mejoras o lazo abierto)')
+    if args.ganancias_de and not args.muestreo:
+        p.error('--ganancias-de requiere --muestreo')
     if args.lazo_abierto is not None and (hay_mejoras or args.simular):
         p.error('--lazo-abierto no se combina con mejoras ni con --simular')
     if args.listar and not campanas:
         campanas = ['pendientes']
     modelo = json.loads((RAIZ / 'datos' / args.nombre / 'modelo/modelo.json').read_text(encoding='utf-8'))
     try:
+        if 'muestreo' in campanas:
+            return campana_muestreo(args, modelo)
         if 'estudio' in campanas:
             if any(getattr(args, g) is not None for g in ('kp', 'ki', 'kd')):
                 p.error('--estudio fija sus propias ganancias')

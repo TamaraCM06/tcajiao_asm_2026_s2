@@ -435,12 +435,38 @@ Por solicitud expresa del grupo se eliminaron del árbol de trabajo los lotes de
 incluidas sus capturas y planes, y se inicia un lote independiente de +3°. Esta selección
 es una amplitud de ensayo acordada, no una sintonía óptima demostrada. No se trasladan
 resultados de los lotes eliminados al nuevo protocolo ni se presupone una mejora.
-Faltan las tres capturas de +3° y su análisis. Se mantiene el máximo PID de 155°:
+Las tres capturas de +3° están completas y analizadas. Se mantiene el máximo PID de 155°:
 con el offset, la orden total máxima es 158°, dentro del rango identificado.
 
 El tiempo de recuperación registra el primer retorno a la banda durante cinco muestras;
 no exige permanecer dentro de ella hasta el final. Revisar también el tramo posterior
 para distinguir un retorno transitorio de una recuperación sostenida.
+
+### Resultado de las tres perturbaciones +3°
+
+El lote `perturbacion3_20261202` contiene tres capturas completas, sin pérdidas ni NaN
+dentro del intervalo evaluado. Se verificaron parámetros contra el plan, filas CSV contra
+el serial y hashes de las referencias. Los ensayos 2 y 3 contienen cinco lecturas RPM NaN
+cada uno después del primer cero; se conservan y no entran en las métricas de seguimiento.
+
+| Condición (n = 3) | RPM inicial | IAE (RPM·s) | RMSE (RPM) | Sesgo (RPM) |
+|---|---:|---:|---:|---:|
+| Referencias sin perturbación | 1973 ± 118 | 248,0 ± 64,4 | 103,5 ± 18,0 | −5,0 ± 10,7 |
+| Perturbación +3° | 1911 ± 97 | 366,9 ± 21,9 | 159,1 ± 18,3 | −122,9 ± 16,1 |
+
+Valores: media ± desviación estándar muestral. La comparación es descriptiva: se reutilizan
+referencias anteriores, sin alternar condiciones, y difieren las RPM iniciales. El offset se
+aplicó correctamente desde unos 1,302 s. El PID redujo su orden, pero no llegó a liberar
+completamente dentro del tramo posterior evaluado: el offset siguió activo. Se observa
+compensación parcial y exceso de frenado, no rechazo sostenido. Saturación PID = 0 % en
+las tres capturas; esto no implica ausencia de roce adicional.
+
+Los tiempos de primer retorno a banda son 0,42 / 0,14 / 0,48 s; después vuelve a salir en
+los tres casos. No deben presentarse como recuperación sostenida. El primer cero aparece
+con referencias todavía de 330,2 / 130,5 / 269,1 RPM. El tiempo al primer cero desde la
+rampa baja de 3,23 ± 0,28 s a 2,78 ± 0,28 s; aquí no demuestra mejor seguimiento.
+Los registros permiten evaluar el extra de perturbación reproducible, sin afirmar rechazo
+satisfactorio ni diagnosticar un fallo de firmware. Véase el [informe por ensayo](../datos/identificacion_acrilico_20_40/control/lotes/perturbacion3_20261202/resultados.md).
 
 ## 5.8. Archivos, protocolo serie y robustez
 

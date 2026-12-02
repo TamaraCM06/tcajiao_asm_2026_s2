@@ -1,4 +1,4 @@
-# Antibloqueo a 600 RPM/s: revisión parcial (1/3 activado, 2/3 desactivado)
+# Antibloqueo a 600 RPM/s: revisión parcial (3/3 activado, 2/3 desactivado)
 
 Fuente: captura `mejoras/ab/PID_ab_m35_20261202_115233_642753_6f0346ac` (CSV, JSON, PNG y serial originales).
 
@@ -25,7 +25,7 @@ Se verifica la orden de liberación y la reanudación; no se mide la posición r
 
 Métricas recalculadas con `metricas_control.py`: IAE 219,0 RPM·s; RMSE 96,8 RPM; sesgo −46,1 RPM; RPM inicial de rampa 2015,9; tiempo al primer cero desde rampa 3,24 s; saturación 0 %. No se atribuye una mejora al antibloqueo con una sola captura y sin controles nuevos. La métrica general de desaceleración máxima del JSON no sustituye el cálculo de la ventana que disparó el detector.
 
-La primera captura cumple lo esperado para probar el disparo y permite continuar el orden del plan: ab (hecho), ab_no, ab_no, ab, ab, ab_no. Ya se verificaron los dos controles siguientes del orden previsto. Faltan dos activados y un control desactivado con idéntico perfil. Se conservan también el ensayo rápido sin activación y los lotes de perturbación; no se cambió código, umbral ni ganancias.
+La primera captura cumple lo esperado para probar el disparo y permite continuar el orden del plan: ab (hecho), ab_no, ab_no, ab, ab, ab_no. Ya se verificaron los dos controles siguientes del orden previsto. Tras la revisión de las dos capturas nuevas quedan tres activados y dos desactivados válidos; solo falta un control desactivado con idéntico perfil. Se conservan también el ensayo rápido sin activación y los lotes de perturbación; no se cambió código, umbral ni ganancias.
 
 
 ## Primeros dos controles sin antibloqueo
@@ -41,3 +41,20 @@ Capturas `abfc6f42` y `2a74e26d`, en `individuales/ab_no/`: 230 y 229 muestras c
 Por ahora ambos controles tienen menor IAE y RMSE que la única captura activada. No se demuestra una mejora del seguimiento al activar: cantidades distintas, condiciones iniciales diferentes y variación entre ensayos. El disparo verificado en el activado sigue siendo evidencia funcional; su utilidad se analizará cuando estén las tres repeticiones de cada condición. No se cambian parámetros para favorecer ningún resultado.
 
 Orden completado: `ab, ab_no, ab_no`. Siguiente: `ab, ab, ab_no`; quedan tres capturas. Cada comando inicia solo un ensayo. Las métricas de ambos controles se recalcularon con `metricas_control.py` y coinciden con sus JSON.
+
+
+## Tres activados completos; falta el último control
+
+Las nuevas capturas `8f11de58` y `c3900ffe` tienen 213 y 227 filas completas, sin pérdidas ni líneas inválidas. CSV idénticos a las filas numéricas del serial, perfil y mejora coincidentes con el plan; métricas recalculadas coincidentes con JSON. La segunda contiene cinco lecturas RPM NaN a 3,422–3,502 s, después del primer cero y fuera del intervalo evaluado. La primera no contiene NaN. Ambas cierran con motor apagado y servo a 90°; periodos efectivos 19,993–20,272 ms y 19,993–20,273 ms.
+
+| Captura activada | Disparo desde corte (s) | Desaceleración al disparar (RPM/s) | Umbral (RPM/s) | Liberación registrada (ms) | IAE (RPM·s) | RMSE (RPM) |
+|---|---:|---:|---:|---:|---:|---:|
+| `6f0346ac` | 1,482 | 3621,5 | 3025,4 | 159,993 | 219,0 | 96,8 |
+| `8f11de58` | 2,222 | 2229,6 | 2052,4 | 160,000 | 206,7 | 87,0 |
+| `c3900ffe` | 0,582 | 4923,1 | 4195,4 | 160,000 | 201,9 | 98,0 |
+
+Cada captura tiene exactamente una activación. Se reconstruyó cada ventana de disparo con seis lecturas válidas y el ángulo previo; en todas se supera el límite. Ocho muestras de bandera activa con u=0 y ángulo 90°, seguidas de reanudación del PID con velocidad válida. Las dos nuevas reanudan a 2,381824 s y 0,741817 s, con órdenes 138,119° y 135,283° respectivamente. Esto verifica consistencia del detector, orden de liberación y reanudación; no determina si la caída original fue física o de medición ni demuestra bloqueo de una rueda.
+
+Activado, n=3, media ± desviación estándar muestral: IAE 209,2 ± 8,8 RPM·s; RMSE 93,9 ± 6,0 RPM; RPM inicial 1895 ± 105; tiempo al primer cero desde rampa 3,03 ± 0,18 s; saturación 0 % y activaciones 1 en cada ensayo. La desaceleración máxima general del JSON puede abarcar lecturas posteriores al fin de rampa y no sustituye la ventana concreta que causó la activación.
+
+La comparación de desempeño sigue pendiente del tercer control desactivado; no se concluye superioridad con 3 frente a 2 capturas. Orden completado: `ab, ab_no, ab_no, ab, ab`. Último pendiente: `ab_no`, manteniendo perfil, motor y ganancias.

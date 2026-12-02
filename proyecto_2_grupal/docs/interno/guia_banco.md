@@ -120,7 +120,7 @@ Para regiones, perturbación y antibloqueo, pasar las ganancias finales explíci
 | Periodos (6 nuevos, una sola ejecución del comando) | `python banco.py control --muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones (tres ejecuciones, revisar la primera) | `python banco.py control --lote regiones_20261202 --etiqueta reg --regiones --kp 0.00347449 --ki 0.000209939 --kd 0` |
 | Perturbación +2°, nueva repetición (tres ejecuciones, revisar la primera) | `python banco.py control --lote perturbacion2_repeticion_20261202 --etiqueta pert2 --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0` |
-| Antibloqueo | `python banco.py control --lote entrega_20261202 --etiqueta ab --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no` |
+| Antibloqueo (primero uno activado y revisar; luego completar orden del plan) | `python banco.py control --lote antibloqueo_20261202 --motor 25 --rampa 2500 --periodo 20 --max-freno 159 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab --antibloqueo`; desactivado: mismo comando sin `--antibloqueo` y con `--etiqueta ab_no`. Plan: `control/lotes/antibloqueo_20261202/plan_antibloqueo.json` |
 | Predicción (×1) | `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/lotes/entrega_20261202/comparacion/LA_m35/<un LA_...>.csv` |
 
 Para periodos, consultar primero el mismo comando con `--listar`: TS20 y TS40 deben mostrar

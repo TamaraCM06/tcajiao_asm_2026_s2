@@ -233,7 +233,7 @@ Cada una se compara contra el PID con las ganancias finales, mismo motor y rampa
 | Periodos de muestreo | Campaña `--muestreo`: 20 y 40 ms, tres capturas nuevas por periodo, ganancias finales congeladas en un plan y orden alternado. Se comparan ganancias finales iguales; Ts cambia la actualización del control, el número de tramas del servo por orden y la detección de plazo a 2·Ts | `--muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones de operación | Dos juegos de ganancias por velocidad: por encima de 1380 RPM [regUmbral] se diseña con τ = 81 ms [regTau] (Kp 5,2 veces mayor [regFactor]); histéresis ±69 RPM; el integral se conserva al cambiar. Comando `PIDG <kp_alta> <ki_alta> <umbral_rpm>` | `--regiones` |
 | Rechazo de perturbaciones | Desde 1,0 s después del inicio de la rampa, el firmware suma +2° al ángulo del PID sin avisarle (≈ +155 RPM/s de roce [pertDelta]); solo con u > 0. Con +5° el mínimo activo puede superar la desaceleración de la rampa y exigir liberaciones intermitentes del freno. Se mide el error máximo y el tiempo de recuperación (§5.6). Comando `PIDX <delta_deg> <inicio_ms>`. La simulación predice que con las ganancias de diseño el error crece ~130 RPM y no vuelve a la banda dentro del frenado: el integral (Ti ≈ 11-16 s) es lento frente a ~2 s; la recuperación depende de Ki (estudio I4) | `--perturbacion 2` |
-| Antibloqueo simplificado | Si d̂ = (ω[k−5] − ω[k])/(5·Ts) supera c + b·ω + D(θ[k−1]) + 2,65·ω [abK], se libera el freno 143 ms [abLiberacion] sin ejecutar el PID (integral congelado) y luego se reanuda; necesita 6 lecturas válidas nuevas antes de volver a evaluar. No mide deslizamiento vehicular. Comando `PIDA <k_ab> <n> <t_lib_ms>`. Escenario: motor 25 %, rampa 2500 RPM/s, máximo 159°. En simulación no se activa nunca (la planta simulada no decelera más de lo que el modelo explica): una activación en el banco es una caída real no modelada | `--antibloqueo` |
+| Antibloqueo simplificado | Si d̂ = (ω[k−5] − ω[k])/(5·Ts) supera c + b·ω + D(θ[k−1]) + 2,65·ω [abK], se libera el freno 143 ms [abLiberacion] sin ejecutar el PID (integral congelado) y luego se reanuda; necesita 6 lecturas válidas nuevas antes de volver a evaluar. No mide deslizamiento vehicular. Comando `PIDA <k_ab> <n> <t_lib_ms>`. Escenario: motor 25 %, rampa 2500 RPM/s, máximo 159°. En la simulación nominal ensayada no se activa; una activación en el banco indica desaceleración aparente por encima del umbral y puede deberse también a ruido o error del modelo, sin demostrar bloqueo físico | `--antibloqueo` |
 
 ### Comparación de periodos con ganancias finales
 
@@ -512,6 +512,52 @@ La síntesis de ambas amplitudes está incorporada en la sección VII, el abstra
 conclusiones del artículo. `articulo/perturbaciones.txt` conserva la selección de lotes para
 regenerar cifras y detalles en `articulo/generado/resultados.md`. El artículo compilado
 mantiene cuatro páginas incluidas las referencias; el contexto azul sigue a cargo del grupo.
+
+### Protocolo de antibloqueo simplificado
+
+Se prepara `antibloqueo_20261202`, con perfil, hashes y orden de ejecución en
+`plan_antibloqueo.json`. Tres ensayos activados (`ab`) y tres desactivados (`ab_no`), en orden
+`ab, ab_no, ab_no, ab, ab, ab_no`; revisar el primero antes de continuar. Cada comando hace
+un solo ensayo, no ejecuta las seis capturas automáticamente. Los ensayos activados quedan en
+`mejoras/ab/`; los desactivados, en `individuales/ab_no/`. No reutilizar como controles los
+lotes anteriores: cambian rampa, máximo y normalización de la curva.
+
+Se mantienen Kp = 0,00347449, Ki = 0,000209939 y Kd = 0, con motor al 25 %, Ts = 20 ms,
+rampa 2500 RPM/s y máximo 159°. El escenario exigente ya estaba previsto en esta guía;
+no garantiza activaciones. No se añaden regiones, perturbación ni intervención manual.
+
+El detector `antibloqueo_libera` de `firmware/src/aplicacion.c` estima la desaceleración con
+seis lecturas válidas separadas por cinco intervalos (unos 100 ms). Compara esa caída con
+`c + b*omega + D(angulo_anterior) + k*omega`, donde k = 2,65309356 s⁻¹ procede de
+`3*sqrt(2)*sigma_rel/(5*Ts)`. Es un margen derivado del ruido, no un detector de deslizamiento
+ni una garantía probabilística. La orden anterior y el modelo son aproximaciones: un exceso
+puede ser físico o de medición.
+
+Si supera el límite, libera a 90°, fija u = 0 y congela la integración durante 143,333 ms,
+calculados como dos viajes nominales sin carga entre 90° y 133°. Al muestrear a 20 ms,
+la reanudación puede observarse unos 160 ms después; no es una medida de posición del servo.
+Después exige seis lecturas nuevas antes de evaluar otro disparo. Si desaparecen los pulsos,
+actúa también la lógica independiente de parada: una liberación por sí sola no prueba antibloqueo.
+Verificar la columna `antibloqueo` junto con `freno_deg`, `control_norm` y el serial.
+
+Primer ensayo, activado:
+
+```bash
+python banco.py control --lote antibloqueo_20261202 --motor 25 --rampa 2500 --periodo 20 --max-freno 159 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab --antibloqueo
+```
+
+Control sin antibloqueo, después de revisar el primero:
+
+```bash
+python banco.py control --lote antibloqueo_20261202 --motor 25 --rampa 2500 --periodo 20 --max-freno 159 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab_no
+```
+
+Qué esperar: si hay disparo, `antibloqueo=1`, u = 0 y freno ordenado a 90° durante la
+liberación; luego se reanuda el PID si sigue habiendo velocidad válida. Si no supera el umbral,
+puede completar el ensayo con cero activaciones; eso no demuestra la función de liberación.
+Revisar el primer JSON/CSV y serial antes de proponer cambios de código o umbral. Comparar
+ambos modos por activaciones, seguimiento, desaceleración estimada, parada y RPM iniciales,
+sin presuponer menor error ni menor tiempo. No se requieren cambios de firmware ni reflasheo.
 
 ## 5.8. Archivos, protocolo serie y robustez
 

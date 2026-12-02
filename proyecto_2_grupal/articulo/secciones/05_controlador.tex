@@ -48,32 +48,27 @@ usa el primer ángulo activo.
 \end{figure}
 
 \subsection{Justificación de las ganancias}
-Con $K_i=K_pb$, el PI $K_p(s+b)/s$ tiene su cero en $z_c=1-bT_s=\clCeroPI$, cancela el polo de
-fricción de la ec.~\eqref{eq:planta} y deja
+Para el diseño inicial se estudia el lazo auxiliar planta--PI, sin la dependencia de la
+anticipación respecto a la medición. Con $K_i=K_pb$, el cero del PI se sitúa cerca del polo de
+fricción ($z_c=1-bT_s=\clCeroPI$) y en continuo queda
 \begin{equation}
   L(s)=\frac{K_pD_\text{max}}{s(\tau s+1)},\qquad \zeta=\frac{1}{2\sqrt{\tau K_pD_\text{max}}}.
   \label{eq:lazo}
 \end{equation}
-Las ganancias iniciales usan el $\tau$ más lento, $\tau_d=\tauBajo$~ms, y
-$K_pD_\text{max}=\omega_c=1/(4\tau_d)=\disenoWc$~rad/s, lo que da $\zeta=\zetaDiseno$: polo doble en
-$s=-\poloDiseno$~s$^{-1}$, sin oscilación. Donde $\tau_n$ es menor, el lazo queda sobreamortiguado
-($\zeta=\zetaMedio$ con el $\tau$ nominal, \zetaAlto{} con $\tau_\text{alto}$): robusto pero lento.
-$K_d=0$: la medición tiene un ruido relativo de \ruidoRel\,\% y su diferencia entre muestras equivale
-a \ruidoDerivRel{} veces $D_\text{max}$, y el lazo ya es críticamente amortiguado. La anticipación es
-necesaria porque un lazo de tipo~1 seguiría una rampa de 600~RPM/s con \errRampaSinFF~RPM de error.
-Con el máximo en \pidMaxDeg° ($D_\text{max}=\pidDmax$~RPM/s) resultan $K_p=\pidKp$, $K_i=\pidKi$ y
-$K_d=\pidKd$, en $u$ por rad/s.
+Se usa el tiempo más lento, $\tau_d=\tauBajo$~ms, con $K_pD_\text{max}=1/(4\tau_d)$: amortiguamiento
+crítico en ese modelo auxiliar. Con el máximo en \pidMaxDeg° resultan $K_p=\pidKp$, $K_i=\pidKi$ y
+$K_d=\pidKd$. Se parte sin derivativo por el ruido relativo de \ruidoRel\,\%; la anticipación
+compensa la rampa y la fricción. El controlador PI tiene polo en $z=1$ y cero en $z_c$; los polos
+auxiliares iniciales son $z=\clPolos$ (Tabla~\ref{tab:barrido}).
 
-Con la planta discreta, el controlador (polo en $z=1$, cero en $z_c$) y el lazo cerrado nominal tienen
-polos en $z=\clPolos$; descontado el que cancela $z_c$, el dominante tiene una constante de tiempo de
-\clTauDom~s. Al aumentar $K_p$ el lazo nominal sigue estable, pero el amortiguamiento cae bajo 0,6 por encima
-de cinco veces la ganancia inicial (Tabla~\ref{tab:barrido}). Como $\tau_n$
-depende de la velocidad, el modo por regiones usa por encima de \regUmbral~RPM ganancias diseñadas con
-$\tau=\regTau$~ms (\regFactor{} veces mayores), con histéresis y sin reiniciar el integral.
+Para el PI final, la linealización local incluye también la anticipación: su dependencia
+$-b\omega/D_\text{max}$ equivale a restar $b/D_\text{max}$ al proporcional en la ecuación
+característica. Con ZOH y Euler integral, los polos son $z=\finalPolos$, todos dentro del círculo
+unidad. Esto no garantiza estabilidad fuera del modelo, con saturación o cerca de la parada.
 
 \begin{table}[t]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\caption{Polos del lazo cerrado nominal según $K_p$ ($K_i=K_pb$, $K_d=0$).}
+\caption{Polos del lazo auxiliar planta--PI según $K_p$ ($K_i=K_pb$, $K_d=0$).}
 \label{tab:barrido}
 \input{generado/tabla_barrido_kp}
 \end{table}

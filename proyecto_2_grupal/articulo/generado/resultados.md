@@ -33,9 +33,20 @@ Ganancias: finales de control/sintonia.json.
 | Condición | n | IAE | RMSE | Sesgo | Frenado (s) | Cruces | Saturación (%) |
 |---|---|---|---|---|---|---|---|
 | PID 35 % | 3 | 253 ± 52 | 110.7 ± 20.6 | -4 ± 29 | 3.21 ± 0.03 | 1.0 ± 0.0 | 0.4 ± 0.7 |
-| Lazo abierto 35 % | 0 | — | — | — | — | — | — |
-| PID 25 % | 0 | — | — | — | — | — | — |
-| Lazo abierto 25 % | 0 | — | — | — | — | — | — |
+| Lazo abierto 35 % | 3 | 258 ± 37 | 105.2 ± 17.4 | -8 ± 18 | 3.47 ± 0.18 | 1.0 ± 0.0 | — |
+| PID 25 % | 3 | 92 ± 31 | 60.9 ± 9.7 | 25 ± 7 | 1.88 ± 0.31 | 0.7 ± 0.6 | 0.0 ± 0.0 |
+| Lazo abierto 25 % | 3 | 150 ± 54 | 99.6 ± 38.1 | 74 ± 47 | 2.12 ± 0.12 | 0.3 ± 0.6 | — |
+
+### Condiciones iniciales de la comparación
+
+| Condición | n | RPM al iniciar el frenado (media ± desviación) |
+|---|---|---|
+| PID 35 % | 3 | 1936 ± 50 |
+| Lazo abierto 35 % | 3 | 1944 ± 115 |
+| PID 25 % | 3 | 1149 ± 145 |
+| Lazo abierto 25 % | 3 | 1075 ± 83 |
+
+El mismo PWM no garantiza RPM iniciales equivalentes. La saturación de lazo abierto no se registra.
 
 ## Mejoras (§6.7)
 
@@ -46,3 +57,9 @@ Ganancias: finales de control/sintonia.json.
 | regiones | 0 | — | — | — | |
 | perturbacion | 0 | — | — | — | |
 | antibloqueo | 0 | — | — | — | |
+
+## Predicción sobre datos nuevos
+
+| JSON | RMSE (RPM) | RMSE relativo (%) | Parada medida (s) | Parada modelo (s) |
+|---|---|---|---|---|
+| lotes/entrega_20261202/comparacion/LA_m35/LA_m35_f137.4_20261202_050316_173747_3b0bba8f_prediccion.json | 123.7 | 6.8 | 3.30 | 3.08 |

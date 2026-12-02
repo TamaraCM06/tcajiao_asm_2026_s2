@@ -15,25 +15,18 @@ zapata, $D(\theta)$ un mapa estático del ángulo del servo y $\tau_n$ un tiempo
 de velocidad. Todo está en RPM/s: sin sensor de par no se separa $J$ de los pares, y el controlador
 ordena desaceleraciones.
 
-La zapata ejerce fricción seca, $\tau_f=\mu N(\theta)r_z$, con $N$ la fuerza normal que produce la
-compresión de la goma. De ahí salen tres propiedades que los datos confirman: $D=0$ hasta el contacto
-(\contacto°, zona muerta de \servoGradosContacto° desde la posición liberada); $D$ no depende de la
-velocidad, pues un mismo mapa ajusta los dos niveles con errores de validación parecidos; y $D$ no es
-lineal, con una pendiente que crece de \pendIni{} a \pendFin~RPM/s por grado al endurecerse la goma,
-de modo que una recta se aleja hasta un \linDesvRel\,\% (Fig.~\ref{fig:registro}). El primer orden
-agrupa el viaje del servo (\servoViajeContacto~ms hasta el contacto~\cite{mg90s}), la compresión de
-la goma y la ventana del estimador.
+La fricción seca de la zapata es $\tau_f=\mu N(\theta)r_z$. El mapa tiene zona muerta hasta
+\contacto° y se usa en ambos niveles de velocidad; su pendiente crece con el ángulo y una recta
+se aparta hasta \linDesvRel\,\% (Fig.~\ref{fig:registro}). El primer orden agrupa el viaje del servo
+(\servoViajeContacto~ms hasta el contacto~\cite{mg90s}), la compresión de la goma y el estimador.
 
 \subsection{Identificación y validación}
 Los ensayos cortan el motor en la meseta y, 300~ms después, fijan un ángulo hasta la detención, a \nivelAltoPct\,\% y \nivelBajoPct\,\% del motor (\rpmNivelAlto{} y
 \rpmNivelBajo~RPM). De \ensayosIntentados{} intentos quedaron \ensayosCompletos{} completos:
 \nCaidas{} caídas libres, \nAjuste{} frenados de ajuste entre \contacto° y \maximo° y \nValidacion{} de
-validación. Las caídas libres dan $c=\fricC$~RPM/s y $b=\fricB$~s$^{-1}$ por mínimos cuadrados con
-$c,b\ge0$; la solución
-$\omega(t)=(\omega_0+c/b)e^{-bt}-c/b$ reproduce su duración con un error medio de
-\caidaTErrMedio\,\%. Con escalones de ángulo, la ec.~\eqref{eq:modelo} tiene solución cerrada; para
-cada $\tau_n$ candidato se estima $D$ por mínimos cuadrados con pesos de Huber y restricción de
-monotonía~\cite{ljung1999system}, y se elige el de menor costo: $\tau_\text{bajo}=\tauBajo$~ms
+validación. Las caídas libres dan $c=\fricC$~RPM/s y $b=\fricB$~s$^{-1}$ por mínimos cuadrados no negativos.
+Con escalones se ajusta $D$ con pesos de Huber y monotonía~\cite{ljung1999system}, eligiendo el
+$\tau_n$ de menor costo: $\tau_\text{bajo}=\tauBajo$~ms
 (\tauBajoBandaMin--\tauBajoBandaMax~ms dentro del 5\,\% del costo) y $\tau_\text{alto}=\tauAlto$~ms,
 cuya banda (\tauAltoBandaMin--\tauAltoBandaMax~ms) indica que la respuesta rápida no se resuelve a
 este periodo. $D$ va de \dContacto~RPM/s a \contacto° hasta \dMax~RPM/s a \maximo°.

@@ -51,6 +51,6 @@ latex
 cp "$AUX/articulo.pdf" articulo.pdf
 grep -E "Warning.*(undefined|Citation)" "$AUX/articulo.log" | sort -u || true
 paginas=$(pdfinfo articulo.pdf 2>/dev/null | awk '/^Pages:/ {print $2}')
-pendientes=$(grep -rho '\\pendiente{' secciones | wc -l)
-contextos=$(grep -rho '\\contexto{' secciones | wc -l)
+pendientes=$(grep -rho '\\pendiente{' secciones | wc -l || true)
+contextos=$(grep -rho '\\contexto{' secciones | wc -l || true)
 echo "==> articulo.pdf listo: ${paginas:-?} páginas (límite 4 con referencias), $pendientes pendientes, $contextos contextos"

@@ -33,8 +33,8 @@ d[k]     = Tf/(Tf+Ts)·d[k−1] + Kd/(Tf+Ts)·(ω[k]−ω[k−1])   Euler hacia 
 
 | Elemento | Regla | Por qué |
 |---|---|---|
-| Ki | Ki = Kp·b | El cero del PI, z_c = 1 − b·Ts = 0,9982 [clCeroPI], cancela el polo de fricción −b |
-| Kp | Kp·Dmax = ωc = 1/(4·τ_d), τ_d = max(τ_alto, τ_bajo, Ts) = 420 ms | Con la cancelación, L(s) = ωc/(s(τs+1)) y ζ = 1/(2√(τ·ωc)) = **1** en τ = τ_d: sin oscilación |
+| Ki | Ki = Kp·b | El cero del PI, z_c = 1 − b·Ts = 0,9982 [clCeroPI], aproxima la cancelación del polo de fricción −b |
+| Kp | Kp·Dmax = ωc = 1/(4·τ_d), τ_d = max(τ_alto, τ_bajo, Ts) = 420 ms | En el lazo auxiliar planta–PI, L(s) = ωc/(s(τs+1)) y ζ = 1/(2√(τ·ωc)) = **1** en τ = τ_d: sin oscilación |
 | Kd | 0 | El ruido relativo de la medición es 6,3 % [ruidoRel]; su diferencia entre muestras equivale a 2,7·Dmax [ruidoDerivRel] |
 | Tf | max(Ts, τ_d/2) = 210 ms | Filtro del derivativo cuando Kd > 0 |
 
@@ -46,11 +46,21 @@ d[k]     = Tf/(Tf+Ts)·d[k−1] + Kd/(Tf+Ts)·(ω[k]−ω[k−1])   Euler hacia 
   [errRampaSinFF].
 - Controlador: polo en z = 1 (integrador), cero en z_c; con Kd > 0, polo del filtro en z = Tf/(Tf+Ts).
 
+El amortiguamiento y los polos anteriores corresponden al lazo auxiliar planta–PI sin la
+dependencia de la anticipación respecto a la medición. Al linealizar también `u_ff(ω)`, el
+proporcional efectivo de la ecuación característica es `Kp − b/Dmax`, con Dmax en rad/s².
+Para el PI final de este lote (BASE), el modelo nominal con ZOH y Euler integral da polos
+z = 0,9987; 0,9781; 0,9367, dentro del círculo unidad. Se calculan en
+`articulo/generar.py:polos_pi_con_anticipacion` y se contrastan contra una representación de estado
+independiente en las pruebas. Es estabilidad local del modelo, no una garantía con saturación,
+ruido o disco detenido.
+
 ## 5.3. Consigna, registro y seguridad
 
 - **Consigna**: la define el operador con `banco.py control` (`--motor` velocidad inicial, `--rampa`
   pendiente, `--max-freno` ángulo máximo). La placa valida cada parámetro.
-- **Registro**: cada ensayo deja CSV, JSON, PNG y `.serial.txt` en `datos/<campaña>/control/` (§5.8).
+- **Registro**: PID deja CSV, JSON, PNG y `.serial.txt`; lazo abierto conserva CSV, JSON y PNG,
+  sin registro serial completo en la implementación actual. Rutas de lote en §5.8.
 - **Seguridad**: `banco.py control` acepta motor hasta 40 % (máximo de la identificación) y ángulo
   hasta el máximo ensayado del modelo (159°), también con la perturbación sumada. El firmware limita el impulso del motor a 60 s, lo corta
   antes de frenar, libera el freno ante plazo perdido, fallo del actuador o falta de pulsos, y `STOP`
@@ -166,6 +176,33 @@ python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --final 
 ```
 - Frenar antes no prueba un mejor control: el mínimo tiempo es el freno al máximo, que equivale a
   bloquear la rueda. Se compara seguimiento y repetibilidad.
+
+### Observación de la comparación final del lote `entrega_20261202`
+
+Las cuatro condiciones tienen tres capturas completas. Las tres PID al 35 % se reutilizan de
+BASE, por lo que no quedaron alternadas con los LA; las otras condiciones se capturaron después.
+Las medias y desviaciones están en `articulo/generado/resultados.md`, seleccionando este lote.
+Al 35 %, IAE PID = 253 ± 52 frente a LA = 258 ± 37 RPM·s; el RMSE PID es mayor
+(110,7 frente a 105,2 RPM). Al 25 %, IAE PID = 92 ± 31 frente a LA = 150 ± 54 RPM·s, y RMSE
+60,9 frente a 99,6 RPM. No hay una mejora uniforme en las dos velocidades.
+La variabilidad del tiempo de frenado baja con PID al 35 %, pero sube al 25 %.
+
+Las RPM iniciales son PID 1936 ± 50 y LA 1944 ± 115 al 35 %; PID 1149 ± 145 y LA 1075 ± 83
+al 25 %. No se estableció previamente una tolerancia entre condiciones, de modo que no se puede
+afirmar equivalencia estricta ni superioridad estadística. Se conservan todos los ensayos; la
+tabla no convierte las diferencias de preparación en efectos causales del controlador.
+
+Los LA cierran con `STOP`, enviado por la PC tras un segundo continuo de velocidad cero;
+esto es el cierre automático previsto para `ENSAYO`, no una captura interrumpida.
+No hay vencimientos perdidos ni datos ausentes en los tramos evaluados. Los tiempos de muestra
+LA varían aproximadamente entre 19,53 y 20,47 ms, frente a 19,99–20,43 ms en los PID del lote.
+Las columnas de referencia, error y saturación no se transmiten en LA: referencia y error se
+reconstruyen contra la rampa, y saturación queda no disponible, no se supone cero.
+
+Como comprobación adicional de identificación semiautomática se predijo el LA al 35 % terminado
+en `3b0bba8f`, no usado para ajustar el modelo: RMSE de 123,7 RPM (6,8 % de su velocidad inicial),
+parada medida a 3,30 s y predicha a 3,08 s desde el freno. Es una validación nueva en PC sobre una
+captura física existente; no es otro ensayo ni demuestra por sí sola validez global del modelo.
 
 ## 5.6. Métricas
 

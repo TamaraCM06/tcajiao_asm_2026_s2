@@ -37,7 +37,7 @@ flowchart LR
     est -->|"RPM"| app
     app -->|"ángulo"| srv
     app -->|"% potencia"| mot
-    srv -->|"pulso 1000–2200 µs"| servo
+    srv -->|"pulso 500–2500 µs"| servo
     mot -->|"PWM y sentido"| puente
     puente -->|"voltaje"| motorcd
     motorcd -->|"giro"| disco

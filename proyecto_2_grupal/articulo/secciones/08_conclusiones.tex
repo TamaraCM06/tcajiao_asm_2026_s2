@@ -1,22 +1,16 @@
 % Conclusiones y recomendaciones en prosa (enunciado §6.f-g). Completar al cerrar los resultados.
 \section{Conclusiones}
 \label{sec:conclusiones}
-La relación entre el ángulo del freno y la desaceleración tiene una zona muerta, una pendiente que
-crece con el ángulo y un límite mecánico, por lo que modelar el freno como un mapa estático seguido de
-una respuesta de primer orden resultó más fiel que una única función de transferencia, con un error de
-validación del \valRmseRel\,\% de la velocidad inicial. Comandar el freno con la inversa de ese mapa
-convierte la planta en un sistema lineal de segundo orden, y elegir el cero del PI sobre el polo de
-fricción permite fijar el amortiguamiento con una sola ganancia. El primer ensayo en lazo cerrado
-cumplió el periodo de muestreo y siguió la forma de la rampa sin saturar, con el sesgo que predice el
-diseño conservador.
-
-\pendiente{Conclusiones de la sintonía y de la comparación final.}
+El mapa estático con zona muerta y la dinámica de primer orden representan el freno con un RMSE
+de validación del \valRmseRel\,\% de la velocidad inicial. La inversa del mapa permite diseñar un
+control local, pero la variación de su dinámica con la velocidad limita una única linealización.
+La sintonía seleccionó una acción PI sin derivativo con el criterio aplicado a todas las
+repeticiones. El PID redujo el error medio al nivel bajo, pero al alto fue comparable al freno fijo;
+no se demuestra una ventaja general ni una función ABS vehicular. La variación inicial y las
+irregularidades de medición limitan la interpretación.
 
 \section{Recomendaciones}
-Conviene regular la tensión del motor durante la aceleración, porque la dispersión de la velocidad
-inicial supera la tolerancia del criterio de estabilidad, y usar un sensor con más ranuras o una
-ventana adaptativa, porque la ventana de una vuelta limita lo observable a baja velocidad. Como el
-tiempo de respuesta del freno cambia con la velocidad, las ganancias por regiones son el siguiente
-paso natural.
-
-\pendiente{Ajustar con lo aprendido en los ensayos.}
+Se recomienda fijar una banda de RPM iniciales antes de medir y alternar las condiciones tras
+elegir las ganancias, conservando todos los intentos. Regular la alimentación y contrastar los
+pulsos con una medición independiente permitiría separar ruido de oscilación física. Una ventana
+adaptativa de estimación y una sintonía por regiones requieren validación antes de adoptarlas.

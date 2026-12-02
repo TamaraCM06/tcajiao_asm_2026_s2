@@ -3,12 +3,9 @@
 % Fuente: datos/<campaña>/control/ (PID_*), métricas de generar.py.
 \section{Ajuste experimental del controlador}
 \label{sec:sintonia}
-La Fig.~\ref{fig:pid} muestra el primer ensayo con las ganancias iniciales: motor al \pidMotor\,\%,
-rampa de \pidRampa~RPM/s desde \pidWcero~RPM. En el tramo evaluado (\pidTramo~s) el RMSE fue de
-\pidRmse~RPM y el IAE de \pidIae~RPM$\cdot$s, sin saturación (ángulo entre \pidAngMin{} y
-\pidAngMax°). El error medio, $\pidSesgo$~RPM, indica que se frenó de más: la anticipación aportó en
-promedio $u=\pidBaseMedia$ de una acción total de \pidUMedia{} y la corrección proporcional solo
-$\pidCorrP$, como se espera de un lazo de \clTauDom~s frente a una rampa de \pidDuracionRampa~s.
+La Fig.~\ref{fig:pid} muestra el primer ensayo con las ganancias iniciales, motor al \pidMotor\,\%
+y rampa de \pidRampa~RPM/s: RMSE de \pidRmse~RPM, IAE de \pidIae~RPM$\cdot$s y sesgo de
+\pidSesgo~RPM, sin saturación. Es evidencia histórica, separada del lote de sintonía final.
 
 \begin{figure}[t]
 \centering
@@ -18,15 +15,15 @@ evaluado.}
 \label{fig:pid}
 \end{figure}
 
-La sintonía mantiene motor, rampa, periodo, ángulo máximo, anticipación y filtro: un término a la
-vez, dos capturas por variante. Primero $K_p$: la ganancia inicial y \estKpFactor{} veces
-mayor (\estKpBase{} y \estKpAlto$\times10^{-3}$, Tablas~\ref{tab:barrido}
-y~\ref{tab:sintonia}). Con la mayor, $K_i$ en 0, el valor inicial
-($T_i=K_p/K_i\approx\estTi$~s, largo frente al frenado) y \estKiFactor{} veces ese valor; y $K_d$ en
-\estKdUno{} y \estKdTres$\times10^{-4}$ ($T_d$ de \estTdUno{} y \estTdTres~ms), con el filtro sin
-cambios para no confundir sus efectos. Se eligen las ganancias de menor IAE con menos de 20\,\% de
-saturación y como mucho dos cruces de la referencia, sin combinar $K_i$ y $K_d$ sin validar la
-combinación.
+Se comparó el $K_p$ inicial con \estKpFactor{} veces ese valor en ensayos previos. El lote final
+fijó $K_p$ en el segundo valor y mantuvo motor, rampa, periodo, máximo, anticipación y filtro:
+\sinReps{} capturas por variante, alternando el orden entre pasadas. Se probó $K_i$ nulo, inicial y
+\estKiFactor{} veces mayor; y $K_d$ en \estKdUno{} y \estKdTres$\times10^{-4}$.
+Entre las variantes con saturación menor de 20\,\% y como mucho dos cruces en cada repetición,
+BASE dio el menor IAE, \sinBaseIae$\pm$\sinBaseDesv~RPM$\cdot$s. D1 dio \sinDunoIae~RPM$\cdot$s,
+pero alcanzó \sinDunoCrucesMax{} cruces. Se eligió $K_p=\finalKp$, $K_i=\finalKi$, $K_d=\finalKd$:
+quitar o aumentar el integral no redujo el IAE medio, y el derivativo no cumplió el límite en todas
+las repeticiones. La dispersión inicial impide atribuir toda diferencia a las ganancias.
 
 \IfFileExists{generado/tabla_sintonia.tex}{\input{generado/tabla_sintonia}}{%
 % Con la tabla completa: analizarla aquí y declarar las ganancias finales (control/sintonia.json).

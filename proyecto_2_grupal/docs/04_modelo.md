@@ -28,9 +28,11 @@ python banco.py pid --nombre identificacion_acrilico_20_40
 
 1. **Barrido de velocidad.** Gira el disco a 20, 25, 30, 35 y 40 % de motor.
    Incluye los extremos del rango y tres puntos intermedios. Cada uno se mantiene hasta
-   cumplir **el mismo criterio de estabilidad que el ENSAYO del firmware**: 5 lecturas dentro de ±7 %
+   cumplir **los mismos valores de banda, conteo y cadencia que el ENSAYO del firmware**: 5 lecturas dentro de ±7 %
    de una referencia, una cada 500 ms (los valores se leen del CONFIG de la placa). Muestra la meseta
    de cada porcentaje; si alguno no se estabiliza antes del límite de impulso, lo marca.
+   El barrido consulta `STATUS` desde la PC; el ENSAYO además exige un pulso aceptado nuevo.
+   Comparten los parámetros, pero no son detectores idénticos ni garantizan igual decisión temporal.
 2. **Elige las dos velocidades**: la alta es el mayor %, la baja es la meseta más cercana al 60 % de
    la alta. Enter acepta; también se pueden escribir otras (`40 25`). No se supone que el
    porcentaje PWM sea proporcional a las RPM. Quedan en `niveles.json`.

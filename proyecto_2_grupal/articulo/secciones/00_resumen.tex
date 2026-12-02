@@ -11,9 +11,10 @@ monotone map from servo angle to braking deceleration with a dead zone, and a fi
 response. On \nValidacion{} captures not used for fitting, the model predicts the velocity within
 \valRmseRel\,\% RMSE of the initial speed. Commanding the brake through the inverse of the map turns
 the plant into a second-order linear system; a model-based feedforward term plus a PI action whose
-zero cancels the friction pole yields a critically damped nominal loop.
-\pendiente{Add one or two sentences with the tuning outcome and the open-loop vs.\ PID comparison
-(IAE, braking time, variability). Keep 150--250 words.}
+zero is placed near the friction pole provides the initial design.
+Experimental tuning retained proportional and integral action without a derivative term. Across
+two initial-speed conditions, the controller reduced mean tracking error at the lower speed but
+offered no consistent advantage at the higher speed; initial-speed dispersion limits the comparison.
 \end{abstract}
 
 \begin{IEEEkeywords}

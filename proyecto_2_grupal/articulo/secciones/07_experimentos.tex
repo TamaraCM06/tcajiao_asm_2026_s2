@@ -21,7 +21,17 @@ media y desviación de IAE, RMSE, sesgo, tiempo de frenado, cruces y saturación
 \reservar{4.6cm}{Figura comparativa: velocidad y referencia, lazo abierto frente a PID, a las dos
 velocidades.}}
 
-\pendiente{Análisis de la comparación con los números de la tabla.}
+Al nivel alto el IAE es parecido (PID: \cmpPidAltoIae; lazo abierto: \cmpLaAltoIae~RPM$\cdot$s),
+y el RMSE del PID es algo mayor; no hay mejora uniforme. Al nivel bajo, el PID reduce el IAE
+medio de \cmpLaBajoIae{} a \cmpPidBajoIae~RPM$\cdot$s y el RMSE de \cmpLaBajoRmse{} a
+\cmpPidBajoRmse~RPM. La dispersión del tiempo disminuye al nivel alto, pero aumenta al bajo.
+El PID presenta poca saturación; el lazo abierto no registra ese indicador.
+
+Las RPM iniciales medias de PID y lazo abierto son \cmpPidAltoW{} y \cmpLaAltoW{} al nivel alto,
+y \cmpPidBajoW{} y \cmpLaBajoW{} al bajo. Allí las desviaciones son \cmpPidBajoWDesv{} y
+\cmpLaBajoWDesv~RPM: usar el mismo PWM no aseguró condiciones iniciales equivalentes. Los datos
+son descriptivos; no prueban superioridad estadística. Los tres PID del nivel alto se reutilizaron
+de BASE, por lo que no se alternaron temporalmente con el lazo abierto.
 
 Una detención más corta no demuestra un mejor control: el tiempo mínimo se logra con el freno al
 máximo desde el inicio, justo lo que un antibloqueo evita porque una rueda bloqueada pierde

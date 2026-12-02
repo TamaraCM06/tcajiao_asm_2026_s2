@@ -243,3 +243,37 @@ def test_resultados_del_articulo_solo_cuentan_el_lote_elegido(control, modelo, m
     assert 'Ámbito: lote `nuevo`' in texto
     generar.resultados(campana, modelo, .063, lote='vacio')
     assert not (salida / 'tabla_sintonia.tex').exists()
+    abierto = campana / 'control/lotes/nuevo/LA.csv'
+    abierto.write_text('tiempo_ms,freno_deg,velocidad_rpm\n' + ''.join(
+        f'{k*20},{90 if k < 15 else 137.4},{max(0,1200-15*k)}\n' for k in range(100)))
+    perfil = json.loads(original.read_text())['perfil']
+    (abierto.parent / 'sintonia.json').write_text(json.dumps(
+        {'ganancias_finales': {k: perfil[k] for k in ('kp', 'ki', 'kd')}}))
+    monkeypatch.setattr(control, 'cobertura_lazo_abierto', lambda *a: ['lotes/nuevo/LA.json'])
+    generar.resultados(campana, modelo, .063, lote='nuevo')
+    tabla = (salida / 'tabla_final.tex').read_text()
+    assert 'PID 35 \\%' in tabla and 'LA 25 \\%' in tabla
+    m = generar.Macros()
+    generar.resultados(campana, modelo, .063, lote='nuevo', macros=m)
+    assert any('\\cmpPidAltoW' in l for l in m.lineas)
+    assert any('\\sinBaseIae' in l for l in m.lineas)
+    # Contraste independiente con el estado discreto [velocidad, desaceleracion, integral].
+    import math
+    b, tau, ts = perfil['b'], modelo['freno']['tau_s'], perfil['ts']
+    dmax = perfil['dmax'] * control.RAD
+    e1, e2 = math.exp(-b * ts), math.exp(-ts / tau)
+    a12 = (e2 - e1) / (1 / tau - b)
+    b1 = -dmax * ((1 - e1) / b - (e1 - e2) / (1 / tau - b))
+    b2 = dmax * (1 - e2)
+    efectivo = perfil['kp'] - b / dmax
+    matriz = np.array([[e1 + b1 * efectivo, a12, b1],
+                       [b2 * efectivo, e2, b2], [perfil['ki'] * ts, 0, 1]])
+    polos = generar.polos_pi_con_anticipacion(perfil, tau)
+    assert np.allclose(np.poly(polos), np.poly(np.linalg.eigvals(matriz)), rtol=1e-9)
+    figuras = []
+    monkeypatch.setattr(generar.plt.Figure, 'savefig', lambda fig, *a, **kw: figuras.append(fig))
+    pid = campana / 'control/lotes/nuevo/sintonia/BASE' / original.with_suffix('.csv').name
+    generar.figura_final({35: ([pid], [abierto]), 25: ([pid], [abierto])}, .063)
+    for ax in figuras[-1].axes:
+        etiquetas = {line.get_label() for line in ax.lines}
+        assert 'Ref. PID' in etiquetas and 'Ref. LA' in etiquetas

@@ -199,7 +199,7 @@ def figura_registro(campana, mod):
              ("escalones/esc_alto_m40_f150_r02.csv", "150°"),
              ("freno_maximo/fmax_alto_m40_f159_r01.csv", "159°")]
     fz = mod["freno"]
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(ANCHO, 2.9), gridspec_kw={"height_ratios": [1.3, 1]})
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(ANCHO, 2.5), gridspec_kw={"height_ratios": [1.3, 1]})
     for archivo, etiqueta in casos:
         t, w = columnas(campana / archivo, "tiempo_ms", "velocidad_rpm")
         a1.plot(t / 1000, w, label=etiqueta)
@@ -336,7 +336,7 @@ def ensayos_pid(campana, m, pedido, sigma_rel):
     m["pidPerdidos"] = fin["vencimientos_perdidos"]
     m["pidMuestras"] = fin["producidas"]
 
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(ANCHO, 2.4), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(ANCHO, 2.0), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
     a1.plot(t, w, label="$\\omega$ medida")
     a1.plot(t, ref, "--", label="$\\omega_\\text{ref}$")
     a1.axvspan(t[i0], t[i1 - 1], color="0.9", zorder=0)
@@ -531,6 +531,19 @@ def polos_pi(kp, ki, ts, num_z, den_z):
     return np.roots(np.polyadd(np.polymul([1, -1], den_z), np.polymul([kp, -kp + ki * ts], num_z)))
 
 
+def polos_pi_con_anticipacion(perfil, tau_s):
+    """Linealizacion local, sin saturar, del PI final incluido u_ff(omega).
+
+    La dependencia -b*omega/Dmax de la anticipacion resta b/Dmax al proporcional
+    en la ecuacion caracteristica. Kd debe ser cero para este modelo de tercer orden.
+    """
+    if perfil['kd'] != 0:
+        raise ValueError('Este analisis de polos incluye PI, no derivativo')
+    dmax_rad = perfil['dmax'] * RPM_A_RAD
+    n, d = planta_zoh(dmax_rad, perfil['b'], tau_s, perfil['ts'])
+    return polos_pi(perfil['kp'] - perfil['b'] / dmax_rad, perfil['ki'], perfil['ts'], n, d)
+
+
 def zeta_z(p, ts):
     """Amortiguamiento mínimo y constante de tiempo del polo más lento, vía s = ln(z)/Ts."""
     s = np.log(p.astype(complex)) / ts
@@ -677,7 +690,7 @@ def celda_md(resumen, clave, d=0):
     return f"{media:.{d}f}" + ("" if desv != desv else f" ± {desv:.{d}f}")
 
 
-def resultados(campana, mod, sigma_rel, lote=None):
+def resultados(campana, mod, sigma_rel, lote=None, macros=None):
     """Tablas de sintonía, casos A-F, comparación final y mejoras con las capturas que existan.
 
     Cuenta capturas con control_pid.cobertura(), la misma regla que las campañas: completas, mismo
@@ -690,6 +703,9 @@ def resultados(campana, mod, sigma_rel, lote=None):
         (GEN / nombre).unlink(missing_ok=True)
     control = campana / "control"
     args = ctl.argumentos().parse_args(["--nombre", campana.name] + (["--lote", lote] if lote else []))
+    def valor(nombre, x, decimales=0):
+        if macros is not None:
+            macros[nombre] = num(x, decimales)
     md = ["# Resultados de control (generado por articulo/generar.py)", "",
           f"Campaña `{campana.name}`. Media ± desviación entre capturas completas; métricas de "
           "docs/05_control.md §5.6.", ""]
@@ -709,6 +725,13 @@ def resultados(campana, mod, sigma_rel, lote=None):
         perfil = ctl.preparar(mod, cfg)
         r = metricas_de(rutas(hechos[nombre]), sigma_rel)
         etiqueta = "Diseño" if nombre == "Kp0" else nombre
+        if r:
+            clave = {'BASE': 'Base', 'I0': 'Icero', 'I4': 'Icuatro', 'D1': 'Duno', 'D3': 'Dtres'}.get(nombre)
+            if clave:
+                valor('sin' + clave + 'Iae', r['iae'][0])
+                valor('sin' + clave + 'Desv', r['iae'][1])
+                valor('sin' + clave + 'CrucesMax', max(met.metricas(met.cargar(p), sigma_rel)['cruces']
+                                                     for p in rutas(hechos[nombre])))
         filas.append(f"{etiqueta} & {num(perfil['kp'] * 1e3, 2)} & {num(perfil['ki'] * 1e3, 2)} & "
                      f"{num(perfil['kd'] * 1e4, 0)} & {celda(r, 'iae')} & {celda(r, 'rmse')} & {celda(r, 'sesgo')}")
         filas_md.append(f"| {etiqueta} | {perfil['kp']:.6g} | {perfil['ki']:.6g} | {perfil['kd']:.6g} | "
@@ -743,6 +766,18 @@ def resultados(campana, mod, sigma_rel, lote=None):
         ganancias = ctl.ganancias_finales(args)
     except ValueError:
         ganancias = None
+    if ganancias:
+        for clave, decimales in (('kp', 8), ('ki', 9), ('kd', 0)):
+            valor('final' + clave.capitalize(), ganancias[clave], decimales)
+        eleccion = json.loads((ctl.directorio_lote(args) / 'sintonia.json').read_text(encoding='utf-8'))
+        valor('sinReps', eleccion.get('condiciones', {}).get('repeticiones', 3))
+        if macros is not None and ganancias['kd'] == 0:
+            cfg_final = argparse_ns(args, **ganancias)
+            polos = polos_pi_con_anticipacion(ctl.preparar(mod, cfg_final), mod['freno']['tau_s'])
+            macros['finalPolos'] = ', '.join(num(p.real, 4) if abs(p.imag) < 1e-8 else
+                                            num(p.real, 4) + ('+' if p.imag >= 0 else '-') +
+                                            num(abs(p.imag), 4) + r'\,j' for p in sorted(polos, key=lambda p: -p.real))
+            valor('finalRadio', max(abs(p) for p in polos), 4)
     final, curvas = {}, {}
     for motor in ctl.FINAL_MOTORES:
         cfg = argparse_ns(args, motor=motor, rampa=ctl.FINAL_RAMPA, periodo=20, max_freno=155)
@@ -753,6 +788,17 @@ def resultados(campana, mod, sigma_rel, lote=None):
         final[f"PID {motor} %"] = metricas_de(pid, sigma_rel)
         final[f"Lazo abierto {motor} %"] = metricas_de(abierto, sigma_rel, rampa=ctl.FINAL_RAMPA)
         curvas[motor] = (pid, abierto)
+        nivel = 'Alto' if motor == ctl.FINAL_MOTORES[0] else 'Bajo'
+        for tipo in ('PID', 'Lazo abierto'):
+            r = final[f'{tipo} {motor} %']
+            if not r:
+                continue
+            prefijo = 'cmp' + ('Pid' if tipo == 'PID' else 'La') + nivel
+            for metrica, sufijo, dec in (('iae', 'Iae', 0), ('rmse', 'Rmse', 1), ('w0', 'W', 0),
+                                        ('tiempo_frenado', 'T', 2), ('saturacion', 'Sat', 1)):
+                if metrica in r:
+                    valor(prefijo + sufijo, r[metrica][0], dec)
+            valor(prefijo + 'WDesv', r['w0'][1])
     md += ["## Comparación final (§6.5)", "",
            f"Ganancias: {'finales de control/sintonia.json' if ganancias else 'de diseño (aún no hay sintonia.json)'}.", "",
            "| Condición | n | IAE | RMSE | Sesgo | Frenado (s) | Cruces | Saturación (%) |",
@@ -762,14 +808,20 @@ def resultados(campana, mod, sigma_rel, lote=None):
                   f"{celda_md(r, 'sesgo')} | {celda_md(r, 'tiempo_frenado', 2)} | {celda_md(r, 'cruces', 1)} | "
                   f"{celda_md(r, 'saturacion', 1)} |")
     md.append("")
+    md += ['### Condiciones iniciales de la comparación', '',
+           '| Condición | n | RPM al iniciar el frenado (media ± desviación) |', '|---|---|---|']
+    for nombre, r in final.items():
+        md.append(f"| {nombre} | {r['n'] if r else 0} | {celda_md(r, 'w0')} |")
+    md += ['', 'El mismo PWM no garantiza RPM iniciales equivalentes. La saturación de lazo abierto no se registra.', '']
     if all(curvas[m][1] for m in ctl.FINAL_MOTORES):
-        filas = [f"{nombre} & {r['n'] if r else 0} & {celda(r, 'iae')} & {celda(r, 'rmse')} & {celda(r, 'sesgo')} & "
-                 f"{celda(r, 'tiempo_frenado', 2)} & {celda(r, 'cruces', 1)}" for nombre, r in final.items()]
+        filas = [nombre.replace('Lazo abierto', 'LA').replace('%', r'\%') + f" & {r['n'] if r else 0} & {celda(r, 'iae')} & {celda(r, 'rmse')} & "
+                 f"{celda(r, 'tiempo_frenado', 2)} & {celda(r, 'cruces', 1)} & {celda(r, 'saturacion', 1)}"
+                 for nombre, r in final.items()]
         (GEN / "tabla_final.tex").write_text(
-            "\\begin{table}[t]\n\\centering\\footnotesize\\setlength{\\tabcolsep}{3pt}\n"
-            "\\caption{Lazo abierto frente a PID, rampa de 600~RPM/s (media $\\pm$ desviación).}\n"
+            "\\begin{table}[t]\n\\centering\\footnotesize\\setlength{\\tabcolsep}{2.5pt}\n"
+            "\\caption{Lazo abierto (LA) frente a PID, rampa de 600~RPM/s (media $\\pm$ desviación).}\n"
             "\\label{tab:final}\n\\begin{tabular}{@{}lcccccc@{}}\n\\toprule\n"
-            "Condición & $n$ & IAE & RMSE & Sesgo & $t_\\text{fren}$ (s) & Cruces \\\\\n\\midrule\n"
+            "Condición & $n$ & IAE & RMSE & $t_\\text{fren}$ (s) & Cruces & Sat. (\\%) \\\\\n\\midrule\n"
             + " \\\\\n".join(filas) + " \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n", encoding="utf-8")
         figura_final(curvas, sigma_rel)
 
@@ -802,6 +854,15 @@ def resultados(campana, mod, sigma_rel, lote=None):
         md.append(f"| {clave} | {r['n']} | {celda_md(r, 'iae')} | {celda_md(r, 'rmse', 1)} | {celda_md(r, 'sesgo')} | "
                   + (f"{columna}: {celda_md(r, columna, 2)}" if columna else "") + " |")
     md.append("")
+    predicciones = []
+    for ruta in ctl.archivos_control(args, '*_prediccion.json'):
+        pred = json.loads(ruta.read_text(encoding='utf-8'))
+        predicciones.append(f"| {ruta.relative_to(control).as_posix()} | {pred['rmse']:.1f} | "
+                            f"{100 * pred['rmse_relativo']:.1f} | {pred['parada_medida']:.2f} | {pred['parada_modelo']:.2f} |")
+    if predicciones:
+        md += ['## Predicción sobre datos nuevos', '',
+               '| JSON | RMSE (RPM) | RMSE relativo (%) | Parada medida (s) | Parada modelo (s) |',
+               '|---|---|---|---|---|', *predicciones, '']
     (GEN / "resultados.md").write_text("\n".join(md), encoding="utf-8")
 
 
@@ -817,7 +878,7 @@ def figura_final(curvas, sigma_rel):
     """Una repetición representativa (IAE mediano) de cada condición, por velocidad."""
     fig, ejes = plt.subplots(1, 2, figsize=(ANCHO, 1.8), sharey=False)
     for ax, (motor, (pid, abierto)) in zip(ejes, curvas.items()):
-        for rutas, etiqueta, estilo, rampa in ((pid, "PID", "-", None), (abierto, "Lazo abierto", "-", 600)):
+        for rutas, etiqueta, estilo, rampa in ((pid, "PID", "-", None), (abierto, "LA", "-", 600)):
             if not rutas:
                 continue
             datos = [met.cargar(r, rampa_rpm_s=rampa) for r in rutas]
@@ -826,8 +887,8 @@ def figura_final(curvas, sigma_rel):
             i0, _ = met.tramo(x)
             t = x["t_s"] - x["t_s"][i0]
             ax.plot(t, x["velocidad_rpm"], estilo, lw=0.9, label=etiqueta)
-            if etiqueta == "PID":
-                ax.plot(t, x["referencia_rpm"], "k--", lw=0.8, label="Referencia")
+            ax.plot(t, x["referencia_rpm"], "k--" if etiqueta == "PID" else "k:", lw=0.8,
+                    label="Ref. " + etiqueta)
         ax.set_xlim(0, None)
         ax.set_title(f"Motor {motor} %", fontsize=7)
         ax.set_xlabel("t desde el freno (s)", fontsize=7)
@@ -863,7 +924,7 @@ def main():
     figura_validacion(campana, m)
     cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
-    resultados(campana, mod, sigma_rel, args.lote)
+    resultados(campana, mod, sigma_rel, args.lote, macros=m)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")
 

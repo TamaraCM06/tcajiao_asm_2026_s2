@@ -54,8 +54,8 @@ funciona sin placa y sin ESP-IDF si Python tiene las dependencias instaladas.
 | Abrir consola | python banco.py consola --nombre Demo | Prepara el registro y libera el freno |
 | Ejecutar ensayo en la consola | ensayo 40 152 | Acelera al 40 %, espera estabilidad, corta, registra y ordena el freno |
 | Guardar figuras sin abrir el visor | python banco.py consola --nombre Demo --sin-abrir-grafica | Conserva CSV, JSON y PNG al finalizar |
-| Regenerar una figura existente | python banco.py graficar --archivo datos/Demo_m40_f152_10.csv | Lee el archivo y abre el PNG generado |
-| Regenerar sin abrir el visor | python banco.py graficar --archivo datos/Demo_m40_f152_10.csv --sin-abrir-grafica | Genera únicamente el PNG |
+| Regenerar una figura existente | python banco.py graficar --archivo datos/exploracion/20261130/Demo_m40_f152_10.csv | Lee el archivo y abre el PNG generado |
+| Regenerar sin abrir el visor | python banco.py graficar --archivo datos/exploracion/20261130/Demo_m40_f152_10.csv --sin-abrir-grafica | Genera únicamente el PNG |
 | Campaña de identificación | python banco.py pid | Barrido de velocidad, elige alta y baja, y corre los ensayos del plan uno por Enter ([ensayos y modelo](04_modelo.md)) |
 | Modelo de la planta | python banco.py modelo --nombre identificacion_acrilico_20_40 | MATLAB (u Octave) sobre la campaña; deja modelo.json, tablas y figuras |
 | Ensayo PID simulado | python banco.py control --simular | Sin placa; CSV, JSON, PNG y métricas en datos/<campaña>/control/ (Sim_) |
@@ -174,3 +174,94 @@ escenarios de `firmware/tests/pruebas_host.c` (ensayo, estabilidad, PID, regione
 antibloqueo) y las pruebas pytest de las herramientas (consola, campañas, métricas, predicción y
 regresión contra los datos reales). Las pruebas del visor nativo se saltan si falta PySide6. Ninguna
 mueve el hardware: lo que acreditan es el comportamiento del código, no el del montaje.
+
+
+## 3.8. Organización por lote y conservación de evidencia
+
+Desde el 2 de diciembre, las sesiones nuevas de control se separan con `--lote`.
+El lote es una carpeta dentro de la campaña de identificación: comparte su modelo, pero no
+reutiliza capturas de otras sesiones. `--nombre` sigue indicando la campaña del modelo;
+no se cambia para crear un lote de control.
+
+```text
+datos/
+├── inventario_organizacion.csv        rutas originales, rutas actuales, tamaño y SHA-256
+├── exploracion/<fecha>/              capturas Demo previas a la campaña
+├── identificacion_acrilico/           campaña anterior conservada
+└── identificacion_acrilico_20_40/
+    ├── caida_libre/                  fricción del eje, sin freno
+    ├── escalones/                    identificación del freno
+    ├── freno_maximo/                 caracterización del límite útil
+    ├── validacion/                   datos reservados para validar
+    ├── velocidad/, niveles.json      barrido y velocidades seleccionadas
+    ├── indice.csv, modelo/           procedencia y modelo vigente
+    ├── modelos_anteriores/, descartadas/   trazabilidad histórica
+    └── control/
+        ├── historico/<fecha>/       humo, sintonia/<variante>, sensibilidad/<caso>, simulaciones
+        │   ├── .../incompletos/     intentos fallidos conservados
+        │   ├── sin_metadatos/       CSV sin JSON asociado; no cuentan como completos
+        │   └── intervencion_manual/  captura intervenida; fuera de la comparación normal
+        └── lotes/<lote>/            se crea al guardar el primer ensayo
+            ├── sintonia/BASE/, I0/, I4/, D1/, D3/
+            ├── comparacion/PID_m35/, LA_m35/, PID_m25/, LA_m25/
+            ├── individuales/<etiqueta>/
+            ├── mejoras/<etiqueta>/, sensibilidad/<caso>/, simulaciones/<etiqueta>/
+            └── sintonia.json        elección final de este lote, cuando exista
+```
+
+Cada captura conserva juntos CSV, JSON, PNG y registro serial si existe. El nombre original
+no cambia, y los archivos originales no se reescriben. La reorganización movió archivos,
+no descartó mediciones; el inventario permite localizar cada ruta anterior y verificar sus bytes.
+La captura terminada en `9a301e12` se separó como intervención manual asociada al reporte del
+usuario y a la última captura disponible en ese momento; esa asociación debe revisarse si el
+usuario identifica otra. Los lectores excluyen carpetas llamadas `intervencion_manual`.
+
+### Nuevo estudio: tres repeticiones por variante
+
+```bash
+python banco.py control --lote entrega_20261202 --estudio --repeticiones 3 --listar
+python banco.py control --lote entrega_20261202 --estudio --repeticiones 3
+```
+
+Son 15 capturas nuevas: BASE, I0, I4, D1 y D3, tres por variante. Cada una pide Enter.
+Mantienen motor 35 %, rampa 600 RPM/s, periodo 20 ms y máximo 155°. Se alterna el orden
+entre pasadas, sin hacer las tres repeticiones seguidas de una sola variante. Esto permite
+observar variación y reduce el efecto del orden, pero no elimina el sesgo ambiental ni garantiza
+RPM iniciales equivalentes. Registrar cualquier cambio del montaje durante el lote.
+
+Reanudar con el mismo comando cuenta solo capturas completas de ese lote y perfil.
+Un nombre de lote nuevo empieza desde cero. Sin `--lote`, los listados consultan los históricos
+y capturas planas antiguas; nunca suman los lotes nuevos. Para consultar el estudio anterior con
+su objetivo de dos repeticiones: `python banco.py control --estudio --repeticiones 2 --listar`.
+Los comandos antiguos sin lote conservan su salida plana; usar siempre `--lote` en sesiones nuevas.
+Una captura individual con ganancias propias se guarda con `--lote` y `--etiqueta`; solo cuenta
+en una variante del estudio si coincide todo su perfil, no solamente la etiqueta.
+
+Al elegir las ganancias, crear `control/lotes/entrega_20261202/sintonia.json` con el formato de
+§5.5 y las capturas que respaldan la elección. Después ejecutar la comparación:
+
+```bash
+python banco.py control --lote entrega_20261202 --final --listar
+python banco.py control --lote entrega_20261202 --final
+LOTE=entrega_20261202 articulo/compilar.sh
+```
+
+El enunciado §2.6 pide tres repeticiones para cada combinación de modo y velocidad:
+PID 35 %, LA 35 %, PID 25 %, LA 25 %: 12 capturas compatibles en total. Las tres repeticiones
+por variante de sintonía son una decisión adicional del grupo, no esa exigencia del enunciado.
+El generador usa solo el lote seleccionado para las tablas; sin `LOTE` genera el histórico.
+La figura del primer PID y las macros históricas de diseño siguen usando la evidencia inicial.
+
+### Qué se puede eliminar
+
+| Archivos | Decisión |
+|---|---|
+| CSV, JSON y `.serial.txt` de cualquier intento | Conservar: mediciones, configuración, integridad y diagnóstico; también los fallidos y la intervención manual |
+| `indice.csv`, `niveles.json`, modelo vigente, versiones anteriores y `sintonia.json` | Conservar: procedencia, parámetros y decisiones que respaldan los análisis |
+| Campañas antiguas y `descartadas/` | Conservar separadas; no equivalen a basura y no se mezclan con la campaña vigente |
+| PNG de capturas | Técnicamente regenerables desde los datos y las herramientas correspondientes; mantenerlos junto a sus capturas para revisión |
+| `articulo/generado/` y `articulo.pdf` | Regenerables, pero forman parte de la entrega y se versionan; regenerarlos con el lote correcto antes de entregar |
+| `salidas/`, `__pycache__/`, `.pytest_cache/` | Temporales regenerables; se pueden limpiar cuando no haya un proceso usándolos |
+
+No hace falta borrar evidencia para iniciar otro lote. `python banco.py limpiar` elimina solamente
+`salidas/`, incluida la compilación del firmware; después habrá que recompilar para flashear.

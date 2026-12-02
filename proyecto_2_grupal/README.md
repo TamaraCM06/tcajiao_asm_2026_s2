@@ -38,3 +38,6 @@ falta medir; el resumen de todas las campañas queda en `articulo/generado/resul
 
 El [escalón histórico](tarea_2/evidencias/banco_anterior/escalon_02.csv) es del banco anterior
 (TCRT5000, 10 marcas): sirve como referencia de la Tarea 2, no para identificar el banco actual.
+
+Organización por lote, tres repeticiones de sintonía y qué conservar o limpiar:
+[ejecución §3.8](docs/03_ejecucion.md#38-organización-por-lote-y-conservación-de-evidencia).

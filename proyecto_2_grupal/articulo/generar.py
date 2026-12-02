@@ -252,6 +252,12 @@ def figura_validacion(campana, m):
     plt.close(fig)
 
 
+def capturas_control(campana, lote=None):
+    import control_pid as ctl
+    args = ctl.argumentos().parse_args(["--nombre", campana.name] + (["--lote", lote] if lote else []))
+    return ctl.archivos_control(args)
+
+
 def ensayos_pid(campana, m, pedido, sigma_rel):
     """Tabla de intentos y métricas del ensayo PID de la Sección VI.
 
@@ -260,20 +266,25 @@ def ensayos_pid(campana, m, pedido, sigma_rel):
     """
     control = campana / "control"
     intentos, iniciales = [], []
-    for ruta in sorted(control.glob("PID_*.json")):
+    for ruta in capturas_control(campana):
         d = json.loads(ruta.read_text(encoding="utf-8"))
         motivo = (d.get("fin") or {}).get("motivo") or d.get("error") or "?"
         intentos.append((ruta.stem, bool(d.get("completo")), motivo))
         a = d.get("parametros", {})
         if d.get("completo") and all(a.get(g) is None for g in ("kp", "ki", "kd")) and \
                 (float(a.get("motor", 0)), float(a.get("rampa", 0)), a.get("periodo")) == (35.0, 600.0, 20):
-            iniciales.append(("_".join(ruta.stem.split("_")[2:4]), ruta.stem))
+            iniciales.append(("_".join(ruta.stem.split("_")[2:4]), ruta.relative_to(control).with_suffix("").as_posix()))
     m["pidIntentos"] = len(intentos)
     m["pidCompletos"] = sum(1 for _, c, _ in intentos if c)
     (GEN / "intentos_pid.csv").write_text(
         "ensayo,completo,motivo\n" + "".join(f"{n},{'si' if c else 'no'},{mo}\n" for n, c, mo in intentos),
         encoding="utf-8")
     nombre = pedido or (min(iniciales)[1] if iniciales else None)
+    if pedido and not (control / f"{pedido}.json").exists():
+        coincidencias = list(control.rglob(f"{pedido}.json"))
+        if len(coincidencias) != 1:
+            raise ValueError(f"Ensayo PID ambiguo o ausente: {pedido}")
+        nombre = coincidencias[0].relative_to(control).with_suffix("").as_posix()
     if not nombre:
         return None
     d = json.loads((control / f"{nombre}.json").read_text(encoding="utf-8"))
@@ -288,8 +299,8 @@ def ensayos_pid(campana, m, pedido, sigma_rel):
     nulos = np.flatnonzero((w <= 0) & (np.arange(len(w)) > i0))
     cfg = d["configuracion"]["pid"]
     perfil = d.get("perfil", {})
-    m["pidNombre"] = nombre.replace("_", "\\_")
-    m["pidMotor"] = num(float(nombre.split("_")[1][1:]), 0)
+    m["pidNombre"] = Path(nombre).name.replace("_", "\\_")
+    m["pidMotor"] = num(d["parametros"]["motor"], 0)
     m["pidRampa"] = num(cfg["pendiente_rpm_s"], 0)
     m["pidKp"] = num(cfg["kp"] * 1000, 3) + "\\times10^{-3}"
     m["pidKi"] = num(cfg["ki"] * 1000, 3) + "\\times10^{-3}"
@@ -606,7 +617,7 @@ def estudio_ganancias(campana, mod, m):
     Ki y Kd de las variantes: derivados_modelo.variantes_estudio (misma fuente que los ensayos).
     """
     kps = set()
-    for ruta in (campana / "control").glob("PID_*.json"):
+    for ruta in capturas_control(campana):
         d = json.loads(ruta.read_text(encoding="utf-8"))
         a = d.get("parametros", {})
         if d.get("completo") and (float(a.get("motor", 0)), float(a.get("rampa", 0)), a.get("periodo")) == (35.0, 600.0, 20):
@@ -666,7 +677,7 @@ def celda_md(resumen, clave, d=0):
     return f"{media:.{d}f}" + ("" if desv != desv else f" ± {desv:.{d}f}")
 
 
-def resultados(campana, mod, sigma_rel):
+def resultados(campana, mod, sigma_rel, lote=None):
     """Tablas de sintonía, casos A-F, comparación final y mejoras con las capturas que existan.
 
     Cuenta capturas con control_pid.cobertura(), la misma regla que las campañas: completas, mismo
@@ -674,11 +685,16 @@ def resultados(campana, mod, sigma_rel):
     datos; las filas sin capturas muestran '—'. Además deja generado/resultados.md para los docs.
     """
     import control_pid as ctl
+    # Un lote sin datos no debe heredar tablas/figuras de la generacion anterior.
+    for nombre in ('tabla_sintonia.tex', 'tabla_final.tex', 'fig_final.pdf'):
+        (GEN / nombre).unlink(missing_ok=True)
     control = campana / "control"
-    args = ctl.argumentos().parse_args(["--nombre", campana.name])
+    args = ctl.argumentos().parse_args(["--nombre", campana.name] + (["--lote", lote] if lote else []))
     md = ["# Resultados de control (generado por articulo/generar.py)", "",
           f"Campaña `{campana.name}`. Media ± desviación entre capturas completas; métricas de "
           "docs/05_control.md §5.6.", ""]
+
+    md += [f"Ámbito: lote `{lote}`." if lote else "Ámbito: históricos; los lotes nuevos se seleccionan con --lote.", ""]
 
     def rutas(nombres):
         return [control / n.replace(".json", ".csv") for n in nombres]
@@ -702,7 +718,7 @@ def resultados(campana, mod, sigma_rel):
         (GEN / "tabla_sintonia.tex").write_text(
             "\\begin{table}[t]\n\\centering\\scriptsize\\setlength{\\tabcolsep}{3pt}\n"
             "\\caption{Sintonía con motor 35\\,\\%, rampa 600~RPM/s y $T_s=20$~ms: media $\\pm$ desviación de "
-            "dos capturas. $K_p$, $K_i$ en $10^{-3}$ y $K_d$ en $10^{-4}$ ($u$ por rad/s); IAE en RPM$\\cdot$s; "
+            "las capturas disponibles. $K_p$, $K_i$ en $10^{-3}$ y $K_d$ en $10^{-4}$ ($u$ por rad/s); IAE en RPM$\\cdot$s; "
             "RMSE y sesgo en RPM.}\n\\label{tab:sintonia}\n\\begin{tabular}{@{}lcccccc@{}}\n\\toprule\n"
             "Variante & $K_p$ & $K_i$ & $K_d$ & IAE & RMSE & Sesgo \\\\\n\\midrule\n"
             + " \\\\\n".join(filas) + " \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n",
@@ -769,7 +785,7 @@ def resultados(campana, mod, sigma_rel):
                                   ("perturbacion", "recuperacion", "tiempo_recuperacion"),
                                   ("antibloqueo", "antibloqueo", "activaciones")):
         con = []
-        for ruta in sorted(control.glob("PID_*.json")):
+        for ruta in capturas_control(campana, lote):
             d = json.loads(ruta.read_text(encoding="utf-8"))
             if d.get("completo") and clave in (d.get("mejoras") or {}):
                 con.append((ruta.with_suffix(".csv"), d["mejoras"]))
@@ -827,6 +843,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--campana", default="identificacion_acrilico_20_40")
     p.add_argument("--pid", default=None, help="nombre del ensayo PID sin extensión")
+    p.add_argument("--lote", help="lote de control para las tablas de resultados; omitir usa históricos")
     args = p.parse_args()
     campana = DATOS / args.campana
     GEN.mkdir(exist_ok=True)
@@ -846,7 +863,7 @@ def main():
     figura_validacion(campana, m)
     cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
-    resultados(campana, mod, sigma_rel)
+    resultados(campana, mod, sigma_rel, args.lote)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")
 

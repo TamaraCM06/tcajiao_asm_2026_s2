@@ -108,7 +108,7 @@ def test_lazo_abierto_calcula_referencia_desde_el_freno(met, tmp_path):
 
 def test_metricas_reproducen_el_primer_ensayo_real(met, der):
     """Mismas cifras que el articulo para el primer ensayo con ganancias iniciales."""
-    datos = met.cargar(CAMPANA / 'control/PID_m35_20261130_202202_190141.csv')
+    datos = met.cargar(next((CAMPANA / 'control').rglob('PID_m35_20261130_202202_190141.csv')))
     m = met.metricas(datos, der.ruido_relativo(CAMPANA))
     assert round(m['rmse'], 1) == 125.7 and round(m['iae']) == 292 and round(m['sesgo']) == -95
     assert m['saturacion'] == 0 and round(m['tiempo_frenado'], 2) == 2.70

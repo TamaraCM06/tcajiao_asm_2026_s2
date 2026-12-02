@@ -1,7 +1,7 @@
 # Artículo IEEE del Proyecto 2
 
 Documento LaTeX (IEEEtran, dos columnas, ≤ 4 páginas con referencias, abstract en inglés). Es la
-versión condensada; la documentación completa está en `docs/05` (modelo) y `docs/05` (control). Recuadros en el PDF, que se buscan antes de entregar:
+versión condensada; la documentación completa está en `docs/04_modelo.md` (modelo) y `docs/05_control.md` (control). Recuadros en el PDF, que se buscan antes de entregar:
 
 - **PENDIENTE** (naranja): falta un resultado del banco. `\reservar{alto}{...}` ocupa el alto de la
   tabla o figura que vendrá, para que el conteo de páginas sea real; se reemplaza solo cuando
@@ -10,6 +10,7 @@ versión condensada; la documentación completa está en `docs/05` (modelo) y `d
 
 ```bash
 ./compilar.sh            # datos -> generado/ -> articulo.pdf
+LOTE=entrega_20261202 ./compilar.sh  # tablas solo del lote elegido
 ./compilar.sh --solo-tex # solo LaTeX
 ./compilar.sh --limpiar
 PID=PID_m35_20261130_202202_190141 ./compilar.sh   # elegir el ensayo PID de la Sección VI
@@ -38,3 +39,7 @@ se recompila y el texto se actualiza solo. Una cifra nueva en el texto requiere 
 | `referencias.bib` | Bibliografía IEEE (base: `tarea_2/referencias.bib`) |
 | `generar.py` | Datos → macros, tablas y figuras |
 | `figuras/` | Foto del banco (CONTEXTO de la Sección III) |
+
+Sin `LOTE`, las tablas usan solo el histórico, sin sumar lotes nuevos. Las capturas movidas se
+localizan por sus rutas nuevas o por su nombre original con `PID=...`. La figura inicial y las
+macros históricas de diseño conservan su evidencia original. Organización y conservación: `docs/03_ejecucion.md` §3.8.

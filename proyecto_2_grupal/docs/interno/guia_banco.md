@@ -1,8 +1,12 @@
 # Guía del banco: probar todo y confirmar que funciona
 
-Uso interno. Rama `nf/refactor/entrega-final`. Desde `proyecto_2_grupal`, con la placa conectada
+Uso interno. Verificar la rama de trabajo del grupo antes de empezar. Desde `proyecto_2_grupal`, con la placa conectada
 (agrega `-p <puerto>` si hay más de una). Cada ensayo pide **Enter**: antes, disco detenido y goma
 sin rozar.
+
+Sesiones nuevas: usar el mismo `--lote entrega_20261202` durante sintonía, comparación y mejoras.
+Los históricos no cuentan en este lote. No repetir los humos ya realizados salvo que haga falta
+verificar un cambio. Organización y reglas de conservación: [ejecución §3.8](../03_ejecucion.md#38-organización-por-lote-y-conservación-de-evidencia).
 
 **Cómo usarla:** haz cada paso, toma las capturas que pide (pantalla de la terminal y la gráfica que
 se abre) y pégalas en un chat con Claude junto con el texto de "Pregúntale a Claude". Si Claude dice
@@ -51,7 +55,7 @@ Reglas: no edites ni borres nada de datos/ (tampoco capturas fallidas), no inven
 ## 0. Preparar (una vez)
 
 ```
-git switch nf/refactor/entrega-final
+git branch --show-current
 python banco.py preparar
 python banco.py pruebas
 python banco.py flashear
@@ -63,47 +67,47 @@ python banco.py flashear
 ## 1. Humo: el firmware nuevo funciona (1 ensayo)
 
 ```
-python banco.py control --etiqueta humo
+python banco.py control --lote entrega_20261202 --etiqueta humo
 ```
 
 📸 Captura: las últimas líneas de la terminal y la gráfica.
 💬 *"¿Terminó sin 'Ensayo interrumpido', imprimió la línea IAE/RMSE y la velocidad sigue la rampa
-naranja? Abre el JSON más reciente `datos/identificacion_acrilico_20_40/control/PID_humo_*.json` y dime
+naranja? Abre el JSON más reciente `datos/identificacion_acrilico_20_40/control/lotes/entrega_20261202/individuales/humo/PID_humo_*.json` y dime
 si dice `"completo": true` y si `configuracion` tiene el grupo `mejoras`."*
 
 ⛔ Si este paso falla, no sigas: manda el `.serial.txt` de ese ensayo.
 
-## 2. Estudio de Ki y Kd (8 ensayos)
+## 2. Estudio de Ki y Kd (15 ensayos nuevos, tres por variante)
 
 ```
-python banco.py control --estudio --listar
-python banco.py control --estudio
-python banco.py control --estudio --listar
+python banco.py control --lote entrega_20261202 --estudio --repeticiones 3 --listar
+python banco.py control --lote entrega_20261202 --estudio --repeticiones 3
+python banco.py control --lote entrega_20261202 --estudio --repeticiones 3 --listar
 ```
 
 📸 Captura: el último `--listar`.
-💬 *"¿Todas las variantes (BASE, I0, I4, D1, D3) dicen 2/2?"*
+💬 *"¿Todas las variantes (BASE, I0, I4, D1, D3) dicen 3/3?"*
 
 ## 3. Elegir ganancias finales
 
 ```
-articulo/compilar.sh
+LOTE=entrega_20261202 articulo/compilar.sh
 ```
 
 📸 Captura: la tabla "Sintonía" de `articulo/generado/resultados.md`.
 💬 *"Con el criterio de docs/05_control.md §5.5 (menor IAE, saturación < 20 %, cruces ≤ 2), ¿qué
 variante elijo? Escríbeme el `sintonia.json`."* → guárdalo en
-`datos/identificacion_acrilico_20_40/control/sintonia.json`.
+`datos/identificacion_acrilico_20_40/control/lotes/entrega_20261202/sintonia.json`.
 
 ## 4. Lazo abierto vs. PID (requisito §2.6)
 
 ```
-python banco.py control --final --listar
-python banco.py control --final
+python banco.py control --lote entrega_20261202 --final --listar
+python banco.py control --lote entrega_20261202 --final
 ```
 
 📸 Captura: una gráfica de lazo abierto (`LA_...png`) y la tabla "Comparación final" de
-`resultados.md` (corre `articulo/compilar.sh` antes).
+`resultados.md` (corre `LOTE=entrega_20261202 articulo/compilar.sh` antes).
 💬 *"¿Todas las condiciones tienen 3/3 y el PID sigue mejor la rampa que el lazo abierto?"*
 
 ## 5. Puntos extra
@@ -112,14 +116,14 @@ Si en el paso 3 las ganancias cambiaron, agrega `--kp … --ki … --kd …` a e
 
 | Extra | Comando (×3) |
 |---|---|
-| Periodos | `python banco.py control --etiqueta ts40 --periodo 40` |
-| Regiones | `python banco.py control --etiqueta reg --regiones` |
-| Perturbación | `python banco.py control --etiqueta pert --perturbacion 2` |
-| Antibloqueo | `python banco.py control --etiqueta ab --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no` |
-| Predicción (×1) | `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/<un LA_...>.csv` |
+| Periodos | `python banco.py control --lote entrega_20261202 --etiqueta ts40 --periodo 40` |
+| Regiones | `python banco.py control --lote entrega_20261202 --etiqueta reg --regiones` |
+| Perturbación | `python banco.py control --lote entrega_20261202 --etiqueta pert --perturbacion 2` |
+| Antibloqueo | `python banco.py control --lote entrega_20261202 --etiqueta ab --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no` |
+| Predicción (×1) | `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/lotes/entrega_20261202/comparacion/LA_m35/<un LA_...>.csv` |
 
 📸 Captura: la gráfica y las últimas líneas de un ensayo de cada mejora, y la tabla "Mejoras" de
-`resultados.md` (después de `articulo/compilar.sh`).
+`resultados.md` (después de `LOTE=entrega_20261202 articulo/compilar.sh`).
 💬 *"Revisa cada mejora: ¿regiones cambia de región y baja el error?, ¿la perturbación muestra error
 máximo y recuperación?, ¿el antibloqueo se activó en `ab` y no en `ab_no`?, ¿la predicción da un RMSE
 parecido al 9 % del modelo? Compáralo con lo que predice docs/interno/guia_banco.md, sección
@@ -128,7 +132,7 @@ parecido al 9 % del modelo? Compáralo con lo que predice docs/interno/guia_banc
 ## 6. Guardar
 
 ```
-articulo/compilar.sh
+LOTE=entrega_20261202 articulo/compilar.sh
 git add datos articulo
 git commit -m "datos(control): estudio, comparacion final y mejoras"
 ```

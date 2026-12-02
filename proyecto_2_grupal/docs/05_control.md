@@ -76,6 +76,7 @@ interpolado y las mismas mejoras que el firmware; no acredita la estabilidad del
 
 ## 5.5. Campañas
 
+Con `--lote`, solo se cuentan capturas de ese lote; sin él, se consulta el histórico.
 Solo cuentan capturas completas, con CSV presente, filas ordenadas, mismo modelo y mismo perfil.
 Las simulaciones y los intentos fallidos no cuentan. Toda campaña se reanuda con el mismo comando.
 
@@ -91,12 +92,15 @@ Un término a la vez, motor 35 %, rampa 600 RPM/s, Ts 20 ms, máximo 155°, anti
 
 - Ti = Kp/Ki ≈ 16,5 s con Ki0 es largo frente a un frenado de segundos; 4·Ki0 lo baja a 4,1 s.
   Con 600 RPM/s, D1 y D3 aportan unas −0,006 y −0,019 unidades de acción frente a ~0,15 observadas.
-- Dos capturas por variante, en dos pasadas de orden inverso.
+- El estudio histórico usó dos capturas por variante. Las sesiones nuevas usan tres, con orden
+  alternado entre pasadas (`--repeticiones 3`, por omisión). Separarlas con `--lote`; procedimiento
+  y conservación en [ejecución §3.8](03_ejecucion.md#38-organización-por-lote-y-conservación-de-evidencia).
 - Criterio: menor IAE con saturación < 20 % y como mucho dos cruces de la referencia (§5.6); no se
   elige por un solo RMSE ni se combinan Ki y Kd sin validar la combinación. Kd = 0 sigue siendo
   válido si los datos lo respaldan.
 - Las ganancias elegidas se guardan en `datos/<campaña>/control/sintonia.json` (formato de ejemplo abajo), que usa la
-  comparación final:
+  comparación final. Con `--lote`, la ruta es `control/lotes/<lote>/sintonia.json`; no se toma
+  silenciosamente la elección de otro lote:
 
   ```json
   {"ganancias_finales": {"kp": 0.00347449, "ki": 0.000839756, "kd": 0}, "criterio": "menor IAE, sin saturar"}
@@ -174,7 +178,8 @@ Cada una se compara contra el PID con las ganancias finales, mismo motor y rampa
 
 ## 5.8. Archivos, protocolo serie y robustez
 
-Capturas en `datos/<campaña>/control/`: `PID_` mediciones, `Sim_` simulaciones,
+Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan
+en `control/lotes/<lote>/<tipo>/<variante>/` con `--lote` ([§3.8](03_ejecucion.md#38-organización-por-lote-y-conservación-de-evidencia)). Prefijos: `PID_` mediciones, `Sim_` simulaciones,
 `LA_` lazo abierto; nombre `<tipo>[_<etiqueta>]_m<motor>[_f<θ>]_<fecha>_<id>`. El JSON guarda
 modelo, perfil, ganancias, mejoras, parámetros efectivos de la placa (grupos `pid` y `mejoras`), caso
 de estudio, líneas inválidas, métricas y si el transporte fue completo. Las campañas no cuentan

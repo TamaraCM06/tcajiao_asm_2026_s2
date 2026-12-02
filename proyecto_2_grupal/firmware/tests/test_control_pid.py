@@ -88,7 +88,7 @@ def argumentos(control, *extra):
 
 def test_perfil_reproduce_el_de_una_captura_real_del_caso_a(control, modelo):
     """Mismas claves y valores que el perfil guardado: si cambian, las capturas dejan de contar."""
-    guardado = json.loads((RAIZ / 'datos' / CAMPANA / 'control/PID_m35_20261130_202202_190141.json')
+    guardado = json.loads(next((RAIZ / 'datos' / CAMPANA / 'control').rglob('PID_m35_20261130_202202_190141.json'))
                           .read_text(encoding='utf-8'))['perfil']
     perfil = control.preparar(modelo, argumentos(control, '--motor', '35', '--rampa', '600'))
     assert set(perfil) == set(guardado)
@@ -101,9 +101,12 @@ def test_perfil_reproduce_el_de_una_captura_real_del_caso_a(control, modelo):
 def test_cobertura_de_las_campanas_existentes(control, modelo):
     args = argumentos(control)
     casos = control.cobertura(args, modelo)
-    assert all(len(casos[c]) == 2 for c in 'ABCDEF')
+    assert all(len(casos[c]) >= 2 for c in 'ABCDEF')
+    assert any('PID_m35_20261130_202202_190141.json' in ruta for ruta in casos['A'])
     estudio = control.cobertura(args, modelo, control.configuraciones_estudio(args, modelo))
-    assert len(estudio['BASE']) == 2 and not estudio['I0'] and not estudio['D3']
+    assert len(estudio['BASE']) >= 2
+    # Nuevas sesiones pueden añadir capturas; el ensayo historico debe seguir contando.
+    assert any('PID_m35_20261130_230152_069098.json' in ruta for ruta in estudio['BASE'])
 
 
 def test_limite_de_motor_de_la_identificacion(control, modelo):
@@ -162,3 +165,81 @@ def test_final_exige_ganancias(control, modelo, monkeypatch, tmp_path):
         control.ganancias_finales(argumentos(control))
     assert control.ganancias_finales(argumentos(control, '--kp', '0.003', '--ki', '0.0002', '--kd', '0')) == \
         dict(kp=0.003, ki=0.0002, kd=0.0)
+
+
+def test_lotes_no_mezclan_capturas_y_conservan_rutas_relativas(control, modelo, monkeypatch, tmp_path):
+    """Un lote nuevo empieza en cero aunque existan ensayos con las mismas ganancias."""
+    original = next((RAIZ / 'datos' / CAMPANA / 'control').rglob('PID_m35_20261130_202202_190141.json'))
+    root = tmp_path / 'datos' / CAMPANA / 'control'
+    for sub in ('historico/20261130/diseno', 'lotes/uno/sintonia/DISEÑO', 'lotes/dos/sintonia/DISEÑO',
+                'historico/20261202/intervencion_manual'):
+        target = root / sub / original.name
+        target.parent.mkdir(parents=True)
+        target.write_bytes(original.read_bytes())
+        target.with_suffix('.csv').write_bytes(original.with_suffix('.csv').read_bytes())
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    args = argumentos(control, '--lote', 'uno')
+    hechas = control.cobertura(args, modelo)['A']
+    assert hechas == [f'lotes/uno/sintonia/DISEÑO/{original.name}']
+    assert len(control.cobertura(argumentos(control), modelo)['A']) == 1
+
+
+def test_estudio_tres_repeticiones_reanuda_sin_repetir_completadas(control, modelo, monkeypatch):
+    args = argumentos(control, '--estudio', '--lote', 'nuevo', '--repeticiones', '3')
+    iniciales = {'BASE': ['a', 'b', 'c'], 'I0': ['a'], 'I4': [], 'D1': [], 'D3': []}
+    monkeypatch.setattr(control, 'cobertura', lambda *a: {k: list(v) for k, v in iniciales.items()})
+    ejecutadas = []
+    monkeypatch.setattr(control, 'ejecutar', lambda a, m: ejecutadas.append((a.caso_estudio, a.lote)) or 0)
+    args.puerto = 'doble'
+    assert control.campana_estudio(args, modelo) == 0
+    from collections import Counter
+    assert Counter(c for c, _ in ejecutadas) == {'I0': 2, 'I4': 3, 'D1': 3, 'D3': 3}
+    assert all(lote == 'nuevo' for _, lote in ejecutadas)
+    assert [c for c, _ in ejecutadas[:4]] == ['I4', 'D1', 'D3', 'D3']
+
+
+def test_salida_por_lote_y_variante_y_ganancias_finales(control, monkeypatch, tmp_path):
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    args = argumentos(control, '--estudio', '--lote', 'nuevo')
+    args.caso_estudio = 'I4'
+    root = tmp_path / 'datos' / CAMPANA / 'control'
+    assert control.directorio_salida(args, 'PID') == root / 'lotes/nuevo/sintonia/I4'
+    args.final, args.estudio = True, False
+    assert control.directorio_salida(args, 'LA') == root / 'lotes/nuevo/comparacion/LA_m35'
+    (root / 'lotes/nuevo').mkdir(parents=True)
+    (root / 'lotes/nuevo/sintonia.json').write_text(json.dumps({'ganancias_finales': dict(kp=.003, ki=0, kd=0)}))
+    assert control.ganancias_finales(args) == dict(kp=.003, ki=0, kd=0)
+
+
+@pytest.mark.parametrize('lote', ['../otro', '/tmp/otro', 'uno/dos', '..', ''])
+def test_lote_no_permite_salir_de_su_carpeta(control, lote):
+    with pytest.raises(SystemExit):
+        argumentos(control, '--lote', lote)
+
+
+def test_resultados_del_articulo_solo_cuentan_el_lote_elegido(control, modelo, monkeypatch, tmp_path):
+    import sys
+    campana = tmp_path / 'datos' / CAMPANA
+    (campana / 'control').mkdir(parents=True)
+    (campana / 'niveles.json').write_bytes((RAIZ / 'datos' / CAMPANA / 'niveles.json').read_bytes())
+    original = next((RAIZ / 'datos' / CAMPANA / 'control').rglob('PID_m35_20261130_230152_069098.json'))
+    for sub in ('historico/20261130/sintonia/BASE', 'lotes/nuevo/sintonia/BASE'):
+        target = campana / 'control' / sub / original.name
+        target.parent.mkdir(parents=True)
+        target.write_bytes(original.read_bytes())
+        target.with_suffix('.csv').write_bytes(original.with_suffix('.csv').read_bytes())
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    monkeypatch.setitem(sys.modules, 'control_pid', control)
+    spec = importlib.util.spec_from_file_location('generar_articulo', RAIZ / 'articulo/generar.py')
+    generar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generar)
+    salida = tmp_path / 'generado'
+    salida.mkdir()
+    monkeypatch.setattr(generar, 'GEN', salida)
+    generar.resultados(campana, modelo, .063, lote='nuevo')
+    texto = (salida / 'resultados.md').read_text()
+    fila = next(l for l in texto.splitlines() if l.startswith('| BASE |'))
+    assert fila.split('|')[5].strip() == '1'
+    assert 'Ámbito: lote `nuevo`' in texto
+    generar.resultados(campana, modelo, .063, lote='vacio')
+    assert not (salida / 'tabla_sintonia.tex').exists()

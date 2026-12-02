@@ -436,6 +436,56 @@ def nombre_captura(tipo, args, *partes):
     return f'{tipo}{etiqueta}_m{args.motor:g}{detalle}_{datetime.now():%Y%m%d_%H%M%S_%f}_{uuid.uuid4().hex[:8]}'
 
 
+def nombre_lote(texto):
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', texto):
+        raise argparse.ArgumentTypeError('El lote solo admite letras, numeros, _ y -')
+    return texto
+
+
+def raiz_control(args):
+    return RAIZ / 'datos' / args.nombre / 'control'
+
+
+def directorio_lote(args):
+    root = raiz_control(args)
+    lote = getattr(args, 'lote', None)
+    return root / 'lotes' / nombre_lote(lote) if lote else root
+
+
+def archivos_control(args, patron='PID_*.json'):
+    """Sin lote: solo historicos y capturas planas antiguas. Con lote: solo ese lote.
+
+    Las intervenciones manuales se conservan, pero no son repeticiones de condiciones normales.
+    """
+    root = raiz_control(args)
+    if getattr(args, 'lote', None):
+        rutas = directorio_lote(args).rglob(patron)
+    else:
+        rutas = [*root.glob(patron), *(root / 'historico').rglob(patron)]
+    return sorted(p for p in rutas if 'intervencion_manual' not in p.relative_to(root).parts)
+
+
+def directorio_salida(args, tipo):
+    root = directorio_lote(args)
+    if not getattr(args, 'lote', None):
+        return root  # compatibilidad con comandos anteriores
+    if args.simular:
+        grupo, variante = 'simulaciones', args.etiqueta or 'normal'
+    elif args.final:
+        grupo, variante = 'comparacion', f'{tipo}_m{args.motor:g}'
+    elif args.estudio:
+        grupo, variante = 'sintonia', args.caso_estudio
+    elif args.pendientes:
+        grupo = 'sensibilidad'
+        variante = next(c for c, motor, rampa, ts in CASOS
+                        if (motor, rampa, ts) == (args.motor, args.rampa, args.periodo))
+    elif args.regiones or args.perturbacion or args.antibloqueo:
+        grupo, variante = 'mejoras', args.etiqueta or 'combinadas'
+    else:
+        grupo, variante = 'individuales', args.etiqueta or tipo
+    return root / grupo / nombre_lote(variante)
+
+
 def lazo_abierto(args, modelo):
     """ENSAYO con angulo fijo (docs/05 §5.5); sin angulo usa D(theta) = alpha - c - b*w0/2."""
     import consola
@@ -455,7 +505,8 @@ def lazo_abierto(args, modelo):
         print(f'Lazo abierto: motor {args.motor:g} %, freno fijo {theta:g}° (meseta {w0:.0f} RPM, rampa {args.rampa:g} RPM/s)')
         input('Disco detenido y montaje listo. Enter para iniciar; Ctrl+C cancela: ')
         esperar_detenido(placa)
-        consola.DATOS = campana / 'control'
+        consola.DATOS = directorio_salida(args, 'LA')
+        consola.DATOS.mkdir(parents=True, exist_ok=True)
         ensayo = dict(motor=args.motor, freno=theta, espera_ms=ESPERA_FRENO_MS, duracion_s=60,
                       nombre=nombre_captura('LA', args, f'f{theta:g}'))
         captura, rpm_inicial, motivo = correr(placa, ensayo, config['motor']['maximo_impulso_ms'] / 1000)
@@ -486,8 +537,8 @@ def cobertura(args, modelo, configuraciones=None):
             configuracion.motor, configuracion.rampa, configuracion.periodo = motor, rampa, periodo
             configuraciones[caso] = configuracion
     resultados = {caso: [] for caso in configuraciones}
-    carpeta = RAIZ / 'datos' / args.nombre / 'control'
-    for ruta in sorted(carpeta.glob('PID_*.json')):
+    carpeta = raiz_control(args)
+    for ruta in archivos_control(args):
         try:
             meta = json.loads(ruta.read_text(encoding='utf-8'))
             if not meta.get('completo') or meta.get('modelo') != modelo or meta.get('mejoras'):
@@ -510,7 +561,7 @@ def cobertura(args, modelo, configuraciones=None):
                 anterior = None
                 for fila in filas:
                     anterior = leer_fila(','.join(fila[k] for k in CAMPOS), anterior)[0]
-                resultados[caso].append(ruta.name)
+                resultados[caso].append(ruta.relative_to(carpeta).as_posix())
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return resultados
@@ -521,14 +572,14 @@ def cobertura_lazo_abierto(args, modelo, motor):
     w0 = der.meseta(RAIZ / 'datos' / args.nombre, motor)
     theta = round(der.angulo_lazo_abierto(modelo, w0, FINAL_RAMPA), 1)
     hechas = []
-    for ruta in sorted((RAIZ / 'datos' / args.nombre / 'control').glob('LA_*.json')):
+    for ruta in archivos_control(args, 'LA_*.json'):
         try:
             meta = json.loads(ruta.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             continue
         if meta.get('completo') and meta.get('lazo_abierto') and meta.get('motor') == motor and \
                 meta.get('rampa') == FINAL_RAMPA and math.isclose(meta.get('angulo_deg', -1), theta, abs_tol=1e-6):
-            hechas.append(ruta.name)
+            hechas.append(ruta.relative_to(raiz_control(args)).as_posix())
     return hechas
 
 
@@ -545,24 +596,25 @@ def configuraciones_estudio(args, modelo):
 
 
 def campana_estudio(args, modelo):
+    repeticiones = args.repeticiones
     configuraciones = configuraciones_estudio(args, modelo)
     hechos = cobertura(args, modelo, configuraciones)
     for caso, actual in configuraciones.items():
         print(f'{caso}: Kp={actual.kp:g}, Ki={actual.ki:g}, Kd={actual.kd:g}: '
-              f'{len(hechos[caso])}/2 completos; faltan {max(0, 2 - len(hechos[caso]))}')
+              f'{len(hechos[caso])}/{repeticiones} completos; faltan {max(0, repeticiones - len(hechos[caso]))}')
     if args.listar:
         return 0
     if not args.puerto:
         raise ValueError('--estudio requiere puerto para los ensayos reales')
-    # Primera pasada en orden, segunda inversa para reducir el efecto del orden.
-    for ronda in range(2):
+    # Una captura por variante y pasada; alternar el orden reduce el efecto de la deriva.
+    for ronda in range(repeticiones):
         casos = list(configuraciones)
-        if ronda:
+        if ronda % 2:
             casos.reverse()
         for caso in casos:
-            if len(hechos[caso]) >= 2:
+            if len(hechos[caso]) > ronda:
                 continue
-            print(f'\nEstudio {caso}: captura {len(hechos[caso]) + 1}/2; motor 35 %, rampa 600, Ts 20 ms')
+            print(f'\nEstudio {caso}: captura {len(hechos[caso]) + 1}/{repeticiones}; motor 35 %, rampa 600, Ts 20 ms')
             codigo = ejecutar(configuraciones[caso], modelo)
             if codigo:
                 print('Estudio interrumpido; reanudar con el mismo comando --estudio.')
@@ -600,7 +652,7 @@ def ganancias_finales(args):
     """Ganancias de la comparacion final: --kp/--ki/--kd o control/sintonia.json (docs/05 §5.5)."""
     if any(getattr(args, g) is not None for g in ('kp', 'ki', 'kd')):
         return dict(kp=args.kp, ki=args.ki, kd=args.kd)
-    ruta = RAIZ / 'datos' / args.nombre / 'control' / 'sintonia.json'
+    ruta = directorio_lote(args) / 'sintonia.json'
     if not ruta.exists():
         raise ValueError(f'Faltan las ganancias finales: crear {ruta.relative_to(RAIZ)} con kp, ki y kd '
                          'o indicar --kp --ki --kd')
@@ -653,7 +705,7 @@ def ejecutar(args, modelo):
     perfil = preparar(modelo, args)
     parametros = mejoras(modelo, args, perfil)
     campana_actual = RAIZ / 'datos' / args.nombre
-    salida = campana_actual / 'control'
+    salida = directorio_salida(args, 'Sim' if args.simular else 'PID')
     salida.mkdir(parents=True, exist_ok=True)
     ruta = salida / (nombre_captura('Sim' if args.simular else 'PID', args) + '.csv')
     if args.simular:
@@ -690,6 +742,8 @@ def argumentos():
     p.add_argument('--estudio', action='store_true', help='compara Ki y Kd con Kp fijo y conserva los casos completos')
     p.add_argument('--final', action='store_true', help='comparacion final: lazo abierto y PID, 35 y 25 %%, 3 repeticiones')
     p.add_argument('--etiqueta', help='se agrega al nombre de la captura (letras, numeros, _ y -)')
+    p.add_argument('--lote', type=nombre_lote, help='separa lectura y escritura en control/lotes/<lote>/')
+    p.add_argument('--repeticiones', type=int, default=3, help='capturas por variante de --estudio (por defecto 3)')
     p.add_argument('--lazo-abierto', type=float, nargs='?', const=0.0, default=None, metavar='GRADOS',
                    help='ENSAYO con freno fijo; sin valor usa D(theta) = rampa - c - b*w0/2')
     p.add_argument('--regiones', action='store_true', help='ganancias por region de velocidad (PIDG)')
@@ -711,6 +765,8 @@ def argumentos():
 def main(lista=None):
     p = argumentos()
     args = p.parse_args(lista)
+    if args.repeticiones < 1:
+        p.error('--repeticiones debe ser al menos 1')
     if args.ver:
         dibujar(args.ver, True)
         return 0

@@ -175,6 +175,8 @@ def main():
     opciones.add_argument("--estudio", action="store_true", help="control: estudiar Ki y Kd manteniendo Kp fijo")
     opciones.add_argument("--final", action="store_true", help="control: lazo abierto y PID a 35 y 25 %%, 3 repeticiones")
     opciones.add_argument("--etiqueta", help="control: texto que se agrega al nombre de la captura")
+    opciones.add_argument("--lote", help="control: lote independiente en control/lotes/<lote>/")
+    opciones.add_argument("--repeticiones", type=int, default=3, help="control: repeticiones por variante de --estudio")
     opciones.add_argument("--lazo-abierto", type=float, nargs="?", const=0.0, default=None, metavar="GRADOS",
                           help="control: freno fijo (sin valor, el angulo de la rampa)")
     opciones.add_argument("--regiones", action="store_true", help="control: ganancias por region de velocidad")
@@ -218,7 +220,10 @@ def main():
         nombre=args.nombre if args.nombre!="ensayo" else "identificacion_acrilico_20_40"
         orden=[sys.executable,str(RAIZ/"herramientas/control_pid.py"),"--nombre",nombre,
                "--motor",str(args.motor[0] if args.motor else 35),"--rampa",str(args.rampa),
-               "--periodo",str(args.periodo),"--max-freno",str(args.max_freno)]
+               "--periodo",str(args.periodo),"--max-freno",str(args.max_freno),
+               "--repeticiones",str(args.repeticiones)]
+        if args.lote:
+            orden += ["--lote",args.lote]
         if args.listar:
             orden += ["--listar"]
         elif args.simular:

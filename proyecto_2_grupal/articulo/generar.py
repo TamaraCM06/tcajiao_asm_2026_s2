@@ -9,6 +9,7 @@ Sin --pid toma el primer ensayo PID completo con las ganancias iniciales (caso A
 """
 import argparse
 import csv
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -690,7 +691,54 @@ def celda_md(resumen, clave, d=0):
     return f"{media:.{d}f}" + ("" if desv != desv else f" ± {desv:.{d}f}")
 
 
-def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=None):
+def comparar_regiones(campana, modelo, sigma_rel, lote):
+    """Compara solo las referencias y los perfiles declarados en el plan de regiones."""
+    import control_pid as ctl
+    args = ctl.argumentos().parse_args(['--nombre', campana.name, '--lote', lote])
+    control = campana / 'control'
+    plan = json.loads((ctl.directorio_lote(args) / 'plan_regiones.json').read_text(encoding='utf-8'))
+    if hashlib.sha256((campana / 'modelo/modelo.json').read_bytes()).hexdigest() != plan['sha256_modelo']:
+        raise ValueError('El modelo difiere del plan de regiones')
+
+    def leer(ruta, mejoras):
+        meta = json.loads(ruta.read_text(encoding='utf-8'))
+        if not meta.get('completo') or meta.get('perfil') != plan['perfil'] or meta.get('modelo') != modelo or \
+                (meta.get('mejoras') or {}) != mejoras or meta.get('lineas_invalidas'):
+            return None
+        x = met.cargar(ruta.with_suffix('.csv'))
+        if len(x['t_s']) != meta['fin']['enviadas'] or meta['fin'].get('vencimientos_perdidos', 0) or \
+                not np.all(np.diff(x['t_s']) > 0):
+            return None
+        return x, met.metricas(x, sigma_rel)
+
+    fijas, regionales, detalle = [], [], []
+    for ref in plan['referencias_fijas']:
+        ruta = control / ref['json']
+        if hashlib.sha256(ruta.read_bytes()).hexdigest() != ref['sha256_json'] or \
+                hashlib.sha256(ruta.with_suffix('.csv').read_bytes()).hexdigest() != ref['sha256_csv']:
+            raise ValueError('Cambio una referencia de la comparacion por regiones')
+        resultado = leer(ruta, {})
+        if resultado is None:
+            raise ValueError('La referencia no cumple el perfil de regiones')
+        fijas.append(resultado[1])
+    for ruta in ctl.archivos_control(args):
+        resultado = leer(ruta, plan['mejoras'])
+        if resultado is None:
+            continue
+        x, metricas = resultado
+        i0, i1 = met.tramo(x)
+        region = x['region'][i0:i1]
+        saturadas = x['saturado'][i0:i1] > 0
+        detalle.append(dict(archivo=ruta.relative_to(control).as_posix(),
+                            conmutaciones=int(np.count_nonzero(np.diff(region))),
+                            saturadas=int(np.count_nonzero(saturadas)),
+                            saturadas_alta=int(np.count_nonzero(saturadas & (region > 0)))))
+        regionales.append(metricas)
+    return dict(fijo=met.resumen(fijas) if fijas else None,
+                regiones=met.resumen(regionales) if regionales else None, ensayos=detalle)
+
+
+def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=None, lote_regiones=None):
     """Tablas de sintonía, casos A-F, comparación final y mejoras con las capturas que existan.
 
     Cuenta capturas con control_pid.cobertura(), la misma regla que las campañas: completas, mismo
@@ -857,6 +905,22 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=No
                   f"{celda_md(r, 'cruces', 1)} | {celda_md(r, 'saturacion', 1)} | {dt} |")
     md += ['', 'Medias ± desviación; comprobar las RPM iniciales antes de atribuir diferencias al periodo.', '']
 
+    comparacion_regiones = comparar_regiones(campana, mod, sigma_rel, lote_regiones) if lote_regiones else None
+    if comparacion_regiones:
+        md += ['## Comparación por regiones', '', f'Lote: `{lote_regiones}`; referencias fijas del plan.', '',
+               '| Configuración | n | RPM iniciales | IAE | RMSE | Frenado (s) | Cruces | Saturación (%) |',
+               '|---|---|---|---|---|---|---|---|']
+        for clave, etiqueta in (('fijo', 'Ganancias fijas'), ('regiones', 'Por regiones')):
+            r = comparacion_regiones[clave]
+            md.append(f"| {etiqueta} | {r['n'] if r else 0} | {celda_md(r, 'w0')} | {celda_md(r, 'iae')} | "
+                      f"{celda_md(r, 'rmse', 1)} | {celda_md(r, 'tiempo_frenado', 2)} | "
+                      f"{celda_md(r, 'cruces', 1)} | {celda_md(r, 'saturacion', 1)} |")
+        md += ['', '| Captura | Conmutaciones dentro del tramo | Muestras saturadas | Saturadas en alta |',
+               '|---|---|---|---|']
+        for d in comparacion_regiones['ensayos']:
+            md.append(f"| {d['archivo']} | {d['conmutaciones']} | {d['saturadas']} | {d['saturadas_alta']} |")
+        md += ['', 'Referencias reutilizadas, sin alternar modos en el tiempo; comparación descriptiva.', '']
+
     # Mejoras: resumen de los periodos anteriores y modos con mejoras activas.
     md += ["## Mejoras (§6.7)", "", "| Condición | n | IAE | RMSE | Sesgo | Extra |", "|---|---|---|---|---|---|",
            f"| Ts 20 ms | {resumen_ts['TS20']['n'] if resumen_ts['TS20'] else 0} | "
@@ -868,6 +932,11 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=No
     for clave, extra, columna in (("regiones", None, None),
                                   ("perturbacion", "recuperacion", "tiempo_recuperacion"),
                                   ("antibloqueo", "antibloqueo", "activaciones")):
+        if clave == 'regiones' and comparacion_regiones:
+            r = comparacion_regiones['regiones']
+            md.append(f"| regiones | {r['n'] if r else 0} | {celda_md(r, 'iae')} | {celda_md(r, 'rmse', 1)} | "
+                      f"{celda_md(r, 'sesgo')} | ver comparación por regiones |")
+            continue
         con = []
         for ruta in capturas_control(campana, lote):
             d = json.loads(ruta.read_text(encoding="utf-8"))
@@ -938,6 +1007,7 @@ def main():
     p.add_argument("--pid", default=None, help="nombre del ensayo PID sin extensión")
     p.add_argument("--lote", help="lote de control para las tablas de resultados; omitir usa históricos")
     p.add_argument("--lote-muestreo", help="lote independiente de comparación 20/40 ms")
+    p.add_argument("--lote-regiones", help="lote de regiones con referencias explícitas en su plan")
     args = p.parse_args()
     campana = DATOS / args.campana
     GEN.mkdir(exist_ok=True)
@@ -957,7 +1027,8 @@ def main():
     figura_validacion(campana, m)
     cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
-    resultados(campana, mod, sigma_rel, args.lote, macros=m, lote_muestreo=args.lote_muestreo)
+    resultados(campana, mod, sigma_rel, args.lote, macros=m, lote_muestreo=args.lote_muestreo,
+               lote_regiones=args.lote_regiones)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")
 

@@ -62,13 +62,30 @@ TS40: Kp=0.00347449, Ki=0.000209939, Kd=0, Tf=210.037 ms.
 
 Medias ± desviación; comprobar las RPM iniciales antes de atribuir diferencias al periodo.
 
+## Comparación por regiones
+
+Lote: `regiones_20261202`; referencias fijas del plan.
+
+| Configuración | n | RPM iniciales | IAE | RMSE | Frenado (s) | Cruces | Saturación (%) |
+|---|---|---|---|---|---|---|---|
+| Ganancias fijas | 3 | 1973 ± 118 | 248 ± 64 | 103.5 ± 18.0 | 3.23 ± 0.28 | 1.0 ± 0.0 | 0.8 ± 0.7 |
+| Por regiones | 3 | 2023 ± 173 | 268 ± 56 | 102.2 ± 8.7 | 3.38 ± 0.36 | 1.7 ± 1.2 | 7.1 ± 1.9 |
+
+| Captura | Conmutaciones dentro del tramo | Muestras saturadas | Saturadas en alta |
+|---|---|---|---|
+| lotes/regiones_20261202/mejoras/reg/PID_reg_m35_20261202_072746_247435_663ad02f.json | 5 | 8 | 8 |
+| lotes/regiones_20261202/mejoras/reg/PID_reg_m35_20261202_073244_406433_f51eb2f8.json | 3 | 16 | 15 |
+| lotes/regiones_20261202/mejoras/reg/PID_reg_m35_20261202_073328_615079_96a394d7.json | 1 | 12 | 12 |
+
+Referencias reutilizadas, sin alternar modos en el tiempo; comparación descriptiva.
+
 ## Mejoras (§6.7)
 
 | Condición | n | IAE | RMSE | Sesgo | Extra |
 |---|---|---|---|---|---|
 | Ts 20 ms | 3 | 248 ± 64 | 103.5 ± 18.0 | -5 ± 11 | |
 | Ts 40 ms | 3 | 225 ± 24 | 92.1 ± 8.5 | 5 ± 17 | |
-| regiones | 0 | — | — | — | |
+| regiones | 3 | 268 ± 56 | 102.2 ± 8.7 | 13 ± 3 | ver comparación por regiones |
 | perturbacion | 0 | — | — | — | |
 | antibloqueo | 0 | — | — | — | |
 

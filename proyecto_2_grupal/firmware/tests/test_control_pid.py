@@ -372,3 +372,53 @@ def test_reporte_muestreo_separa_lotes_y_descarta_otras_ganancias(control, model
     generar.resultados(campana, modelo, .063, lote='final', lote_muestreo='periodos')
     texto = (salida / 'resultados.md').read_text().split('## Comparación de periodos')[1]
     assert '| 20 | 1 |' in texto and '| 40 | 1 |' in texto
+
+
+def test_comparacion_regiones_respeta_plan_y_referencias(control, modelo, monkeypatch, tmp_path):
+    import csv
+    import hashlib
+    import sys
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    monkeypatch.setitem(sys.modules, 'control_pid', control)
+    campana = tmp_path / 'datos' / CAMPANA
+    (campana / 'modelo').mkdir(parents=True)
+    modelo_json = campana / 'modelo/modelo.json'
+    modelo_json.write_text(json.dumps(modelo))
+    muestra = next((RAIZ / 'datos' / CAMPANA / 'control').rglob('PID_m35_20261130_230152_069098.json'))
+    meta = json.loads(muestra.read_text())
+    fuente = campana / 'control/referencia.json'
+    fuente.parent.mkdir()
+    fuente.write_bytes(muestra.read_bytes())
+    fuente.with_suffix('.csv').write_bytes(muestra.with_suffix('.csv').read_bytes())
+    lote = campana / 'control/lotes/reg'
+    lote.mkdir(parents=True)
+    mejoras = {'regiones': {'kp': .012, 'ki': .001, 'umbral_rpm': 1380, 'histeresis': .05}}
+    plan = dict(sha256_modelo=hashlib.sha256(modelo_json.read_bytes()).hexdigest(),
+                perfil=meta['perfil'], mejoras=mejoras,
+                referencias_fijas=[dict(json='referencia.json',
+                    sha256_json=hashlib.sha256(fuente.read_bytes()).hexdigest(),
+                    sha256_csv=hashlib.sha256(fuente.with_suffix('.csv').read_bytes()).hexdigest())])
+    (lote / 'plan_regiones.json').write_text(json.dumps(plan))
+    meta['mejoras'] = mejoras
+    (lote / 'PID_valido.json').write_text(json.dumps(meta))
+    with muestra.with_suffix('.csv').open() as f:
+        lector = csv.DictReader(f)
+        campos = list(lector.fieldnames) + ['region', 'perturbacion_deg', 'antibloqueo']
+        filas = [dict(r, region=int(15 <= i < 30), perturbacion_deg=0, antibloqueo=0)
+                 for i, r in enumerate(lector)]
+    with (lote / 'PID_valido.csv').open('w', newline='') as f:
+        escritor = csv.DictWriter(f, fieldnames=campos)
+        escritor.writeheader()
+        escritor.writerows(filas)
+    meta['perfil']['kp'] *= 2
+    (lote / 'PID_otra_ganancia.json').write_text(json.dumps(meta))
+    (lote / 'PID_otra_ganancia.csv').write_bytes((lote / 'PID_valido.csv').read_bytes())
+    spec = importlib.util.spec_from_file_location('gen_reg', RAIZ / 'articulo/generar.py')
+    generar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generar)
+    comparacion = generar.comparar_regiones(campana, modelo, .063, 'reg')
+    assert comparacion['fijo']['n'] == comparacion['regiones']['n'] == 1
+    assert comparacion['ensayos'][0]['conmutaciones'] == 1
+    fuente.with_suffix('.csv').write_text('datos cambiados')
+    with pytest.raises(ValueError, match='referencia'):
+        generar.comparar_regiones(campana, modelo, .063, 'reg')

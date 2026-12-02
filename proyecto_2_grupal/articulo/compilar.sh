@@ -38,7 +38,7 @@ buscar_python() {
 
 if [[ "${1:-}" != "--solo-tex" ]]; then
     echo "==> Valores, tablas y figuras desde datos/"
-    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"} ${MUESTREO:+--lote-muestreo "$MUESTREO"}
+    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"} ${MUESTREO:+--lote-muestreo "$MUESTREO"} ${REGIONES:+--lote-regiones "$REGIONES"}
     echo "==> Esquema de conexiones (SVG -> PDF)"
     rsvg-convert -f pdf -o "$GEN/conexiones.pdf" ../docs/conexiones_esp32.svg
 fi

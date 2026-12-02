@@ -83,7 +83,7 @@ ni se modifican los originales. «Listo» indica evidencia en el repositorio, no
 | §3: demostración en vivo y explicación del sistema | Capturas y pruebas acreditan ejecución; falta defensa | Guion de esta página y documentación | falta medir: demostración en vivo y verificación de protecciones |
 | §4.1: antibloqueo simplificado | `antibloqueo_libera`, PIDA | `docs/05_control.md` §5.7 | falta medir: activaciones y comparación específica; tocar con la mano no cuenta |
 | §4.2: comparación de periodos | Lote `muestreo_20261202`: 3/3 a 20 ms y 3/3 a 40 ms, ganancias finales iguales | `resultados.md` y `docs/05_control.md` §5.7 | listo en implementación, datos y análisis; falta demostrarlo en defensa |
-| §4.3: regiones | `actualizar_region`, PIDG | §5.7 | falta medir y texto comparativo |
+| §4.3: regiones | `actualizar_region`, PIDG; lote `regiones_20261202`, 3/3 frente a referencias TS20 | §5.7 y `resultados.md`: conmutación verificada, sin ventaja uniforme | listo en implementación, datos y análisis; falta demostración en defensa |
 | §4.4: perturbación reproducible | PIDX y métrica de recuperación | §5.7 | falta medir y texto; intervención manual no fue protocolo reproducible |
 | §4.5: identificación semiautomática y predicción nueva | Adquisición/ajuste; predicción de LA terminado en `3b0bba8f` | `resultados.md`, §5.5: RMSE 6,8 %, tiempos 3,30/3,08 s | listo en código/datos/análisis; demostrar el flujo en defensa |
 | §5: trabajo incremental, equipo y ramas | Historial con varios autores; `master` y `development` | Repositorio | listo en evidencia local; verificar acceso del profesor |

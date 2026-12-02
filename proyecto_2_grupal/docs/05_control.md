@@ -344,6 +344,57 @@ cruces y variabilidad contra las referencias, junto con sus RPM iniciales. La re
 TS20 evita nuevos controles, pero no alterna modos en el tiempo: declarar esa limitación.
 Un error menor no se presupone. El firmware ya contiene esta lógica; no requiere reflasheo.
 
+### Resultado de la comparación por regiones
+
+Se verificaron los tres ensayos del lote `regiones_20261202` contra las tres referencias TS20
+registradas en su plan, comprobando sus hashes y perfiles. Las seis capturas son completas y
+sus métricas se reprodujeron desde los CSV. Las tres de regiones reciben ambos juegos de
+ganancias y usan región alta y baja; no tienen pérdidas de muestras, datos ausentes ni errores
+seriales. No se modifican las ganancias finales del PID fijo.
+
+| Medida (media ± desviación, tres capturas) | Ganancias fijas | Por regiones |
+|---|---|---|
+| RPM iniciales | 1973 ± 118 | 2023 ± 173 |
+| IAE (RPM·s) | 248 ± 64 | 268 ± 56 |
+| RMSE (RPM) | 103,5 ± 18,0 | 102,2 ± 8,7 |
+| Sesgo (RPM) | −5,0 ± 10,7 | 13,0 ± 2,7 |
+| Tiempo de frenado (s) | 3,23 ± 0,28 | 3,38 ± 0,36 |
+| Cruces por repetición | 1, 1, 1 | 1, 1, 3 |
+| Saturación registrada (%) | 0,80 ± 0,70 | 7,08 ± 1,95 |
+
+El IAE medio aumenta aproximadamente un 8,1 %; el RMSE baja solo un 1,3 %, dentro de la
+variación observada. La dispersión del RMSE y del sesgo disminuye, pero no la del tiempo de
+frenado. No hay una mejora uniforme que justifique sustituir el PI fijo por estos juegos de
+ganancias. Una repetición alcanza tres cruces, por encima del criterio empleado para elegir las
+ganancias finales; ese criterio no es un requisito literal del extra.
+
+En las tres capturas se observan respectivamente cinco, tres y una conmutaciones durante el
+tramo evaluado, todas coherentes con los umbrales de histéresis. Las 36 muestras saturadas
+recortan hacia u = 0 (liberación), no hacia freno máximo; 35 ocurren en la región alta.
+Con iguales RPM de error, la alta multiplica la corrección proporcional por aproximadamente
+3,45 respecto al PI fijo, y acumula corrección integral más rápidamente. Por ello puede liberar
+el freno ante caídas de velocidad medida que con ganancias bajas producirían una corrección
+menor. El patrón es compatible con mayor sensibilidad a las fluctuaciones y conmutaciones, pero
+no identifica por sí solo una causa física única ni demuestra inestabilidad matemática.
+
+Las velocidades iniciales y el orden temporal también limitan la atribución causal: se reutilizan
+referencias previas sin alternar ambos modos; además, los rechazos de pulsos en regiones son
+60, 159 y 134 frente a 54, 56 y 45 en las referencias. El contador acredita que se rechazaron
+flancos, no permite reconstruir cuál velocidad fue físicamente correcta ni atribuir el cambio
+exclusivamente a las ganancias. Se conservan todos los ensayos.
+
+El extra tiene demostración de dos juegos de ganancias, conmutación y comparación experimental,
+aunque el resultado no favorezca estas ganancias por regiones. Su evaluación corresponde al
+profesor. Para reproducir las tablas sin mezclar lotes ni perfiles:
+
+```bash
+MUESTREO=muestreo_20261202 REGIONES=regiones_20261202 articulo/compilar.sh
+```
+
+El generador usa `plan_regiones.json` para escoger las referencias y aceptar solo el modelo,
+perfil y mejora previstos. Cambiar una referencia invalida su hash; otros perfiles no se suman
+al promedio de este experimento.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

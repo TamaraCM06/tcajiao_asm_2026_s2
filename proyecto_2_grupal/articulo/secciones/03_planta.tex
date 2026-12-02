@@ -2,28 +2,31 @@
 % registro de velocidad. Detalle: docs/01_conexiones.md (pinout y esquema) y docs/05 §1.
 \section{Construcción de la planta}
 \label{sec:planta}
-El banco consta de un disco de \ranuras{} ranuras fijo al eje de un motor CD de 12~V, un puente H
-L298N con PWM de 1~kHz, un servo MG90S con una zapata de goma (liberado a \liberado°), una horquilla
-óptica LM393 y un ESP32; el esquema eléctrico y el pinout están en el repositorio del proyecto. Al
-cortar el motor, el puente lo deja en marcha libre y solo frena la zapata. El ESP32 fecha cada flanco
-del sensor en una interrupción y estima la velocidad con los últimos \ranuras{} intervalos (una
-vuelta); sin pulsos durante \timeoutSensor~ms la reporta como cero. Desde la PC el operador define la
-consigna (velocidad inicial, pendiente de la rampa y ángulo máximo), y cada ensayo queda registrado
-en CSV con referencia, velocidad, error y acción de control. El firmware limita el impulso del motor
-a 60~s, lo corta antes de frenar y libera el freno ante cualquier falla.
+El banco (Fig.~\ref{fig:maqueta}) usa un motor CD de 12~V con puente L298N (PWM de 1~kHz),
+un servo MG90S con zapata (liberado a \liberado°), una horquilla LM393 y un ESP32. El esquema y
+pinout están en el repositorio. Tras cortar el motor en marcha libre, solo frena la zapata.
+El ESP32 estima velocidad con los últimos \ranuras{} intervalos ópticos de una vuelta;
+sin pulsos durante \timeoutSensor~ms reporta cero. La PC configura motor, rampa y máximo;
+el CSV conserva referencia, velocidad, error y acción. El firmware limita el impulso a 60~s,
+corta el motor antes de frenar y libera ante fallas.
 
-\contexto{Foto del banco actual, materiales y medidas del disco y la zapata, protecciones de
-seguridad y, en una o dos frases, por qué se pasó del montaje de la Tarea~2 (disco de cartón con 10
-marcas, TCRT5000, servo de 120° a 180°) al actual (LM393, \ranuras{} ranuras, \liberado/\contacto/\maximo°).}
+\contexto{Completar materiales y medidas del disco y la pastilla, protecciones y motivos del
+cambio desde el montaje de la Tarea~2. Fotografías ya incorporadas.}
 
-El disco comienza a girar a 18,5\,\% del ciclo de trabajo, y la meseta no es proporcional al PWM
-(\mesetaTreinta~RPM a 30\,\%, \mesetaCuarenta~RPM a 40\,\%). Cada ensayo acelera hasta que cinco lecturas separadas 500~ms
-caen dentro de $\pm7$\,\% y entonces corta el motor. En los \ensayosCompletos{} ensayos de la campaña la
-velocidad al cortar fue de $\repAltoMedia\pm\repAltoDesv$~RPM a \repAltoMotor\,\% y de
-$\repBajoMedia\pm\repBajoDesv$~RPM a \repBajoMotor\,\% (coeficientes de variación de \repAltoCV{} y
-\repBajoCV\,\%), por lo que las comparaciones parten de la velocidad medida al frenar. La
-Fig.~\ref{fig:registro} muestra el registro de velocidad y cómo el ángulo del servo modifica la
-intensidad de frenado.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{maqueta_freno.jpeg}
+\caption{Montaje del disco y el servomotor con la pastilla de freno; fotografía del grupo.}
+\label{fig:maqueta}
+\end{figure}
+
+El giro comienza a 18,5\,\% de PWM; la meseta no es proporcional
+(\mesetaTreinta~RPM a 30\,\%, \mesetaCuarenta~RPM a 40\,\%). Se corta el motor tras cinco
+lecturas separadas 500~ms dentro de $\pm7$\,\%. En \ensayosCompletos{} ensayos, la velocidad
+al corte fue $\repAltoMedia\pm\repAltoDesv$~RPM a \repAltoMotor\,\% y
+$\repBajoMedia\pm\repBajoDesv$~RPM a \repBajoMotor\,\%, con variación relativa
+\repAltoCV/\repBajoCV\,\%. Cada comparación parte de la velocidad medida al frenar
+(Fig.~\ref{fig:registro}).
 
 \begin{figure}[t]
 \centering

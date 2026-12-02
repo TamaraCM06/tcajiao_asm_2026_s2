@@ -16,3 +16,18 @@ Si se cambia un cable, cambiarlo también en `firmware/sdkconfig.defaults`.
 Todos los GND van unidos. Si el motor gira al revés, intercambiar OUT1 y OUT2.
 
 ![Conexiones del ESP32](conexiones_esp32.svg)
+
+
+## Fotografías del montaje
+
+Fotos aportadas por el grupo; originales conservados sin modificar.
+
+![Vista general del banco y la electrónica](../articulo/figuras/maqueta_general.jpeg)
+
+![Detalle del disco, el servo y la pastilla de freno](../articulo/figuras/maqueta_freno.jpeg)
+
+Las vistas documentan la disposición del disco, el actuador y la electrónica. No permiten
+verificar por sí solas las tensiones, la capacidad de las fuentes, las dimensiones ni la
+protección contra contacto con partes móviles. Material y diámetro/espesor del disco,
+material de la pastilla azul y protecciones deben confirmarse con el grupo antes de cerrar
+la descripción reproducible del montaje.

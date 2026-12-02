@@ -68,7 +68,7 @@ ni se modifican los originales. «Listo» indica evidencia en el repositorio, no
 | §1: disco, motor, freno, sensor, microcontrolador y registro | `firmware/src/{motor,servo_freno,sensor_optico,aplicacion}.c`; CSV reales | `docs/01_conexiones.md`, secciones 03 y 05 | listo |
 | §1: freno unilateral y referencias alcanzables | `controlar_pid`, `pid_rampa_no_alcanzable`, saturación y anti-windup | `docs/05_control.md` §5.1; sección 05 | listo |
 | §2.1: literatura, rotación, fricción, identificación y PID | No aplica código | Sección 02, citas y `referencias.bib` | listo |
-| §2.2: materiales, esquema y planta reproducible | `sdkconfig.defaults`, esquema SVG, capturas | `docs/01_conexiones.md`, sección 03 | falta texto: contexto, foto, dimensiones y protecciones que agrega el grupo |
+| §2.2: materiales, esquema y planta reproducible | `sdkconfig.defaults`, esquema SVG, capturas | `docs/01_conexiones.md`, sección 03 | foto incorporada; falta texto: materiales/medidas confirmadas, protecciones y evolución del montaje a cargo del grupo |
 | §2.2: arranque y frenado variable | Barrido y capturas de identificación | `docs/04_modelo.md`; secciones 03–04 | listo; repetibilidad inicial limitada, declarada |
 | §2.3: entradas conocidas, modelo y límites | `campana_identificacion.py`, `modelo_planta.m`, `identificar_csv.m`; 32 completos | `docs/04_modelo.md`, sección 04 | listo |
 | §2.3: validación independiente, polos, ceros y muestreo | Cuatro validaciones y `modelo.json` | `docs/04_modelo.md`, sección 04 | listo |

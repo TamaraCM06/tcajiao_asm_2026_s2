@@ -6,7 +6,7 @@ versión condensada; la documentación completa está en `docs/04_modelo.md` (mo
 - **PENDIENTE** (naranja): falta un resultado del banco. `\reservar{alto}{...}` ocupa el alto de la
   tabla o figura que vendrá, para que el conteo de páginas sea real; se reemplaza solo cuando
   `generar.py` crea el archivo (`\IfFileExists`).
-- **CONTEXTO** (azul): texto que agrega el grupo (foto, materiales, evolución del montaje).
+- **CONTEXTO** (azul): texto que agrega el grupo (materiales, medidas, protecciones y evolución del montaje); la fotografía ya está incorporada.
 
 ```bash
 ./compilar.sh            # datos -> generado/ -> articulo.pdf
@@ -42,7 +42,7 @@ se recompila y el texto se actualiza solo. Una cifra nueva en el texto requiere 
 | `secciones/08_conclusiones.tex` | Conclusiones y recomendaciones |
 | `referencias.bib` | Bibliografía IEEE (base: `tarea_2/referencias.bib`) |
 | `generar.py` | Datos → macros, tablas y figuras |
-| `figuras/` | Foto del banco (CONTEXTO de la Sección III) |
+| `figuras/` | Fotografías originales del grupo y procedencia; detalle del freno en la Sección III |
 
 Por omisión `compilar.sh` usa el lote de `lote.txt` (`entrega_20261202`).
 `LOTE=otro ./compilar.sh` permite seleccionar otra sesión. El generador Python sin `--lote`

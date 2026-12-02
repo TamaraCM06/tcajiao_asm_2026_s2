@@ -587,7 +587,16 @@ capturas nuevas y alternadas, sin perturbación ni intervención manual. Las ref
 antiguas justifican el escenario, pero no reemplazan los controles nuevos. Una activación
 debe acompañarse de liberación a 90° y u = 0, con reanudación si sigue habiendo giro válido;
 se analizará si responde a una caída física o si es compatible con ruido. No se requiere
-otro componente ni reflasheo para este ensayo. No se ha medido todavía este lote.
+otro componente ni reflasheo para este ensayo.
+
+La primera captura de este lote, `6f0346ac`, está completa y registra una activación:
+a 1,481835 s la desaceleración estimada es 3621,5 RPM/s frente al umbral de 3025,4 RPM/s.
+Se ordenan 90° y u = 0 durante ocho muestras con `antibloqueo=1`; se reanuda el PID a
+1,641828 s, unos 160 ms después, compatible con el tiempo configurado y el muestreo.
+IAE = 219,0 RPM·s, RMSE = 96,8 RPM. Las cinco lecturas RPM NaN son posteriores al
+primer cero y no entran en estas métricas. Se verificó el disparo y la orden de liberación,
+no bloqueo mecánico ni superioridad frente al modo desactivado. Faltan dos activados y tres
+desactivados en el orden del plan. [Revisión por captura](../datos/identificacion_acrilico_20_40/control/lotes/antibloqueo_rampa600_20261202/resultados.md).
 
 ## 5.8. Archivos, protocolo serie y robustez
 

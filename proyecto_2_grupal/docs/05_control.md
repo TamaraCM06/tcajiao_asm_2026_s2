@@ -111,6 +111,28 @@ python banco.py control --nombre identificacion_acrilico_20_40 --estudio --lista
 python banco.py control --nombre identificacion_acrilico_20_40 -p COM12 --estudio
 ```
 
+### Observación del lote `entrega_20261202` (2 de diciembre)
+
+Se completaron tres capturas por variante, conservando todas. Los registros no presentan
+muestras perdidas ni líneas seriales inválidas. Persisten oscilaciones de la velocidad medida,
+entre 16 y 100 pulsos rechazados por captura y diferencias de RPM al comenzar la rampa
+(1453–2172 RPM entre las quince capturas). Por ello, las medias describen este lote y no
+establecen superioridad estadística ni separan por completo ganancias y condiciones iniciales.
+Tres capturas contienen lecturas NaN posteriores al tramo evaluado; no se rellenaron.
+
+Se aplicaron los filtros de saturación y cruces a **cada repetición**, antes de comparar el IAE
+medio. BASE cumple en las tres (un cruce en cada una, saturación máxima 1,24 %) y tiene el menor
+IAE medio entre las variantes admisibles: 253 ± 52 RPM·s, frente a 294 ± 34 de I0 y 297 ± 32 de I4.
+D1 obtiene 227 ± 75 RPM·s, pero una captura tiene tres cruces; D3 también supera ese límite en
+una repetición. Se eligió BASE (Kp = 0,00347449, Ki = 0,000209939, Kd = 0) para la comparación
+final, sin combinar términos de variantes distintas. Esto justifica conservar el integral base
+y no añadir derivativo para esa comparación; todavía no demuestra mejora frente a lazo abierto.
+
+La evidencia y sus hashes se guardan en `control/lotes/entrega_20261202/sintonia.json`; las tablas
+se reproducen seleccionando ese lote en el generador del artículo. Las capturas elegidas de BASE
+comienzan la rampa entre 1880 y 1977 RPM; las condiciones iniciales de la comparación final deben
+revisarse también a partir de las RPM medidas, no solo del porcentaje PWM.
+
 ### Casos A-F (sensibilidad del PID)
 
 | Caso | Motor | Rampa | Ts | Para qué |

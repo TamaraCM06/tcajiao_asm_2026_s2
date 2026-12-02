@@ -34,7 +34,7 @@ Mostrar el ensayo en vivo y la tabla de tres repeticiones ya medidas (`resultado
 | Identificación semiautomática | 2 | `python banco.py control --listar` (muestra la campaña); `python banco.py predecir --archivo <LA_ de la comparación final>` | `banco.py pid` corre la campaña sola y `banco.py modelo` ajusta y valida; el modelo predice un ensayo nuevo con su RMSE |
 | Periodos de muestreo | 3 | `python banco.py control --periodo 40` | Mismo seguimiento con la mitad de muestras; tabla A (20 ms) vs. F (40 ms) |
 | Regiones de operación | 3 | `python banco.py control --regiones` | Columna `region` cambia al cruzar 1380 RPM; menor error que con ganancias fijas |
-| Rechazo de perturbaciones | 2 | `python banco.py control --perturbacion 2` | A 1 s se suma roce (+2°) que el PID no conoce; error máximo y recuperación |
+| Rechazo de perturbaciones | 2 | `python banco.py control --perturbacion 3` | A 1 s se suma roce (+3°) que el PID no conoce; error máximo y recuperación |
 | Antibloqueo simplificado | 5 | `python banco.py control --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` | Columna `antibloqueo` en 1 cuando la caída supera el umbral; comparar con el mismo comando sin `--antibloqueo` |
 
 Si se usan ganancias finales distintas de las de diseño, agregar `--kp … --ki … --kd …` a los

@@ -119,7 +119,7 @@ Para regiones, perturbación y antibloqueo, pasar las ganancias finales explíci
 |---|---|
 | Periodos (6 nuevos, una sola ejecución del comando) | `python banco.py control --muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones (tres ejecuciones, revisar la primera) | `python banco.py control --lote regiones_20261202 --etiqueta reg --regiones --kp 0.00347449 --ki 0.000209939 --kd 0` |
-| Perturbación (tres ejecuciones, revisar la primera) | `python banco.py control --lote perturbacion_20261202 --etiqueta pert --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0` |
+| Perturbación (tres ejecuciones, revisar la primera) | `python banco.py control --lote perturbacion3_20261202 --etiqueta pert3 --perturbacion 3 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0` |
 | Antibloqueo | `python banco.py control --lote entrega_20261202 --etiqueta ab --motor 25 --rampa 2500 --max-freno 159 --antibloqueo` y lo mismo sin `--antibloqueo` con `--etiqueta ab_no` |
 | Predicción (×1) | `python banco.py predecir --archivo datos/identificacion_acrilico_20_40/control/lotes/entrega_20261202/comparacion/LA_m35/<un LA_...>.csv` |
 

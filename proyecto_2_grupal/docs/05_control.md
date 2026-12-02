@@ -397,29 +397,29 @@ al promedio de este experimento.
 
 ### Inicio de la comparación con perturbación
 
-El lote `perturbacion_20261202` conserva tres referencias TS20 sin perturbación, identificadas
+El lote `perturbacion3_20261202` conserva tres referencias TS20 sin perturbación, identificadas
 por ruta y hash en `plan_perturbacion.json`. Se harán tres capturas individuales nuevas con las
 mismas ganancias fijas, motor 35 %, rampa 600 RPM/s, Ts 20 ms y máximo PID de 155°.
 No se habilitan regiones ni antibloqueo en esta comparación.
 
 Desde 1000 ms después del inicio de la rampa (aproximadamente 1,30 s desde el corte del motor),
-el firmware añade +2° al ángulo calculado por el PID. La suma se hace después de la ley de
+el firmware añade +3° al ángulo calculado por el PID. La suma se hace después de la ley de
 control: el PID observa el efecto a través de las RPM y no incorpora ese offset en su anticipación.
 Permanece habilitada hasta el cierre, aplicada solo mientras la acción PID sea mayor que cero.
 Si el PID libera, el offset deja de aplicarse; no es un escalón de par constante medido.
-La orden total queda como máximo en 157°, dentro del máximo identificado de 159°.
+La orden total queda como máximo en 158°, dentro del máximo identificado de 159°.
 
 Ejecutar una vez por ensayo, tres veces en total; revisar la primera captura antes de continuar:
 
 ```bash
-python banco.py control --lote perturbacion_20261202 --etiqueta pert --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
+python banco.py control --lote perturbacion3_20261202 --etiqueta pert3 --perturbacion 3 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
 ```
 
 Se espera que el roce adicional tienda a dejar la velocidad por debajo de la referencia y que
 el PID reduzca su acción para compensar. La respuesta puede ser parcial: el freno no devuelve
 energía perdida. No se presupone un error ni un tiempo de recuperación concretos.
 Comprobar en CSV `perturbacion_deg` que el offset realmente se aplicó, y en JSON los parámetros
-efectivos recibidos por la placa. Las capturas quedan en `mejoras/pert/` dentro del lote.
+efectivos recibidos por la placa. Las capturas quedan en `mejoras/pert3/` dentro del lote.
 
 Además de IAE/RMSE y saturación, se registra el error máximo después de la perturbación y el
 tiempo de recuperación definido en §5.6. Se toma el error medio de los 0,5 s anteriores y se
@@ -429,51 +429,18 @@ significa que salió y no se observó recuperación dentro del tramo, no corrupc
 Estos indicadores no equivalen necesariamente a volver a error cero. No se requiere intervención
 manual sobre el disco ni reflasheo: la lógica PIDX ya está en el firmware.
 
-### Primera perturbación +2° y exploración +5°
+### Reinicio del protocolo con +3°
 
-La primera captura de `perturbacion_20261202`, terminada en `60bad132`, es completa:
-203 muestras sin pérdidas ni NaN. El offset de +2° se aplica desde 1,302 s del registro y queda
-registrado en 86 muestras. IAE = 319,6 RPM·s; RMSE = 135,1 RPM; saturación = 0 %.
-El error medio previo es +9,9 RPM; después del inicio de la perturbación, dentro del tramo
-evaluado, es −122,3 RPM y su máximo absoluto es 214,7 RPM. Salió de la banda y no se observó
-recuperación antes de terminar el tramo. Estos datos muestran un efecto apreciable, sin atribuir
-toda la variación a la perturbación a partir de una sola captura. Faltan dos repeticiones de +2°
-para completar el protocolo original.
+Por solicitud expresa del grupo se eliminaron del árbol de trabajo los lotes de +2° y +5°,
+incluidas sus capturas y planes, y se inicia un lote independiente de +3°. Esta selección
+es una amplitud de ensayo acordada, no una sintonía óptima demostrada. No se trasladan
+resultados de los lotes eliminados al nuevo protocolo ni se presupone una mejora.
+Faltan las tres capturas de +3° y su análisis. Se mantiene el máximo PID de 155°:
+con el offset, la orden total máxima es 158°, dentro del rango identificado.
 
-Por solicitud del usuario se prepara un ensayo exploratorio independiente con +5° totales en
-`perturbacion5_20261202`. Se reduce el máximo PID a 154° para que la suma no supere los 159°
-identificados. Por cambiar el máximo, también cambia Dmax y el perfil normalizado: las referencias
-anteriores a máximo 155° no son una comparación estrictamente equivalente para esta exploración.
-Si se decide hacer una campaña formal de +5°, necesitará controles con máximo 154°.
-
-```bash
-python banco.py control --lote perturbacion5_20261202 --etiqueta pert5 --perturbacion 5 --max-freno 154 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
-```
-
-Hacer primero una captura y revisarla. El ángulo mínimo con acción positiva pasa de 133° a 138°.
-El modelo predice a 1000 RPM unos 654 RPM/s de desaceleración con ese mínimo aplicado, por encima
-de la rampa de 600 RPM/s. Esto no prueba imposibilidad absoluta de control: liberar completamente
-el freno permite reducir el frenado medio, pero puede exigir conmutación intermitente, con la
-dinámica real del servo. La prueba estudia una perturbación más severa y las limitaciones del
-actuador unilateral; no se presupone recuperación completa ni un mejor resultado.
-Se conserva +2° y no se mezclan las repeticiones ni se modifica código para aceptar 160°.
-
-La primera captura exploratoria +5°, terminada en `ae55a7bb`, confirmó un seguimiento peor:
-IAE = 477,0 RPM·s, RMSE = 207,9 RPM y error máximo posterior = 341,8 RPM, frente a
-319,6 RPM·s, 135,1 RPM y 214,7 RPM de la captura +2°. Son observaciones individuales,
-con máximos PID distintos; no constituyen una comparación causal ni estadística definitiva.
-El registro +5° está completo (198 muestras, sin pérdidas ni líneas inválidas). A 2,502 s
-se miden 289,9 RPM frente a 566,3 RPM de referencia; el primer cero por timeout aparece a
-2,922 s, cuando la referencia aún es 314,3 RPM (con +2°, 210,1 RPM). El desvío ya existe
-antes del cero por timeout y no se explica solamente por ese criterio de parada.
-
-En el tramo final el PID reduce su acción, pero esta sigue siendo positiva y por tanto el
-offset +5° continúa aplicado. Es compatible con la limitación de frenado mínimo descrita
-arriba; el registro no demuestra un fallo de firmware. Saturación 0 % describe la salida
-normalizada del PID, no ausencia de frenado adicional. La recuperación calculada de 0,18 s
-solo indica el primer retorno durante cinco muestras (1,482–1,562 s); después vuelve a
-desviarse. No debe interpretarse como recuperación sostenida. Se conserva esta captura
-como exploratoria y siguen pendientes dos repeticiones del protocolo original +2°.
+El tiempo de recuperación registra el primer retorno a la banda durante cinco muestras;
+no exige permanecer dentro de ella hasta el final. Revisar también el tramo posterior
+para distinguir un retorno transitorio de una recuperación sostenida.
 
 ## 5.8. Archivos, protocolo serie y robustez
 

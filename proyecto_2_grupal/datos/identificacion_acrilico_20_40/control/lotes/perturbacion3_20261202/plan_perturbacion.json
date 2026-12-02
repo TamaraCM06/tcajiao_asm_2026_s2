@@ -46,7 +46,7 @@
   },
   "mejoras": {
     "perturbacion": {
-      "grados": 2.0,
+      "grados": 3.0,
       "inicio_ms": 1000.0
     }
   },
@@ -68,10 +68,10 @@
       "sha256_csv": "398ebbae634567695fa44e321e35caf9f738e975485eea10a082af3d33be2d2e"
     }
   ],
-  "limite_angulo_total_deg": 157,
-  "comando": "python banco.py control --lote perturbacion_20261202 --etiqueta pert --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0",
+  "limite_angulo_total_deg": 158,
+  "comando": "python banco.py control --lote perturbacion3_20261202 --etiqueta pert3 --perturbacion 3 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0",
   "limitaciones": [
-    "Perturbacion de actuador: +2 grados ordenados despues del calculo PID; no mide directamente fuerza ni par de friccion.",
+    "Perturbacion de actuador: +3 grados ordenados despues del calculo PID; no mide directamente fuerza ni par de friccion.",
     "Se reutilizan referencias TS20 anteriores; comprobar RPM iniciales y declarar el orden temporal.",
     "Tiempo de recuperacion relativo al error previo y banda de ruido, no garantia de error nulo."
   ]

@@ -1,4 +1,4 @@
-# Antibloqueo a 600 RPM/s: revisión parcial (1/3 activado, 0/3 desactivado)
+# Antibloqueo a 600 RPM/s: revisión parcial (1/3 activado, 2/3 desactivado)
 
 Fuente: captura `mejoras/ab/PID_ab_m35_20261202_115233_642753_6f0346ac` (CSV, JSON, PNG y serial originales).
 
@@ -25,4 +25,19 @@ Se verifica la orden de liberación y la reanudación; no se mide la posición r
 
 Métricas recalculadas con `metricas_control.py`: IAE 219,0 RPM·s; RMSE 96,8 RPM; sesgo −46,1 RPM; RPM inicial de rampa 2015,9; tiempo al primer cero desde rampa 3,24 s; saturación 0 %. No se atribuye una mejora al antibloqueo con una sola captura y sin controles nuevos. La métrica general de desaceleración máxima del JSON no sustituye el cálculo de la ventana que disparó el detector.
 
-La primera captura cumple lo esperado para probar el disparo y permite continuar el orden del plan: ab (hecho), ab_no, ab_no, ab, ab, ab_no. Faltan dos activados y tres controles desactivados con idéntico perfil. Se conservan también el ensayo rápido sin activación y los lotes de perturbación; no se cambió código, umbral ni ganancias.
+La primera captura cumple lo esperado para probar el disparo y permite continuar el orden del plan: ab (hecho), ab_no, ab_no, ab, ab, ab_no. Ya se verificaron los dos controles siguientes del orden previsto. Faltan dos activados y un control desactivado con idéntico perfil. Se conservan también el ensayo rápido sin activación y los lotes de perturbación; no se cambió código, umbral ni ganancias.
+
+
+## Primeros dos controles sin antibloqueo
+
+Capturas `abfc6f42` y `2a74e26d`, en `individuales/ab_no/`: 230 y 229 muestras completas, sin pérdidas, líneas inválidas ni NaN. CSV idénticos a las filas numéricas de sus seriales; perfil y motor coinciden con el plan y con el ensayo activado. Mejoras desactivadas y columna `antibloqueo=0` en todas las filas. No hay liberaciones con u=0 dentro del tramo de seguimiento evaluado. Ambos cierran con motor apagado y freno a 90°. Periodo efectivo conjunto 19,993–20,384 ms; pulsos rechazados 22 y 26.
+
+| Condición y captura | RPM inicial | IAE (RPM·s) | RMSE (RPM) | Sesgo (RPM) | Tiempo al primer cero (s) |
+|---|---:|---:|---:|---:|---:|
+| Activado, `6f0346ac` | 2015,9 | 219,0 | 96,8 | −46,1 | 3,24 |
+| Desactivado, `abfc6f42` | 1946,9 | 194,0 | 82,3 | −30,3 | 3,26 |
+| Desactivado, `2a74e26d` | 1972,8 | 187,4 | 86,7 | −38,3 | 3,26 |
+
+Por ahora ambos controles tienen menor IAE y RMSE que la única captura activada. No se demuestra una mejora del seguimiento al activar: cantidades distintas, condiciones iniciales diferentes y variación entre ensayos. El disparo verificado en el activado sigue siendo evidencia funcional; su utilidad se analizará cuando estén las tres repeticiones de cada condición. No se cambian parámetros para favorecer ningún resultado.
+
+Orden completado: `ab, ab_no, ab_no`. Siguiente: `ab, ab, ab_no`; quedan tres capturas. Cada comando inicia solo un ensayo. Las métricas de ambos controles se recalcularon con `metricas_control.py` y coinciden con sus JSON.

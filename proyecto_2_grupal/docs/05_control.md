@@ -595,8 +595,10 @@ Se ordenan 90° y u = 0 durante ocho muestras con `antibloqueo=1`; se reanuda el
 1,641828 s, unos 160 ms después, compatible con el tiempo configurado y el muestreo.
 IAE = 219,0 RPM·s, RMSE = 96,8 RPM. Las cinco lecturas RPM NaN son posteriores al
 primer cero y no entran en estas métricas. Se verificó el disparo y la orden de liberación,
-no bloqueo mecánico ni superioridad frente al modo desactivado. Faltan dos activados y tres
-desactivados en el orden del plan. [Revisión por captura](../datos/identificacion_acrilico_20_40/control/lotes/antibloqueo_rampa600_20261202/resultados.md).
+no bloqueo mecánico ni superioridad frente al modo desactivado. Ya se verificaron dos controles desactivados completos, sin NaN ni pérdidas, con IAE
+194,0 / 187,4 RPM·s y RMSE 82,3 / 86,7 RPM. No demuestran ventaja del activado con
+una sola captura y RPM iniciales diferentes. Faltan dos activados y un desactivado,
+en orden `ab, ab, ab_no`. [Revisión por captura](../datos/identificacion_acrilico_20_40/control/lotes/antibloqueo_rampa600_20261202/resultados.md).
 
 ## 5.8. Archivos, protocolo serie y robustez
 

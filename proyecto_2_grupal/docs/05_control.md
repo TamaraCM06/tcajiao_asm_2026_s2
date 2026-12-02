@@ -458,6 +458,23 @@ dinámica real del servo. La prueba estudia una perturbación más severa y las 
 actuador unilateral; no se presupone recuperación completa ni un mejor resultado.
 Se conserva +2° y no se mezclan las repeticiones ni se modifica código para aceptar 160°.
 
+La primera captura exploratoria +5°, terminada en `ae55a7bb`, confirmó un seguimiento peor:
+IAE = 477,0 RPM·s, RMSE = 207,9 RPM y error máximo posterior = 341,8 RPM, frente a
+319,6 RPM·s, 135,1 RPM y 214,7 RPM de la captura +2°. Son observaciones individuales,
+con máximos PID distintos; no constituyen una comparación causal ni estadística definitiva.
+El registro +5° está completo (198 muestras, sin pérdidas ni líneas inválidas). A 2,502 s
+se miden 289,9 RPM frente a 566,3 RPM de referencia; el primer cero por timeout aparece a
+2,922 s, cuando la referencia aún es 314,3 RPM (con +2°, 210,1 RPM). El desvío ya existe
+antes del cero por timeout y no se explica solamente por ese criterio de parada.
+
+En el tramo final el PID reduce su acción, pero esta sigue siendo positiva y por tanto el
+offset +5° continúa aplicado. Es compatible con la limitación de frenado mínimo descrita
+arriba; el registro no demuestra un fallo de firmware. Saturación 0 % describe la salida
+normalizada del PID, no ausencia de frenado adicional. La recuperación calculada de 0,18 s
+solo indica el primer retorno durante cinco muestras (1,482–1,562 s); después vuelve a
+desviarse. No debe interpretarse como recuperación sostenida. Se conserva esta captura
+como exploratoria y siguen pendientes dos repeticiones del protocolo original +2°.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

@@ -48,12 +48,26 @@ Ganancias: finales de control/sintonia.json.
 
 El mismo PWM no garantiza RPM iniciales equivalentes. La saturación de lazo abierto no se registra.
 
+## Comparación de periodos
+
+Lote: `muestreo_20261202`. Motor 35 %, rampa 600 RPM/s, máximo 155°.
+
+TS20: Kp=0.00347449, Ki=0.000209939, Kd=0, Tf=210.037 ms.
+TS40: Kp=0.00347449, Ki=0.000209939, Kd=0, Tf=210.037 ms.
+
+| Ts (ms) | n | RPM iniciales | IAE | RMSE | Frenado (s) | Cruces | Saturación (%) | Δt observado mín–máx (ms) |
+|---|---|---|---|---|---|---|---|---|
+| 20 | 0 | — | — | — | — | — | — | — |
+| 40 | 0 | — | — | — | — | — | — | — |
+
+Medias ± desviación; comprobar las RPM iniciales antes de atribuir diferencias al periodo.
+
 ## Mejoras (§6.7)
 
 | Condición | n | IAE | RMSE | Sesgo | Extra |
 |---|---|---|---|---|---|
-| Ts 20 ms (caso A) | 0 | — | — | — | |
-| Ts 40 ms (caso F) | 0 | — | — | — | |
+| Ts 20 ms | 0 | — | — | — | |
+| Ts 40 ms | 0 | — | — | — | |
 | regiones | 0 | — | — | — | |
 | perturbacion | 0 | — | — | — | |
 | antibloqueo | 0 | — | — | — | |

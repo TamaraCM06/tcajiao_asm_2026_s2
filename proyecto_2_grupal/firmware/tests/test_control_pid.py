@@ -422,3 +422,44 @@ def test_comparacion_regiones_respeta_plan_y_referencias(control, modelo, monkey
     fuente.with_suffix('.csv').write_text('datos cambiados')
     with pytest.raises(ValueError, match='referencia'):
         generar.comparar_regiones(campana, modelo, .063, 'reg')
+
+
+def test_articulo_perturbacion_no_confunde_retorno_con_error_cero(control, modelo, monkeypatch, tmp_path):
+    import shutil
+    import sys
+    monkeypatch.setattr(control, 'RAIZ', tmp_path)
+    monkeypatch.setitem(sys.modules, 'control_pid', control)
+    campana = tmp_path / 'datos' / CAMPANA
+    origen = RAIZ / 'datos' / CAMPANA
+    lote = 'perturbacion2_repeticion_20261202'
+    plan = json.loads((origen / 'control/lotes' / lote / 'plan_perturbacion.json').read_text())
+    rutas = [Path('modelo/modelo.json'), Path('control') / plan['origen_ganancias'],
+             Path('control/lotes') / lote / 'plan_perturbacion.json']
+    for ref in plan['referencias_fijas']:
+        rutas.extend([Path('control') / ref['json'], Path('control') / ref['json'].replace('.json', '.csv')])
+    captura = next((origen / 'control/lotes' / lote).rglob('*fca9ddb9.json'))
+    rutas.extend([captura.relative_to(origen), captura.with_suffix('.csv').relative_to(origen)])
+    for ruta in rutas:
+        (campana / ruta).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origen / ruta, campana / ruta)
+    # Un ensayo de otro perfil no debe contaminar el resumen del lote.
+    ajeno = json.loads(captura.read_text())
+    ajeno['perfil']['kp'] *= 2
+    destino = campana / captura.relative_to(origen)
+    destino.with_name('PID_ajeno.json').write_text(json.dumps(ajeno))
+    shutil.copyfile(destino.with_suffix('.csv'), destino.with_name('PID_ajeno.csv'))
+    spec = importlib.util.spec_from_file_location('gen_pert', RAIZ / 'articulo/generar.py')
+    generar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generar)
+    r = generar.comparar_perturbacion(campana, modelo, .06253401490666904, lote)
+    assert r['fijo']['n'] == 3 and r['perturbacion']['n'] == 1
+    ensayo = r['ensayos'][0]
+    assert ensayo['error_previo'] == pytest.approx(-118.08448)
+    assert ensayo['tiempo_recuperacion'] == pytest.approx(.040001)
+    assert ensayo['fuera_tras_retorno'] == 2  # retorno de cinco muestras, luego vuelve a salir
+    assert ensayo['sesgo_posterior'] == pytest.approx(-129.783362637)
+    # Las referencias son evidencia congelada, no cualquier captura disponible.
+    referencia = campana / 'control' / plan['referencias_fijas'][0]['json']
+    referencia.with_suffix('.csv').write_text('cambiado')
+    with pytest.raises(ValueError, match='referencia'):
+        generar.comparar_perturbacion(campana, modelo, .06253401490666904, lote)

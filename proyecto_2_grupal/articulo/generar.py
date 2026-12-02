@@ -738,7 +738,66 @@ def comparar_regiones(campana, modelo, sigma_rel, lote):
                 regiones=met.resumen(regionales) if regionales else None, ensayos=detalle)
 
 
-def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=None, lote_regiones=None):
+def comparar_perturbacion(campana, modelo, sigma_rel, lote):
+    """Referencia congelada y capturas del perfil previsto; separa retorno de seguimiento."""
+    import control_pid as ctl
+    args = ctl.argumentos().parse_args(['--nombre', campana.name, '--lote', lote])
+    control = campana / 'control'
+    plan = json.loads((ctl.directorio_lote(args) / 'plan_perturbacion.json').read_text(encoding='utf-8'))
+    for ruta, clave in ((campana / 'modelo/modelo.json', 'sha256_modelo'),
+                        (control / plan['origen_ganancias'], 'sha256_sintonia')):
+        if hashlib.sha256(ruta.read_bytes()).hexdigest() != plan[clave]:
+            raise ValueError('Modelo o sintonia difiere del plan de perturbacion')
+
+    def leer(ruta, mejoras):
+        meta = json.loads(ruta.read_text(encoding='utf-8'))
+        if not meta.get('completo') or meta.get('perfil') != plan['perfil'] or meta.get('modelo') != modelo or \
+                (meta.get('mejoras') or {}) != mejoras or meta.get('lineas_invalidas'):
+            return None
+        x = met.cargar(ruta.with_suffix('.csv'))
+        fin = meta['fin']
+        if len(x['t_s']) != fin['enviadas'] or fin['producidas'] != fin['enviadas'] or \
+                fin.get('vencimientos_perdidos', 0) or not np.all(np.diff(x['t_s']) > 0):
+            return None
+        return x, met.metricas(x, sigma_rel)
+
+    fijas, perturbadas, detalle = [], [], []
+    for ref in plan['referencias_fijas']:
+        ruta = control / ref['json']
+        if hashlib.sha256(ruta.read_bytes()).hexdigest() != ref['sha256_json'] or \
+                hashlib.sha256(ruta.with_suffix('.csv').read_bytes()).hexdigest() != ref['sha256_csv']:
+            raise ValueError('Cambio una referencia de la comparacion de perturbacion')
+        resultado = leer(ruta, {})
+        if resultado is None:
+            raise ValueError('La referencia no cumple el perfil de perturbacion')
+        fijas.append(resultado[1])
+    cfg = plan['mejoras']['perturbacion']
+    for ruta in ctl.archivos_control(args):
+        resultado = leer(ruta, plan['mejoras'])
+        if resultado is None:
+            continue
+        x, metricas = resultado
+        i0, i1 = met.tramo(x)
+        posterior = (x['t_s'] >= x['t_s'][i0] + cfg['inicio_ms'] / 1000) & (np.arange(len(x['t_s'])) < i1)
+        if not posterior.any() or not np.all(np.isfinite(x['error_rpm'][i0:i1])):
+            continue
+        # No basta con que el JSON declare el offset: comprobar la columna registrada.
+        if 'perturbacion_deg' not in x or not np.any(x['perturbacion_deg'][posterior] == cfg['grados']):
+            continue
+        recuperacion = met.recuperacion(x, cfg['inicio_ms'], sigma_rel)
+        despues_retorno = posterior & (x['t_s'] >= x['t_s'][i0] + cfg['inicio_ms'] / 1000 +
+                                       recuperacion['tiempo_recuperacion'])
+        fuera = np.abs(x['error_rpm'] - recuperacion['error_previo']) >= 2 * sigma_rel * x['referencia_rpm']
+        detalle.append(dict(archivo=ruta.relative_to(control).as_posix(), **recuperacion,
+                            fuera_tras_retorno=int(np.count_nonzero(despues_retorno & fuera)),
+                            sesgo_posterior=float(np.mean(x['error_rpm'][posterior]))))
+        perturbadas.append(metricas)
+    return dict(grados=cfg['grados'], fijo=met.resumen(fijas) if fijas else None,
+                perturbacion=met.resumen(perturbadas) if perturbadas else None, ensayos=detalle)
+
+
+def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=None, lote_regiones=None,
+               lotes_perturbacion=None):
     """Tablas de sintonía, casos A-F, comparación final y mejoras con las capturas que existan.
 
     Cuenta capturas con control_pid.cobertura(), la misma regla que las campañas: completas, mismo
@@ -921,6 +980,30 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=No
             md.append(f"| {d['archivo']} | {d['conmutaciones']} | {d['saturadas']} | {d['saturadas_alta']} |")
         md += ['', 'Referencias reutilizadas, sin alternar modos en el tiempo; comparación descriptiva.', '']
 
+    comparaciones_perturbacion = []
+    for lote_pert in lotes_perturbacion or []:
+        comparacion = comparar_perturbacion(campana, mod, sigma_rel, lote_pert)
+        comparaciones_perturbacion.append(comparacion)
+        md += ['## Perturbación reproducible', '', f'Lote: `{lote_pert}`; offset {comparacion["grados"]:g} grados.', '',
+               '| Condición | n | RPM iniciales | IAE | RMSE | Sesgo |', '|---|---|---|---|---|---|']
+        for clave, etiqueta in (('fijo', 'Sin perturbación'), ('perturbacion', 'Con perturbación')):
+            r = comparacion[clave]
+            md.append(f"| {etiqueta} | {r['n'] if r else 0} | {celda_md(r, 'w0')} | {celda_md(r, 'iae')} | "
+                      f"{celda_md(r, 'rmse', 1)} | {celda_md(r, 'sesgo')} |")
+        md += ['', '| Captura | Error previo (RPM) | Máximo posterior (RPM) | Primer retorno (s) | '
+               'Muestras fuera después | Sesgo posterior (RPM) |', '|---|---|---|---|---|---|']
+        for d in comparacion['ensayos']:
+            retorno = f"{d['tiempo_recuperacion']:.2f}" if math.isfinite(d['tiempo_recuperacion']) else '—'
+            md.append(f"| {d['archivo']} | {d['error_previo']:.1f} | {d['error_max_perturbacion']:.1f} | "
+                      f"{retorno} | {d['fuera_tras_retorno']} | {d['sesgo_posterior']:.1f} |")
+        md += ['', 'Retorno = cinco muestras en la banda del error previo; no equivale a error cero ni '
+               'exige permanencia posterior. Referencias anteriores, RPM iniciales distintas: comparación descriptiva.', '']
+        sufijo = {2: 'Dos', 3: 'Tres'}.get(comparacion['grados'])
+        if sufijo and comparacion['perturbacion']:
+            for clave, nombre, decimales in (('iae', 'Iae', 0), ('rmse', 'Rmse', 1), ('w0', 'W', 0)):
+                valor(f'pert{sufijo}{nombre}', comparacion['perturbacion'][clave][0], decimales)
+            valor(f'pert{sufijo}Reps', comparacion['perturbacion']['n'])
+
     # Mejoras: resumen de los periodos anteriores y modos con mejoras activas.
     md += ["## Mejoras (§6.7)", "", "| Condición | n | IAE | RMSE | Sesgo | Extra |", "|---|---|---|---|---|---|",
            f"| Ts 20 ms | {resumen_ts['TS20']['n'] if resumen_ts['TS20'] else 0} | "
@@ -932,6 +1015,13 @@ def resultados(campana, mod, sigma_rel, lote=None, macros=None, lote_muestreo=No
     for clave, extra, columna in (("regiones", None, None),
                                   ("perturbacion", "recuperacion", "tiempo_recuperacion"),
                                   ("antibloqueo", "antibloqueo", "activaciones")):
+        if clave == 'perturbacion' and comparaciones_perturbacion:
+            for c in comparaciones_perturbacion:
+                r = c['perturbacion']
+                md.append(f"| perturbacion +{c['grados']:g} grados | {r['n'] if r else 0} | "
+                          f"{celda_md(r, 'iae')} | {celda_md(r, 'rmse', 1)} | {celda_md(r, 'sesgo')} | "
+                          "ver detalle de retornos |")
+            continue
         if clave == 'regiones' and comparacion_regiones:
             r = comparacion_regiones['regiones']
             md.append(f"| regiones | {r['n'] if r else 0} | {celda_md(r, 'iae')} | {celda_md(r, 'rmse', 1)} | "
@@ -1008,6 +1098,7 @@ def main():
     p.add_argument("--lote", help="lote de control para las tablas de resultados; omitir usa históricos")
     p.add_argument("--lote-muestreo", help="lote independiente de comparación 20/40 ms")
     p.add_argument("--lote-regiones", help="lote de regiones con referencias explícitas en su plan")
+    p.add_argument("--lote-perturbacion", action='append', help="lote de perturbación; se puede repetir")
     args = p.parse_args()
     campana = DATOS / args.campana
     GEN.mkdir(exist_ok=True)
@@ -1028,7 +1119,7 @@ def main():
     cfg, perfil = ensayos_pid(campana, m, args.pid, sigma_rel) or (None, None)
     lazo_cerrado(mod, cfg, perfil, m)
     resultados(campana, mod, sigma_rel, args.lote, macros=m, lote_muestreo=args.lote_muestreo,
-               lote_regiones=args.lote_regiones)
+               lote_regiones=args.lote_regiones, lotes_perturbacion=args.lote_perturbacion)
     m.guardar(GEN / "valores.tex")
     print(f"generado/ listo ({len(m.lineas) - 1} valores)")
 

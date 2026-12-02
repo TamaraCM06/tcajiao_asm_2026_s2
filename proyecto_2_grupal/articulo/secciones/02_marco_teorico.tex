@@ -10,16 +10,13 @@ aparecen la fricción estática y el efecto Stribeck~\cite{olsson1998friction,ar
 En un freno de zapata la fuerza normal depende de la posición del actuador de forma no lineal, con
 una zona muerta antes del contacto.
 
-\textbf{Linealización.} Una función de transferencia describe pequeñas variaciones alrededor de un
-punto de operación, obtenidas con el primer término de la serie de Taylor~\cite{khalil2002nonlinear}.
-Si la ganancia local cambia con el punto de operación, o el sistema cruza una zona muerta, una
-saturación o la detención por fricción estática, el modelo deja de predecir; por eso se declara su
-región de validez y se comprueba con datos no usados en el ajuste.
+\textbf{Linealización.} La función de transferencia aproxima pequeñas variaciones alrededor de un
+punto de operación mediante Taylor~\cite{khalil2002nonlinear}. Su validez se limita al variar la
+ganancia local o cruzar zonas muertas, saturación o parada por fricción estática.
 
-\textbf{Identificación.} La respuesta al escalón resume la dinámica dominante (ganancia, retardo y
-constante de tiempo)~\cite{ogata1996discreto}. Se aplican entradas conocidas desde condiciones
-iniciales repetibles, se ajustan los parámetros minimizando el error de predicción y se valida con
-ensayos independientes~\cite{ljung1999system}.
+\textbf{Identificación.} El escalón revela ganancia, retardo y constante de tiempo~\cite{ogata1996discreto}.
+Con entradas conocidas y condiciones repetibles se minimiza el error de predicción y se valida
+en ensayos independientes~\cite{ljung1999system}.
 
 \textbf{Muestreo y PID digital.} El retenedor de orden cero equivale a un retardo de $T_s/2$; se
 suele muestrear entre 10 y 40 veces el ancho de banda del lazo y con varias muestras por constante

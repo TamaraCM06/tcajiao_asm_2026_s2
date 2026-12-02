@@ -27,14 +27,24 @@ medio de \cmpLaBajoIae{} a \cmpPidBajoIae~RPM$\cdot$s y el RMSE de \cmpLaBajoRms
 \cmpPidBajoRmse~RPM. La dispersión del tiempo disminuye al nivel alto, pero aumenta al bajo.
 El PID presenta poca saturación; el lazo abierto no registra ese indicador.
 
-Las RPM iniciales medias de PID y lazo abierto son \cmpPidAltoW{} y \cmpLaAltoW{} al nivel alto,
-y \cmpPidBajoW{} y \cmpLaBajoW{} al bajo. Allí las desviaciones son \cmpPidBajoWDesv{} y
-\cmpLaBajoWDesv~RPM: usar el mismo PWM no aseguró condiciones iniciales equivalentes. Los datos
-son descriptivos; no prueban superioridad estadística. Los tres PID del nivel alto se reutilizaron
-de BASE, por lo que no se alternaron temporalmente con el lazo abierto.
+Las RPM iniciales medias PID/lazo abierto son \cmpPidAltoW/\cmpLaAltoW{} al nivel alto y
+\cmpPidBajoW/\cmpLaBajoW{} al bajo, con desviaciones \cmpPidBajoWDesv/\cmpLaBajoWDesv~RPM
+en este último. El mismo PWM no aseguró equivalencia inicial. Se reutilizaron los PID altos de
+BASE sin alternarlos con lazo abierto: la comparación es descriptiva, sin superioridad estadística.
 
-Una detención más corta no demuestra un mejor control: el tiempo mínimo se logra con el freno al
-máximo desde el inicio, justo lo que un antibloqueo evita porque una rueda bloqueada pierde
-adherencia y el vehículo deja de poder maniobrar~\cite{savaresi2010braking}. Por eso la comparación
-se basa en el seguimiento de la trayectoria y en la repetibilidad, y el tiempo de frenado es un dato
-complementario.
+Frenar antes no demuestra mejor control: el frenado máximo favorece el bloqueo, que reduce la
+capacidad de maniobra~\cite{savaresi2010braking}. Se evalúan seguimiento y repetibilidad;
+el tiempo es complementario.
+
+\ifdefined\pertDosIae
+\ifdefined\pertTresIae
+\textbf{Perturbación reproducible.} Tras un segundo de rampa se sumaron grados al mando del
+servo, después del PI, mientras su acción fuera positiva. Con las mismas ganancias y
+\pertDosReps{} repeticiones por amplitud, los offsets de $+2$° y $+3$° dieron IAE medios de
+\pertDosIae{} y \pertTresIae~RPM$\cdot$s y RMSE de \pertDosRmse{} y \pertTresRmse~RPM.
+Sus RPM iniciales medias fueron \pertDosW{} y \pertTresW{}; no se alternaron condiciones,
+por lo que la comparación es descriptiva. La corrección redujo parcialmente el exceso de
+frenado, pero no demostró recuperación robusta de la rampa. El retorno a la banda del error
+previo durante cinco muestras no equivale a error cero ni garantiza permanencia posterior.
+\fi
+\fi

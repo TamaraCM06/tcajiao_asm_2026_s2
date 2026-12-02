@@ -37,8 +37,18 @@ buscar_python() {
 }
 
 if [[ "${1:-}" != "--solo-tex" ]]; then
+    lotes_perturbacion=()
+    if [[ -n "${PERTURBACIONES+x}" ]]; then
+        read -r -a lotes_perturbacion <<< "$PERTURBACIONES"
+    elif [[ -f perturbaciones.txt ]]; then
+        mapfile -t lotes_perturbacion < perturbaciones.txt
+    fi
+    opciones_perturbacion=()
+    for lote_perturbacion in "${lotes_perturbacion[@]}"; do
+        [[ -z "$lote_perturbacion" ]] || opciones_perturbacion+=(--lote-perturbacion "$lote_perturbacion")
+    done
     echo "==> Valores, tablas y figuras desde datos/"
-    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"} ${MUESTREO:+--lote-muestreo "$MUESTREO"} ${REGIONES:+--lote-regiones "$REGIONES"}
+    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"} ${MUESTREO:+--lote-muestreo "$MUESTREO"} ${REGIONES:+--lote-regiones "$REGIONES"} "${opciones_perturbacion[@]}"
     echo "==> Esquema de conexiones (SVG -> PDF)"
     rsvg-convert -f pdf -o "$GEN/conexiones.pdf" ../docs/conexiones_esp32.svg
 fi

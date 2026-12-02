@@ -47,3 +47,10 @@ if [ "$1" = generar.py ]; then printf '%s\\n' "$@" > "$TRACE_ARTICULO"; fi
                                capture_output=True, text=True)
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
     assert (tmp_path / 'argumentos.txt').read_text().splitlines()[-2:] == ['--lote', 'lote_elegido']
+    (articulo / 'perturbaciones.txt').write_text('pert2\npert3\n')
+    entorno.pop('PERTURBACIONES', None)
+    resultado = subprocess.run(['bash', str(articulo / 'compilar.sh')], env=entorno,
+                               capture_output=True, text=True)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert (tmp_path / 'argumentos.txt').read_text().splitlines()[-4:] == [
+        '--lote-perturbacion', 'pert2', '--lote-perturbacion', 'pert3']

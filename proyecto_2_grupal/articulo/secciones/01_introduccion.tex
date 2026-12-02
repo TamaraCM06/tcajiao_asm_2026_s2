@@ -1,16 +1,12 @@
 % Introducción: contexto, alcance y organización al final (enunciado §6.c).
 \section{Introducción}
 \label{sec:introduccion}
-Los sistemas antibloqueo (ABS) modulan el freno para que la rueda no se bloquee; para ello estiman
-el deslizamiento entre rueda y vehículo, lo que exige conocer la velocidad del
-vehículo~\cite{savaresi2010braking}. Su núcleo, regular la velocidad de una rueda con un actuador
-que solo puede quitar energía, cabe en un banco pequeño y seguro. Este trabajo describe uno: un
-disco movido por un motor de corriente directa que, una vez desconectado, frena una zapata de goma
-accionada por un servomotor, mientras un microcontrolador ejecuta un PID discreto para que la
-velocidad siga una rampa decreciente. No es un ABS automotriz, porque no mide
-deslizamiento.
+Los sistemas antibloqueo (ABS) modulan el freno usando el deslizamiento rueda--vehículo,
+cuya estimación exige conocer la velocidad del vehículo~\cite{savaresi2010braking}. Este banco
+estudia el frenado realimentado de un disco mediante una zapata accionada por servomotor y un
+PID discreto que sigue una rampa decreciente. El motor se desconecta antes de frenar; el actuador
+solo quita energía. No es un ABS automotriz: no mide deslizamiento.
 
-La Sección~\ref{sec:marco} resume los fundamentos; la~\ref{sec:planta} describe la planta; la
-\ref{sec:modelo} presenta el modelo físico y su validación; la~\ref{sec:controlador}, el diseño del
-controlador; las~\ref{sec:sintonia} y~\ref{sec:experimentos}, la sintonía y la comparación entre
-lazo abierto y cerrado; y la~\ref{sec:conclusiones} cierra con conclusiones y recomendaciones.
+Las Secciones~\ref{sec:marco}--\ref{sec:modelo} presentan fundamentos, planta y modelo;
+las~\ref{sec:controlador}--\ref{sec:experimentos}, control, sintonía y experimentos;
+la~\ref{sec:conclusiones}, conclusiones y recomendaciones.

@@ -508,6 +508,11 @@ El primer cero aparece con referencias aún de 232,0 / 248,9 / 291,3 RPM. El má
 global de la primera captura ocurrió antes del offset y no puede atribuirse a este.
 [Informe completo y comparación con +3°](../datos/identificacion_acrilico_20_40/control/lotes/perturbacion2_repeticion_20261202/resultados.md).
 
+La síntesis de ambas amplitudes está incorporada en la sección VII, el abstract y las
+conclusiones del artículo. `articulo/perturbaciones.txt` conserva la selección de lotes para
+regenerar cifras y detalles en `articulo/generado/resultados.md`. El artículo compilado
+mantiene cuatro páginas incluidas las referencias; el contexto azul sigue a cargo del grupo.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

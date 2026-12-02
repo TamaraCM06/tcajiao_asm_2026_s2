@@ -13,6 +13,7 @@ versión condensada; la documentación completa está en `docs/04_modelo.md` (mo
 LOTE=entrega_20261202 ./compilar.sh  # tablas solo del lote elegido
 MUESTREO=muestreo_20261202 ./compilar.sh  # añade el lote del extra 20/40 ms
 MUESTREO=muestreo_20261202 REGIONES=regiones_20261202 ./compilar.sh  # añade comparación por regiones
+PERTURBACIONES="perturbacion2_repeticion_20261202 perturbacion3_20261202" ./compilar.sh  # sustituye los lotes de perturbación
 ./compilar.sh --solo-tex # solo LaTeX
 ./compilar.sh --limpiar
 PID=PID_m35_20261130_202202_190141 ./compilar.sh   # elegir el ensayo PID de la Sección VI
@@ -47,3 +48,11 @@ Por omisión `compilar.sh` usa el lote de `lote.txt` (`entrega_20261202`).
 permite consultar el histórico por separado; ese histórico no alimenta las tablas finales. Las capturas movidas se
 localizan por sus rutas nuevas o por su nombre original con `PID=...`. La figura inicial y las
 macros históricas de diseño conservan su evidencia original. Organización y conservación: `docs/03_ejecucion.md` §3.8.
+
+`perturbaciones.txt` selecciona por omisión los dos lotes de perturbación. `PERTURBACIONES`
+permite sustituir esa lista (nombres separados por espacios). En Python se repite
+`--lote-perturbacion <lote>` por cada uno. El generador verifica modelo, sintonía y referencias
+por SHA256, filtra capturas por perfil y mejora, y recalcula métricas desde CSV. No mezcla las
+amplitudes ni presenta el primer retorno a la banda del error previo como recuperación sostenida.
+La síntesis está en la sección VII, el abstract y las conclusiones; el detalle por captura,
+incluido el error previo, queda en `generado/resultados.md`.

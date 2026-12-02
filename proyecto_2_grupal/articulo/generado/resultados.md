@@ -79,6 +79,40 @@ Lote: `regiones_20261202`; referencias fijas del plan.
 
 Referencias reutilizadas, sin alternar modos en el tiempo; comparación descriptiva.
 
+## Perturbación reproducible
+
+Lote: `perturbacion2_repeticion_20261202`; offset 2 grados.
+
+| Condición | n | RPM iniciales | IAE | RMSE | Sesgo |
+|---|---|---|---|---|---|
+| Sin perturbación | 3 | 1973 ± 118 | 248 ± 64 | 103.5 ± 18.0 | -5 ± 11 |
+| Con perturbación | 3 | 1805 ± 135 | 311 ± 52 | 143.0 ± 10.2 | -105 ± 8 |
+
+| Captura | Error previo (RPM) | Máximo posterior (RPM) | Primer retorno (s) | Muestras fuera después | Sesgo posterior (RPM) |
+|---|---|---|---|---|---|
+| lotes/perturbacion2_repeticion_20261202/mejoras/pert2/PID_pert2_m35_20261202_101541_827347_66ba084b.json | -42.8 | 317.7 | 0.28 | 42 | -131.7 |
+| lotes/perturbacion2_repeticion_20261202/mejoras/pert2/PID_pert2_m35_20261202_101804_096114_fca9ddb9.json | -118.1 | 208.4 | 0.04 | 2 | -129.8 |
+| lotes/perturbacion2_repeticion_20261202/mejoras/pert2/PID_pert2_m35_20261202_101843_319492_d52ce8b5.json | -49.8 | 186.3 | 0.12 | 34 | -113.2 |
+
+Retorno = cinco muestras en la banda del error previo; no equivale a error cero ni exige permanencia posterior. Referencias anteriores, RPM iniciales distintas: comparación descriptiva.
+
+## Perturbación reproducible
+
+Lote: `perturbacion3_20261202`; offset 3 grados.
+
+| Condición | n | RPM iniciales | IAE | RMSE | Sesgo |
+|---|---|---|---|---|---|
+| Sin perturbación | 3 | 1973 ± 118 | 248 ± 64 | 103.5 ± 18.0 | -5 ± 11 |
+| Con perturbación | 3 | 1911 ± 97 | 367 ± 22 | 159.1 ± 18.3 | -123 ± 16 |
+
+| Captura | Error previo (RPM) | Máximo posterior (RPM) | Primer retorno (s) | Muestras fuera después | Sesgo posterior (RPM) |
+|---|---|---|---|---|---|
+| lotes/perturbacion3_20261202/mejoras/pert3/PID_pert3_m35_20261202_094700_926677_6a74ea2b.json | -32.0 | 293.5 | 0.42 | 45 | -185.9 |
+| lotes/perturbacion3_20261202/mejoras/pert3/PID_pert3_m35_20261202_094740_242586_3d33a46d.json | -20.5 | 256.5 | 0.14 | 69 | -122.5 |
+| lotes/perturbacion3_20261202/mejoras/pert3/PID_pert3_m35_20261202_094818_754203_67265dd1.json | -75.1 | 470.3 | 0.48 | 41 | -160.9 |
+
+Retorno = cinco muestras en la banda del error previo; no equivale a error cero ni exige permanencia posterior. Referencias anteriores, RPM iniciales distintas: comparación descriptiva.
+
 ## Mejoras (§6.7)
 
 | Condición | n | IAE | RMSE | Sesgo | Extra |
@@ -86,7 +120,8 @@ Referencias reutilizadas, sin alternar modos en el tiempo; comparación descript
 | Ts 20 ms | 3 | 248 ± 64 | 103.5 ± 18.0 | -5 ± 11 | |
 | Ts 40 ms | 3 | 225 ± 24 | 92.1 ± 8.5 | 5 ± 17 | |
 | regiones | 3 | 268 ± 56 | 102.2 ± 8.7 | 13 ± 3 | ver comparación por regiones |
-| perturbacion | 0 | — | — | — | |
+| perturbacion +2 grados | 3 | 311 ± 52 | 143.0 ± 10.2 | -105 ± 8 | ver detalle de retornos |
+| perturbacion +3 grados | 3 | 367 ± 22 | 159.1 ± 18.3 | -123 ± 16 | ver detalle de retornos |
 | antibloqueo | 0 | — | — | — | |
 
 ## Predicción sobre datos nuevos

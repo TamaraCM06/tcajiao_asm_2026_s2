@@ -232,7 +232,7 @@ Cada una se compara contra el PID con las ganancias finales, mismo motor y rampa
 | Identificación semiautomática | `banco.py pid` (barrido y plan sin intervención) + `banco.py modelo` (ajuste y validación separada) + `banco.py predecir` (predice un ensayo de lazo abierto nuevo con la misma ecuación del ajuste; da RMSE y paradas y deja `<captura>_prediccion.png/.json`) | `python banco.py predecir --archivo datos/<captura>.csv` |
 | Periodos de muestreo | Campaña `--muestreo`: 20 y 40 ms, tres capturas nuevas por periodo, ganancias finales congeladas en un plan y orden alternado. Se comparan ganancias finales iguales; Ts cambia la actualización del control, el número de tramas del servo por orden y la detección de plazo a 2·Ts | `--muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones de operación | Dos juegos de ganancias por velocidad: por encima de 1380 RPM [regUmbral] se diseña con τ = 81 ms [regTau] (Kp 5,2 veces mayor [regFactor]); histéresis ±69 RPM; el integral se conserva al cambiar. Comando `PIDG <kp_alta> <ki_alta> <umbral_rpm>` | `--regiones` |
-| Rechazo de perturbaciones | Desde 1,0 s después del inicio de la rampa, el firmware suma +2° al ángulo del PID sin avisarle (≈ +155 RPM/s de roce [pertDelta]); solo con u > 0. Con +5° el freno mínimo (contacto + 5°) ya frena más que la rampa y no hay nada que compensar. Se mide el error máximo y el tiempo de recuperación (§5.6). Comando `PIDX <delta_deg> <inicio_ms>`. La simulación predice que con las ganancias de diseño el error crece ~130 RPM y no vuelve a la banda dentro del frenado: el integral (Ti ≈ 11-16 s) es lento frente a ~2 s; la recuperación depende de Ki (estudio I4) | `--perturbacion 2` |
+| Rechazo de perturbaciones | Desde 1,0 s después del inicio de la rampa, el firmware suma +2° al ángulo del PID sin avisarle (≈ +155 RPM/s de roce [pertDelta]); solo con u > 0. Con +5° el mínimo activo puede superar la desaceleración de la rampa y exigir liberaciones intermitentes del freno. Se mide el error máximo y el tiempo de recuperación (§5.6). Comando `PIDX <delta_deg> <inicio_ms>`. La simulación predice que con las ganancias de diseño el error crece ~130 RPM y no vuelve a la banda dentro del frenado: el integral (Ti ≈ 11-16 s) es lento frente a ~2 s; la recuperación depende de Ki (estudio I4) | `--perturbacion 2` |
 | Antibloqueo simplificado | Si d̂ = (ω[k−5] − ω[k])/(5·Ts) supera c + b·ω + D(θ[k−1]) + 2,65·ω [abK], se libera el freno 143 ms [abLiberacion] sin ejecutar el PID (integral congelado) y luego se reanuda; necesita 6 lecturas válidas nuevas antes de volver a evaluar. No mide deslizamiento vehicular. Comando `PIDA <k_ab> <n> <t_lib_ms>`. Escenario: motor 25 %, rampa 2500 RPM/s, máximo 159°. En simulación no se activa nunca (la planta simulada no decelera más de lo que el modelo explica): una activación en el banco es una caída real no modelada | `--antibloqueo` |
 
 ### Comparación de periodos con ganancias finales
@@ -428,6 +428,35 @@ comprueba el regreso a su banda de ruido durante cinco muestras consecutivas, tr
 significa que salió y no se observó recuperación dentro del tramo, no corrupción del registro.
 Estos indicadores no equivalen necesariamente a volver a error cero. No se requiere intervención
 manual sobre el disco ni reflasheo: la lógica PIDX ya está en el firmware.
+
+### Primera perturbación +2° y exploración +5°
+
+La primera captura de `perturbacion_20261202`, terminada en `60bad132`, es completa:
+203 muestras sin pérdidas ni NaN. El offset de +2° se aplica desde 1,302 s del registro y queda
+registrado en 86 muestras. IAE = 319,6 RPM·s; RMSE = 135,1 RPM; saturación = 0 %.
+El error medio previo es +9,9 RPM; después del inicio de la perturbación, dentro del tramo
+evaluado, es −122,3 RPM y su máximo absoluto es 214,7 RPM. Salió de la banda y no se observó
+recuperación antes de terminar el tramo. Estos datos muestran un efecto apreciable, sin atribuir
+toda la variación a la perturbación a partir de una sola captura. Faltan dos repeticiones de +2°
+para completar el protocolo original.
+
+Por solicitud del usuario se prepara un ensayo exploratorio independiente con +5° totales en
+`perturbacion5_20261202`. Se reduce el máximo PID a 154° para que la suma no supere los 159°
+identificados. Por cambiar el máximo, también cambia Dmax y el perfil normalizado: las referencias
+anteriores a máximo 155° no son una comparación estrictamente equivalente para esta exploración.
+Si se decide hacer una campaña formal de +5°, necesitará controles con máximo 154°.
+
+```bash
+python banco.py control --lote perturbacion5_20261202 --etiqueta pert5 --perturbacion 5 --max-freno 154 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
+```
+
+Hacer primero una captura y revisarla. El ángulo mínimo con acción positiva pasa de 133° a 138°.
+El modelo predice a 1000 RPM unos 654 RPM/s de desaceleración con ese mínimo aplicado, por encima
+de la rampa de 600 RPM/s. Esto no prueba imposibilidad absoluta de control: liberar completamente
+el freno permite reducir el frenado medio, pero puede exigir conmutación intermitente, con la
+dinámica real del servo. La prueba estudia una perturbación más severa y las limitaciones del
+actuador unilateral; no se presupone recuperación completa ni un mejor resultado.
+Se conserva +2° y no se mezclan las repeticiones ni se modifica código para aceptar 160°.
 
 ## 5.8. Archivos, protocolo serie y robustez
 

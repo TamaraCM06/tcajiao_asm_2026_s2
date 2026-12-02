@@ -1,0 +1,62 @@
+{
+  "tipo": "exploratorio_perturbacion5",
+  "ejecucion": "Primero un ensayo y revision antes de repetir.",
+  "comando": "python banco.py control --lote perturbacion5_20261202 --etiqueta pert5 --perturbacion 5 --max-freno 154 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0",
+  "modelo_fecha": "2026-11-30T20:00:18",
+  "sha256_modelo": "41bfe4f497b4e1d68d6ff7480aa24ef90377cfebbc325793a814c2b36fe17379",
+  "sha256_sintonia": "02483edae765640b95cded7052c35d7566fb379ed45a2f4cbe4b0b6377f14786",
+  "perfil": {
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0.0,
+    "tf_s": 0.2100371920198976,
+    "c": 85.4584879113244,
+    "b": 0.09063439382498807,
+    "dmax": 2301.1341120434663,
+    "puntos": [
+      [
+        133.0,
+        0.06922044295888713
+      ],
+      [
+        135.0,
+        0.10632736396001748
+      ],
+      [
+        140.0,
+        0.2750513084140125
+      ],
+      [
+        145.0,
+        0.45343778426117587
+      ],
+      [
+        150.0,
+        0.7351525719352132
+      ],
+      [
+        154.0,
+        1.0
+      ]
+    ],
+    "liberado": 90,
+    "ts": 0.02,
+    "pendiente": 600,
+    "max_freno": 154.0
+  },
+  "mejoras": {
+    "perturbacion": {
+      "grados": 5.0,
+      "inicio_ms": 1000.0
+    }
+  },
+  "angulo_total_maximo_deg": 159,
+  "minimo_activo_con_offset_deg": 138,
+  "desaceleracion_modelada_minimo_activo_a1000rpm": 653.7202604493386,
+  "limitaciones": [
+    "Es una condicion distinta del lote +2 grados: offset +5 y maximo PID 154 en vez de 155.",
+    "No existe aun un grupo de referencia con el mismo perfil a maximo 154; no presentar como comparacion controlada.",
+    "Con el freno aplicado, el minimo activo puede exceder la rampa; el control podria requerir liberaciones intermitentes.",
+    "La perturbacion es una orden angular, no una medicion de fuerza o par."
+  ]
+}

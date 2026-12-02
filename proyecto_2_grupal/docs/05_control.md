@@ -476,12 +476,37 @@ de +3°. El nuevo plan mantiene modelo, ganancias, motor 35 %, rampa 600 RPM/s, 
 máximo PID 155° e inicio a 1000 ms desde la rampa; cambia únicamente el offset a +2°
 (máximo total 157°). Tres ejecuciones individuales, revisar la primera antes de continuar.
 Las tres referencias sin perturbación siguen identificadas por ruta y SHA256 en el plan.
-No hay resultados todavía ni se presupone recuperación sostenida. La selección de amplitud
+El lote ya contiene tres capturas completas y analizadas. La selección de amplitud
 es posterior a la observación de +3° y debe declararse al comparar ambos lotes.
 
 ```bash
 python banco.py control --lote perturbacion2_repeticion_20261202 --etiqueta pert2 --perturbacion 2 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0
 ```
+
+### Resultado de la nueva repetición +2°
+
+Las tres capturas tienen 197, 208 y 182 muestras completas, sin NaN, líneas inválidas ni
+vencimientos perdidos; CSV contrastados con sus seriales. Perfiles y offset coinciden con
+el plan. Media ± desviación estándar: RPM inicial 1805 ± 135, IAE 311,4 ± 51,8 RPM·s,
+RMSE 143,0 ± 10,2 RPM y sesgo −105,1 ± 7,6 RPM. El tiempo al primer cero desde la rampa
+es 2,58 ± 0,26 s. Las referencias sin perturbación tienen IAE 248,0 ± 64,4 RPM·s y
+RMSE 103,5 ± 18,0 RPM; el lote +3°, 366,9 ± 21,9 RPM·s y 159,1 ± 18,3 RPM.
+La comparación es descriptiva: difieren RPM iniciales, orden temporal y amplitud; no se
+seleccionan ganancias nuevas ni se afirma superioridad estadística de +2°.
+
+Los retornos a banda de error previo son 0,28 / 0,04 / 0,12 s; después hay 42 / 2 / 34
+muestras fuera. El segundo ensayo permanece el 95,6 % del tramo posterior dentro de esa
+banda, pero su error previo era −118,1 RPM. Recuperar ese nivel no equivale a seguir la
+referencia; tras dos salidas a 2,662 y 2,682 s vuelve a la banda hasta el fin evaluado.
+Los otros dos mantienen desviación al final. No se demuestra recuperación robusta del
+seguimiento en las tres repeticiones.
+
+La orden normalizada permanece positiva después del escalón: sigue aplicado el offset.
+Su promedio total baja en los ensayos 1 y 3 y sube en el 2; no se debe confundir el total
+con la contribución correctora del PI, pues la anticipación aumenta al bajar las RPM.
+El primer cero aparece con referencias aún de 232,0 / 248,9 / 291,3 RPM. El máximo error
+global de la primera captura ocurrió antes del offset y no puede atribuirse a este.
+[Informe completo y comparación con +3°](../datos/identificacion_acrilico_20_40/control/lotes/perturbacion2_repeticion_20261202/resultados.md).
 
 ## 5.8. Archivos, protocolo serie y robustez
 

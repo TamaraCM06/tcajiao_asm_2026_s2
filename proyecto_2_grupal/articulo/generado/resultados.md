@@ -57,8 +57,8 @@ TS40: Kp=0.00347449, Ki=0.000209939, Kd=0, Tf=210.037 ms.
 
 | Ts (ms) | n | RPM iniciales | IAE | RMSE | Frenado (s) | Cruces | Saturación (%) | Δt observado mín–máx (ms) |
 |---|---|---|---|---|---|---|---|---|
-| 20 | 0 | — | — | — | — | — | — | — |
-| 40 | 0 | — | — | — | — | — | — | — |
+| 20 | 3 | 1973 ± 118 | 248 ± 64 | 103.5 ± 18.0 | 3.23 ± 0.28 | 1.0 ± 0.0 | 0.8 ± 0.7 | 19.986–20.384 |
+| 40 | 3 | 1961 ± 87 | 225 ± 24 | 92.1 ± 8.5 | 3.20 ± 0.17 | 0.7 ± 0.6 | 0.0 ± 0.0 | 39.994–40.372 |
 
 Medias ± desviación; comprobar las RPM iniciales antes de atribuir diferencias al periodo.
 
@@ -66,8 +66,8 @@ Medias ± desviación; comprobar las RPM iniciales antes de atribuir diferencias
 
 | Condición | n | IAE | RMSE | Sesgo | Extra |
 |---|---|---|---|---|---|
-| Ts 20 ms | 0 | — | — | — | |
-| Ts 40 ms | 0 | — | — | — | |
+| Ts 20 ms | 3 | 248 ± 64 | 103.5 ± 18.0 | -5 ± 11 | |
+| Ts 40 ms | 3 | 225 ± 24 | 92.1 ± 8.5 | 5 ± 17 | |
 | regiones | 0 | — | — | — | |
 | perturbacion | 0 | — | — | — | |
 | antibloqueo | 0 | — | — | — | |

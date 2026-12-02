@@ -82,7 +82,7 @@ ni se modifican los originales. «Listo» indica evidencia en el repositorio, no
 | §2.6: menor tiempo no demuestra mejor ABS | No aplica código | Sección 07 | listo |
 | §3: demostración en vivo y explicación del sistema | Capturas y pruebas acreditan ejecución; falta defensa | Guion de esta página y documentación | falta medir: demostración en vivo y verificación de protecciones |
 | §4.1: antibloqueo simplificado | `antibloqueo_libera`, PIDA | `docs/05_control.md` §5.7 | falta medir: activaciones y comparación específica; tocar con la mano no cuenta |
-| §4.2: comparación de periodos | A/F históricos a 20/40 ms; 2 capturas por caso | Históricos y §5.7 | falta medir/texto: comparación con ganancias finales y análisis de la mejora |
+| §4.2: comparación de periodos | Lote `muestreo_20261202`: 3/3 a 20 ms y 3/3 a 40 ms, ganancias finales iguales | `resultados.md` y `docs/05_control.md` §5.7 | listo en implementación, datos y análisis; falta demostrarlo en defensa |
 | §4.3: regiones | `actualizar_region`, PIDG | §5.7 | falta medir y texto comparativo |
 | §4.4: perturbación reproducible | PIDX y métrica de recuperación | §5.7 | falta medir y texto; intervención manual no fue protocolo reproducible |
 | §4.5: identificación semiautomática y predicción nueva | Adquisición/ajuste; predicción de LA terminado en `3b0bba8f` | `resultados.md`, §5.5: RMSE 6,8 %, tiempos 3,30/3,08 s | listo en código/datos/análisis; demostrar el flujo en defensa |

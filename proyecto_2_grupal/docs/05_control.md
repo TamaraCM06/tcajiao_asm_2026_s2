@@ -230,7 +230,7 @@ Cada una se compara contra el PID con las ganancias finales, mismo motor y rampa
 | Mejora | Cómo funciona | Cómo se corre |
 |---|---|---|
 | Identificación semiautomática | `banco.py pid` (barrido y plan sin intervención) + `banco.py modelo` (ajuste y validación separada) + `banco.py predecir` (predice un ensayo de lazo abierto nuevo con la misma ecuación del ajuste; da RMSE y paradas y deja `<captura>_prediccion.png/.json`) | `python banco.py predecir --archivo datos/<captura>.csv` |
-| Periodos de muestreo | Campaña `--muestreo`: 20 y 40 ms, tres capturas nuevas por periodo, ganancias finales congeladas en un plan y orden alternado. El modelo nominal predice casi el mismo polo dominante (1,39 s frente a 1,40 s); las diferencias medibles vienen de la trama repetida del servo y la detección de plazo a 2·Ts | `--muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
+| Periodos de muestreo | Campaña `--muestreo`: 20 y 40 ms, tres capturas nuevas por periodo, ganancias finales congeladas en un plan y orden alternado. Se comparan ganancias finales iguales; Ts cambia la actualización del control, el número de tramas del servo por orden y la detección de plazo a 2·Ts | `--muestreo --lote muestreo_20261202 --ganancias-de entrega_20261202` |
 | Regiones de operación | Dos juegos de ganancias por velocidad: por encima de 1380 RPM [regUmbral] se diseña con τ = 81 ms [regTau] (Kp 5,2 veces mayor [regFactor]); histéresis ±69 RPM; el integral se conserva al cambiar. Comando `PIDG <kp_alta> <ki_alta> <umbral_rpm>` | `--regiones` |
 | Rechazo de perturbaciones | Desde 1,0 s después del inicio de la rampa, el firmware suma +2° al ángulo del PID sin avisarle (≈ +155 RPM/s de roce [pertDelta]); solo con u > 0. Con +5° el freno mínimo (contacto + 5°) ya frena más que la rampa y no hay nada que compensar. Se mide el error máximo y el tiempo de recuperación (§5.6). Comando `PIDX <delta_deg> <inicio_ms>`. La simulación predice que con las ganancias de diseño el error crece ~130 RPM y no vuelve a la banda dentro del frenado: el integral (Ti ≈ 11-16 s) es lento frente a ~2 s; la recuperación depende de Ki (estudio I4) | `--perturbacion 2` |
 | Antibloqueo simplificado | Si d̂ = (ω[k−5] − ω[k])/(5·Ts) supera c + b·ω + D(θ[k−1]) + 2,65·ω [abK], se libera el freno 143 ms [abLiberacion] sin ejecutar el PID (integral congelado) y luego se reanuda; necesita 6 lecturas válidas nuevas antes de volver a evaluar. No mide deslizamiento vehicular. Comando `PIDA <k_ab> <n> <t_lib_ms>`. Escenario: motor 25 %, rampa 2500 RPM/s, máximo 159°. En simulación no se activa nunca (la planta simulada no decelera más de lo que el modelo explica): una activación en el banco es una caída real no modelada | `--antibloqueo` |
@@ -271,6 +271,49 @@ MUESTREO=muestreo_20261202 articulo/compilar.sh
 `MUESTREO` selecciona únicamente las filas del extra. El generador también acepta
 `--lote-muestreo muestreo_20261202`. La lectura exige perfiles coincidentes y no mezcla periodos
 con ganancias originales del modelo, simulaciones o mejoras activas.
+
+### Resultado del lote `muestreo_20261202`
+
+Se completaron tres repeticiones a 20 ms y tres a 40 ms, en el orden previsto. Los seis JSON
+coinciden con el modelo y las ganancias congelados en `plan_muestreo.json`; se recalcularon las
+métricas desde los CSV y coinciden con las guardadas. Todas las capturas cierran por
+`disco_detenido`, sin pérdidas de muestras, líneas inválidas ni errores seriales.
+
+| Medida (media ± desviación) | 20 ms | 40 ms |
+|---|---|---|
+| RPM al comenzar la rampa | 1973 ± 118 | 1961 ± 87 |
+| IAE (RPM·s) | 248 ± 64 | 225 ± 24 |
+| RMSE (RPM) | 103,5 ± 18,0 | 92,1 ± 8,5 |
+| Tiempo de frenado (s) | 3,23 ± 0,28 | 3,20 ± 0,17 |
+| Cruces fuera de banda | 1 en cada repetición | 1, 0, 1 |
+| Saturación registrada (%) | 0,80 ± 0,70 | 0 en las tres |
+| Δt observado (ms), extremos de los CSV | 19,986–20,384 | 39,994–40,372 |
+
+En este lote, 40 ms reduce el IAE medio aproximadamente un 9,5 %, y también reduce el RMSE y
+la dispersión observada de IAE y tiempo de frenado. Ambos periodos ejecutan y cierran sin
+fallos de plazo. Las RPM medias son próximas, pero siguen variando entre capturas; con solo
+tres repeticiones no se afirma superioridad estadística ni estabilidad global. El promedio de
+20 ms está influido por su tercer ensayo (IAE 322 RPM·s), que comienza a 2105 RPM; no se elimina
+ese ensayo. A 40 ms se registran la mitad de muestras, lo que limita la detección de
+picos y saturaciones breves y debe considerarse al interpretar las diferencias.
+
+La espera configurada de 300 ms se ejecuta en el primer instante de muestreo elegible: el
+control empieza cerca de 0,302 s a 20 ms y 0,322 s a 40 ms. Ese desplazamiento de una muestra
+es consecuencia del periodo, no una espera adicional configurada. Una captura de cada periodo
+contiene NaN después del tramo evaluado (cinco muestras a 20 ms y dos a 40 ms); se conservan
+sin interpolar y no alteran las métricas anteriores.
+
+Con el modelo nominal y las ganancias finales, la linealización PI con anticipación da polos
+z = 0,9987; 0,9781; 0,9367 a 20 ms, y 0,9974; 0,9559; 0,8794 a 40 ms. Ambos conjuntos están
+dentro del círculo unidad; es una predicción local del modelo, compatible con que los seis
+ensayos completaran el seguimiento. El tiempo de respuesta más lento identificado, 420 ms,
+abarca aproximadamente 21 muestras a 20 ms y 10,5 a 40 ms. Son razones para que ambos periodos
+sean candidatos viables, sin resolver la dinámica rápida del freno ni los efectos del ruido.
+
+La comparación cubre el extra de implementar dos periodos y analizar su desempeño experimental,
+sujeto a demostración y evaluación del profesor. No sustituye la comparación final previa a dos
+velocidades: aquella sigue documentada a 20 ms. Adoptar 40 ms como configuración final para todo
+el rango requeriría validarlo también a la otra velocidad.
 
 ## 5.8. Archivos, protocolo serie y robustez
 

@@ -249,7 +249,9 @@ LOTE=entrega_20261202 articulo/compilar.sh
 El enunciado §2.6 pide tres repeticiones para cada combinación de modo y velocidad:
 PID 35 %, LA 35 %, PID 25 %, LA 25 %: 12 capturas compatibles en total. Las tres repeticiones
 por variante de sintonía son una decisión adicional del grupo, no esa exigencia del enunciado.
-El generador usa solo el lote seleccionado para las tablas; sin `LOTE` genera el histórico.
+El generador usa solo el lote seleccionado para las tablas. `articulo/compilar.sh` lee
+`articulo/lote.txt` por omisión; `LOTE=...` permite sustituirlo. Ejecutar el generador Python
+sin `--lote` consulta el histórico por separado.
 La figura del primer PID y las macros históricas de diseño siguen usando la evidencia inicial.
 
 ### Qué se puede eliminar

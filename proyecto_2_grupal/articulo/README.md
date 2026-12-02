@@ -40,6 +40,8 @@ se recompila y el texto se actualiza solo. Una cifra nueva en el texto requiere 
 | `generar.py` | Datos → macros, tablas y figuras |
 | `figuras/` | Foto del banco (CONTEXTO de la Sección III) |
 
-Sin `LOTE`, las tablas usan solo el histórico, sin sumar lotes nuevos. Las capturas movidas se
+Por omisión `compilar.sh` usa el lote de `lote.txt` (`entrega_20261202`).
+`LOTE=otro ./compilar.sh` permite seleccionar otra sesión. El generador Python sin `--lote`
+permite consultar el histórico por separado; ese histórico no alimenta las tablas finales. Las capturas movidas se
 localizan por sus rutas nuevas o por su nombre original con `PID=...`. La figura inicial y las
 macros históricas de diseño conservan su evidencia original. Organización y conservación: `docs/03_ejecucion.md` §3.8.

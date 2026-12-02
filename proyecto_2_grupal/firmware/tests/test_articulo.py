@@ -25,6 +25,10 @@ touch "$destino/articulo.pdf" "$destino/articulo.log"
 ''',
         'bibtex': '#!/bin/sh\nexit 0\n',
         'pdfinfo': '#!/bin/sh\necho "Pages: 4"\n',
+        'rsvg-convert': '#!/bin/sh\nexit 0\n',
+        'python_articulo': '''#!/bin/sh
+if [ "$1" = generar.py ]; then printf '%s\\n' "$@" > "$TRACE_ARTICULO"; fi
+''',
     }
     for nombre, contenido in programas.items():
         ruta = binarios / nombre
@@ -35,3 +39,11 @@ touch "$destino/articulo.pdf" "$destino/articulo.log"
                                capture_output=True, text=True)
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
     assert '4 páginas' in resultado.stdout and '0 pendientes' in resultado.stdout
+    (articulo / 'lote.txt').write_text('lote_elegido\n')
+    entorno = dict(os.environ, PATH=str(binarios) + os.pathsep + os.environ['PATH'],
+                   PYTHON=str(binarios / 'python_articulo'), TRACE_ARTICULO=str(tmp_path / 'argumentos.txt'))
+    entorno.pop('LOTE', None)
+    resultado = subprocess.run(['bash', str(articulo / 'compilar.sh')], env=entorno,
+                               capture_output=True, text=True)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert (tmp_path / 'argumentos.txt').read_text().splitlines()[-2:] == ['--lote', 'lote_elegido']

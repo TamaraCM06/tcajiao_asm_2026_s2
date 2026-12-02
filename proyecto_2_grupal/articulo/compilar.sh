@@ -14,6 +14,10 @@ export SOURCE_DATE_EPOCH=0 FORCE_SOURCE_DATE=1
 AUX=../salidas/articulo
 ARTICULO=$(pwd)
 GEN=generado
+LOTE_ARTICULO=${LOTE:-}
+if [[ -z "${LOTE+x}" && -f lote.txt ]]; then
+    IFS= read -r LOTE_ARTICULO < lote.txt
+fi
 
 if [[ "${1:-}" == "--limpiar" ]]; then
     rm -rf "$AUX" "$GEN"
@@ -34,7 +38,7 @@ buscar_python() {
 
 if [[ "${1:-}" != "--solo-tex" ]]; then
     echo "==> Valores, tablas y figuras desde datos/"
-    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE:+--lote "$LOTE"}
+    "$(buscar_python)" generar.py --campana "${CAMPANA:-identificacion_acrilico_20_40}" ${PID:+--pid "$PID"} ${LOTE_ARTICULO:+--lote "$LOTE_ARTICULO"}
     echo "==> Esquema de conexiones (SVG -> PDF)"
     rsvg-convert -f pdf -o "$GEN/conexiones.pdf" ../docs/conexiones_esp32.svg
 fi

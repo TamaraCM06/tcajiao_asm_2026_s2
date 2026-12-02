@@ -603,6 +603,31 @@ muestras de liberación a 90° y u = 0, y reanudación del PID unos 160 ms despu
 Las tres activadas dan IAE 209,2 ± 8,8 RPM·s y RMSE 93,9 ± 6,0 RPM; falta el tercer
 control desactivado antes de cerrar la comparación. Queda solo `ab_no` en el orden del plan. [Revisión por captura](../datos/identificacion_acrilico_20_40/control/lotes/antibloqueo_rampa600_20261202/resultados.md).
 
+### Cierre de la comparación de antibloqueo (3/3 por modo)
+
+El último control `7a3a5bb3` está completo: 220 filas sin NaN ni pérdidas, con el mismo
+perfil y sin mejora activa. Queda completo el orden `ab, ab_no, ab_no, ab, ab, ab_no`.
+Las seis capturas suman 1362 filas verificadas contra los seriales; solo hay diez lecturas
+RPM NaN en dos activados, todas después del primer cero y fuera del intervalo evaluado.
+
+| Modo (n = 3) | RPM inicial | IAE (RPM·s) | RMSE (RPM) | Tiempo al primer cero (s) |
+|---|---:|---:|---:|---:|
+| Desactivado | 1929 ± 55 | 189,7 ± 3,7 | 81,9 ± 5,0 | 3,19 ± 0,12 |
+| Activado | 1895 ± 105 | 209,2 ± 8,8 | 93,9 ± 6,0 | 3,03 ± 0,18 |
+
+Media ± desviación estándar muestral. Una activación en cada habilitado, ninguna en los
+controles; liberación ordenada a 90° y u = 0 durante ocho muestras, seguida de reanudación.
+Los umbrales se superan en las tres ventanas reconstruidas. Se demuestra la función del
+detector, no bloqueo físico: la causa de las caídas no se aisló del ruido y error de modelo.
+El IAE medio sube aproximadamente 10 % y el RMSE 15 % al habilitarlo. El menor tiempo al
+primer cero no demuestra ventaja; difieren RPM iniciales y dispersión. No se adopta como
+mejora del seguimiento principal ni se ajusta el umbral para favorecer resultados.
+La selección del escenario se basó en referencias antiguas y se declara como limitación.
+[Informe completo](../datos/identificacion_acrilico_20_40/control/lotes/antibloqueo_rampa600_20261202/resultados.md).
+La comparación está incorporada en el abstract, sección VII y conclusiones del artículo;
+`articulo/antibloqueo.txt` fija el lote para regenerar macros y `generado/resultados.md`.
+El PDF mantiene cuatro páginas incluidas las referencias; no se modificó el firmware.
+
 ## 5.8. Archivos, protocolo serie y robustez
 
 Capturas históricas en `datos/<campaña>/control/historico/<fecha>/`; las nuevas se organizan

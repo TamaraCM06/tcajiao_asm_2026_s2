@@ -4,7 +4,7 @@
 #      ./compilar.sh --solo-tex (no vuelve a leer los datos)
 #      ./compilar.sh --limpiar  (borra auxiliares y generados)
 # Requiere Python con numpy y matplotlib (el de ESP-IDF sirve), rsvg-convert (librsvg) y una
-# distribución TeX con pdflatex, bibtex, IEEEtran y tikz. Variables: PYTHON, CAMPANA, PID.
+# distribución TeX con pdflatex, bibtex, IEEEtran, tikz y newunicodechar. Variables: PYTHON, CAMPANA, PID.
 set -euo pipefail
 cd "$(dirname "$0")"
 

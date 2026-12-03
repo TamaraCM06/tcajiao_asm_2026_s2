@@ -8,13 +8,15 @@ MATLAB. Instalación y flasheo: [ejecución, capturas y gráficas](03_ejecucion.
 
 - Firmware actual flasheado (`python banco.py flashear`).
 - ENA del L298N sin jumper, servo con su fuente de 5 V, todos los GND unidos ([conexiones](01_conexiones.md)).
-- Disco fijo y protegido; goma sin rozar en la posición liberada (girar el disco a mano).
+- Verificar fijación y protección del disco antes de la prueba; la pastilla debe quedar sin rozar
+  en la posición liberada (comprobar con el motor desconectado). El estado documentado de las
+  protecciones físicas está en [montaje](01_conexiones.md#protecciones-documentadas-y-límites).
 - Ninguna otra consola o monitor abierto en el puerto.
 
 ## 1. Campaña: `python banco.py pid`
 
 El disco empieza a moverse por sí solo a 18,5 % de motor. Para la campaña se usa 20–40 %,
-porque se observaron medidas irregulares a 42,5 %. La goma empieza a tocar a 133° y 159°
+porque se observaron medidas irregulares a 42,5 %. La pastilla de esponja empieza a tocar a 133° y 159°
 es el último ángulo antes de que el montaje prense el disco. Los porcentajes
 son ciclos de trabajo PWM, medidos con la fuente usada en esas pruebas. Mantener su tensión
 durante la campaña. Estos rangos se aplican a la campaña; el firmware conserva 0–100 % y 0–180°
@@ -135,15 +137,16 @@ D(θ) = 0 para θ < θ_contacto;  D monótona no decreciente por tramos en [θ_c
    entre 80 y 106 RPM [caidaUltimaMin/Max] aunque el sensor podría medir hasta 30 RPM
    (timeout de 100 ms, 20 ranuras) [rpmMinSensor].
 3. **Freno, mapa estático.** La zapata ejerce fricción seca `τ_f = μ·N(θ)·r_z`. N = 0 hasta que la
-   goma toca: zona muerta de 43° desde el liberado [servoGradosContacto]. La fricción seca no depende
+   pastilla toca: zona muerta de 43° desde el liberado [servoGradosContacto]. La fricción seca no depende
    de la velocidad, así que `D` depende solo de θ: un mismo D ajusta ambos niveles y la validación
    tiene errores relativos parecidos en los dos (7-11 %). La pendiente de D crece de 43 a 147 RPM/s
-   por grado [pendIni, pendFin] (la goma se endurece al comprimirse); una recta se aleja hasta
+   por grado [pendIni, pendFin], compatible con una relación fuerza–compresión no lineal de la
+   pastilla, sin medición directa de fuerza; una recta se aleja hasta
    249 RPM/s (24 %) a 145° [linDesvMax, linDesvRel, linDesvAng]. Por eso D es una tabla monótona por
    tramos y no una ganancia.
 4. **Freno, dinámica.** El primer orden agrupa el viaje del servo (hoja de datos MG90S: 0,1 s/60° sin
    carga → 72 ms hasta el contacto y 115 ms hasta 159° [servoViajeContacto, servoViajeMax]), la
-   compresión de la goma y la ventana del estimador (una vuelta: 29 ms en el nivel alto, 91 ms en el
+   compresión de la esponja y la ventana del estimador (una vuelta: 29 ms en el nivel alto, 91 ms en el
    bajo [vueltaAlto, vueltaBajo]). τ_alto no queda resuelto (banda < 5·Ts) y es compatible con el
    viaje del servo; τ_bajo = 420 ms no se explica con esos efectos (suman ≤ ~200 ms) y los datos no
    permiten atribuir el resto.
@@ -194,6 +197,6 @@ no es observable a este Ts.
 
 ## Qué entregar
 
-La carpeta completa `datos/<campaña>/` (con `modelo/`), una nota con cualquier cosa rara (la goma se
+La carpeta completa `datos/<campaña>/` (con `modelo/`), una nota con cualquier cosa rara (la pastilla se
 movió, la fuente se apagó, un ensayo repetido) y un commit propio (`datos: <campaña>`). Si un ensayo
 queda `completo = no`, el índice dice el motivo; volver a correr la campaña lo repite.

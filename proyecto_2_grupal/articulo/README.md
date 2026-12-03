@@ -1,12 +1,15 @@
 # Artículo IEEE del Proyecto 2
 
 Documento LaTeX (IEEEtran, dos columnas, ≤ 4 páginas con referencias, abstract en inglés). Es la
-versión condensada; la documentación completa está en `docs/04_modelo.md` (modelo) y `docs/05_control.md` (control). Recuadros en el PDF, que se buscan antes de entregar:
+versión condensada; la documentación completa está en `docs/04_modelo.md` (modelo) y
+`docs/05_control.md` (control). El contexto de materiales y fijación aportado por el grupo ya está
+integrado, con dimensiones nominales y límites de las protecciones documentadas. La fotografía
+del montaje está incorporada.
 
-- **PENDIENTE** (naranja): falta un resultado del banco. `\reservar{alto}{...}` ocupa el alto de la
-  tabla o figura que vendrá, para que el conteo de páginas sea real; se reemplaza solo cuando
-  `generar.py` crea el archivo (`\IfFileExists`).
-- **CONTEXTO** (azul): texto que agrega el grupo (materiales, medidas, protecciones y evolución del montaje); la fotografía ya está incorporada.
+Las tablas y figuras de resultados se incluyen desde `generado/`. Las fuentes conservan
+recuadros de reserva como alternativa si falta un archivo generado; no son pendientes activos
+cuando la tabla o figura existe. El PDF de entrega debe carecer de recuadros **PENDIENTE** o
+**CONTEXTO**, citas indefinidas y referencias `??`, y conservar el máximo de cuatro páginas.
 
 ```bash
 ./compilar.sh            # datos -> generado/ -> articulo.pdf
@@ -20,12 +23,13 @@ ANTIBLOQUEO=antibloqueo_rampa600_20261202 ./compilar.sh  # sustituye la comparac
 PID=PID_m35_20261130_202202_190141 ./compilar.sh   # elegir el ensayo PID de la Sección VI
 ```
 
-**Ningún número se escribe a mano en el `.tex`.** `generar.py` lee la campaña
+**Los resultados numéricos se derivan de los datos.** Las dimensiones nominales y los materiales
+proceden del contexto del grupo, descrito en `docs/01_conexiones.md`. `generar.py` lee la campaña
 (`datos/identificacion_acrilico_20_40/`: `indice.csv`, `niveles.json`, `modelo/`, `control/`) y
 escribe en `generado/` las macros (`valores.tex`), las tablas y las figuras. Si cambian los datos,
 se recompila y el texto se actualiza solo. Una cifra nueva en el texto requiere una macro nueva en
 `generar.py`. Necesita Python con numpy y matplotlib (`compilar.sh` usa el de ESP-IDF si existe),
-`rsvg-convert`, `pdflatex`, `bibtex`, IEEEtran y TikZ. Los auxiliares quedan en
+`rsvg-convert`, `pdflatex`, `bibtex`, IEEEtran, TikZ y `newunicodechar`. Los auxiliares quedan en
 `../salidas/articulo/`; `generado/` y `articulo.pdf` se versionan para compilar sin Python.
 
 | Ruta | Contenido |

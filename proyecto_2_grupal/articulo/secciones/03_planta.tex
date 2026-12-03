@@ -2,20 +2,26 @@
 % registro de velocidad. Detalle: docs/01_conexiones.md (pinout y esquema) y docs/05 §1.
 \section{Construcción de la planta}
 \label{sec:planta}
-El banco (Fig.~\ref{fig:maqueta}) usa un motor CD de 12~V con puente L298N (PWM de 1~kHz),
-un servo MG90S con zapata (liberado a \liberado°), una horquilla LM393 y un ESP32. El esquema y
-pinout están en el repositorio. Tras cortar el motor en marcha libre, solo frena la zapata.
-El ESP32 estima velocidad con los últimos \ranuras{} intervalos ópticos de una vuelta;
-sin pulsos durante \timeoutSensor~ms reporta cero. La PC configura motor, rampa y máximo;
-el CSV conserva referencia, velocidad, error y acción. El firmware limita el impulso a 60~s,
-corta el motor antes de frenar y libera ante fallas.
+El banco (Fig.~\ref{fig:maqueta}) reúne un ESP32, un motor AD3330 de 12~V con L298N
+(PWM de 1~kHz), una horquilla LM393 y un MG90S con pastilla de esponja, liberada a \liberado°.
+El disco de acrílico tiene dimensiones nominales de diseño de 120~mm de diámetro y 1,5~mm
+de espesor, con \ranuras{} muescas y cinta negra en la zona de lectura para obtener contraste.
+Se fija con silicón a la rueda intermedia AD48496 del eje del motor. La base y los soportes son
+de MDF de 3~mm, encastrados y reforzados con silicón. Se mantuvo el acople directo por
+simplicidad; el menor espesor frente al MDF inicial facilita el paso por la horquilla, y la
+esponja aplica el freno sobre una cara maciza. Un disco auxiliar de MDF en la cara opuesta sirve
+de contrapeso para reducir el tambaleo, sin cuantificar su efecto. El grupo confirma la fijación;
+no se documentan una guarda física ni protecciones eléctricas adicionales.
 
-\contexto{Completar materiales y medidas del disco y la pastilla, protecciones y motivos del
-cambio desde el montaje de la Tarea~2. Fotografías ya incorporadas.}
+Tras cortar el motor en marcha libre, solo frena la pastilla. El ESP32 estima velocidad con
+\ranuras{} intervalos ópticos; sin pulsos durante \timeoutSensor~ms reporta cero. La PC configura
+motor, rampa y máximo; el CSV conserva referencia, velocidad, error y acción. El ensayo PID limita
+el PWM del motor al 40\,\%; el firmware corta el impulso a 60~s y libera ante fallas. El esquema
+y pinout están en el repositorio.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.85\linewidth]{maqueta_freno.jpeg}
+\includegraphics[width=0.65\linewidth]{maqueta_freno.jpeg}
 \caption{Montaje del disco y el servomotor con la pastilla de freno; fotografía del grupo.}
 \label{fig:maqueta}
 \end{figure}

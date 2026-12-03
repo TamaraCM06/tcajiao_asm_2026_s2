@@ -24,7 +24,7 @@ flowchart LR
 
     subgraph banco["Banco"]
         direction LR
-        servo["<b>MG90S</b><br/>brazo con goma"]
+        servo["<b>MG90S</b><br/>pastilla de esponja"]
         puente["<b>L298N</b><br/>puente H"]
         motorcd["<b>Motor CD</b>"]
         disco(("<b>Disco</b><br/>20 ranuras"))

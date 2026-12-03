@@ -1,7 +1,7 @@
 # Guía del banco: probar todo y confirmar que funciona
 
 Uso interno. Verificar la rama de trabajo del grupo antes de empezar. Desde `proyecto_2_grupal`, con la placa conectada
-(agrega `-p <puerto>` si hay más de una). Cada ensayo pide **Enter**: antes, disco detenido y goma
+(agrega `-p <puerto>` si hay más de una). Cada ensayo pide **Enter**: antes, disco detenido y pastilla
 sin rozar.
 
 Sesiones nuevas: usar el mismo `--lote entrega_20261202` durante sintonía, comparación y mejoras.

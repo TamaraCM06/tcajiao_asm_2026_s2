@@ -1,6 +1,7 @@
 """Genera los valores, tablas y figuras del artículo desde los datos versionados.
 
-Todo número del artículo sale de aquí: nada se escribe a mano en el .tex. Lee la campaña de
+Los resultados numéricos del artículo salen de aquí; los materiales y dimensiones nominales
+se documentan por separado con el contexto del grupo. Lee la campaña de
 identificación (indice.csv, niveles.json, modelo/) y los ensayos de control (control/), y escribe
 en generado/: valores.tex (macros), tablas *.tex y figuras *.pdf.
 

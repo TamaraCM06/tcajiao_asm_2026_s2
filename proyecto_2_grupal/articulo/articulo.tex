@@ -1,7 +1,7 @@
 % Proyecto Grupal 2 (CE 1110): artículo IEEE del banco de frenado con PID digital.
 % Cada sección vive en secciones/NN_*.tex. Compilar con ./compilar.sh.
-% Todos los números salen de generado/valores.tex (generar.py). Falta de datos: \pendiente{...};
-% contexto que debe escribir el grupo: \contexto{...}.
+% Los resultados salen de generado/valores.tex (generar.py); el contexto fisico lo aporta el grupo.
+% Los recuadros de reserva solo se usan si faltan datos: no deben aparecer en el PDF de entrega.
 \documentclass[journal]{IEEEtran}
 \IfFileExists{spanish.ldf}
   {\usepackage[spanish,es-noshorthands,es-tabla]{babel}}
@@ -11,6 +11,10 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+% Mantiene grados y guiones de las tablas con las mismas formas en pdfLaTeX y XeTeX.
+\usepackage{newunicodechar}
+\newunicodechar{°}{\ensuremath{^\circ}}
+\newunicodechar{—}{\textemdash}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,array}
 \usepackage{graphicx}

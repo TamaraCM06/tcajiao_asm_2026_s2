@@ -92,6 +92,8 @@ El proyecto debe seguir los siguientes aspectos de desarrollo colaborativo en gi
 
    ![Git workflow](img/git_workflow.png)
 
+   <!-- Imagen extraída de la página 5 del PDF original Proyectos_ASM_Proyecto_Grupal2_v7.pdf. -->
+
    *Figura 2: Git workflow*
 
    Adicionalmente se coloca este [enlace](https://nvie.com/posts/a-successful-git-branching-model/) recomendado.

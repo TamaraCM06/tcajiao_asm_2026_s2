@@ -150,5 +150,10 @@ seguimiento. Frenar antes, por sí solo, no demuestra mejor control».
 Si algo difiere en vivo, conservar la captura y revisar JSON/serial; una captura anterior explica
 lo ya medido, pero no sustituye la demostración funcional. Priorizar lo básico si falta tiempo.
 
-Pendientes de entrega: contexto del montaje y protecciones, defensa e integración final en Git.
+El contexto del montaje ya está incorporado, incluida la fijación con silicón confirmada por el
+grupo y el contrapeso de MDF en la cara opuesta. Para el cierre quedan la demostración, comprobar
+la protección de partes móviles y crear la etiqueta de entrega, a cargo del usuario. La integración
+sigue el flujo rama de trabajo → development → master. No se han documentado
+una guarda física ni protecciones eléctricas adicionales; el límite de PWM del ensayo PID es 40 %,
+mientras la consola manual conserva el rango nominal de 0–100 %.
 [Tabla completa de requisitos y pendientes](cobertura_entrega.md).

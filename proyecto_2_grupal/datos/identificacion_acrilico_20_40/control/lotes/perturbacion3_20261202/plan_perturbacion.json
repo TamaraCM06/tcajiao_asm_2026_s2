@@ -1,0 +1,78 @@
+{
+  "tipo": "comparacion_perturbacion",
+  "ejecucion": "Tres ensayos individuales; el comando no ejecuta una campaña automatica.",
+  "modelo_fecha": "2026-11-30T20:00:18",
+  "sha256_modelo": "41bfe4f497b4e1d68d6ff7480aa24ef90377cfebbc325793a814c2b36fe17379",
+  "origen_ganancias": "lotes/entrega_20261202/sintonia.json",
+  "sha256_sintonia": "02483edae765640b95cded7052c35d7566fb379ed45a2f4cbe4b0b6377f14786",
+  "perfil": {
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0.0,
+    "tf_s": 0.2100371920198976,
+    "c": 85.4584879113244,
+    "b": 0.09063439382498807,
+    "dmax": 2453.496474845181,
+    "puntos": [
+      [
+        133.0,
+        0.06492184691380298
+      ],
+      [
+        135.0,
+        0.0997244246163005
+      ],
+      [
+        140.0,
+        0.2579705961850265
+      ],
+      [
+        145.0,
+        0.4252792550348535
+      ],
+      [
+        150.0,
+        0.689499527788543
+      ],
+      [
+        155,
+        1.0
+      ]
+    ],
+    "liberado": 90,
+    "ts": 0.02,
+    "pendiente": 600,
+    "max_freno": 155
+  },
+  "mejoras": {
+    "perturbacion": {
+      "grados": 3.0,
+      "inicio_ms": 1000.0
+    }
+  },
+  "repeticiones_nuevas": 3,
+  "referencias_fijas": [
+    {
+      "json": "lotes/muestreo_20261202/periodos/TS20/PID_m35_20261202_062057_722106_e3908656.json",
+      "sha256_json": "9ad8014cd18c60794f63be903435984aba5669bffdfc13623703ab712664e103",
+      "sha256_csv": "afa59e12b8dab4934e34de35a91aa3c0c92bfad6a700531cd07a20c5edd2be91"
+    },
+    {
+      "json": "lotes/muestreo_20261202/periodos/TS20/PID_m35_20261202_062300_159511_809a10d2.json",
+      "sha256_json": "215f6e83df65e2476c4f6820cbd023491988acf5cde2ec3cfa0cf0d698bd48d0",
+      "sha256_csv": "d64f6050824e822a67b01154601a4eabda7d6e984d1dad23949361db1353186b"
+    },
+    {
+      "json": "lotes/muestreo_20261202/periodos/TS20/PID_m35_20261202_063625_459272_4823c9b9.json",
+      "sha256_json": "19a92c7fc646498c9e4c1cade0f749f5f02b0a3cf6e5cdc1b7d37f5e0ee5896e",
+      "sha256_csv": "398ebbae634567695fa44e321e35caf9f738e975485eea10a082af3d33be2d2e"
+    }
+  ],
+  "limite_angulo_total_deg": 158,
+  "comando": "python banco.py control --lote perturbacion3_20261202 --etiqueta pert3 --perturbacion 3 --perturbacion-inicio 1000 --kp 0.00347449 --ki 0.000209939 --kd 0",
+  "limitaciones": [
+    "Perturbacion de actuador: +3 grados ordenados despues del calculo PID; no mide directamente fuerza ni par de friccion.",
+    "Se reutilizan referencias TS20 anteriores; comprobar RPM iniciales y declarar el orden temporal.",
+    "Tiempo de recuperacion relativo al error previo y banda de ruido, no garantia de error nulo."
+  ]
+}

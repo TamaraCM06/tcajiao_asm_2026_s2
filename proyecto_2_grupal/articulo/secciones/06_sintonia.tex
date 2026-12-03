@@ -1,0 +1,31 @@
+% Resultados de la parte 5 de la sección 2: ganancias finales, criterios de ajuste y gráficas de
+% pruebas intermedias, con estudio de los tres términos. Protocolo: docs/05_control.md §5.5.
+% Fuente: datos/<campaña>/control/ (PID_*), métricas de generar.py.
+\section{Ajuste experimental del controlador}
+\label{sec:sintonia}
+La Fig.~\ref{fig:pid} muestra el primer ensayo con las ganancias iniciales, motor al \pidMotor\,\%
+y rampa de \pidRampa~RPM/s: RMSE de \pidRmse~RPM, IAE de \pidIae~RPM$\cdot$s y sesgo de
+\pidSesgo~RPM, sin saturación. Es evidencia histórica, separada del lote de sintonía final.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_pid.pdf}
+\caption{Primer ensayo en lazo cerrado con las ganancias iniciales; el sombreado marca el tramo
+evaluado.}
+\label{fig:pid}
+\end{figure}
+
+Se comparó el $K_p$ inicial con \estKpFactor{} veces ese valor en ensayos previos. El lote final
+fijó $K_p$ en el segundo valor y mantuvo motor, rampa, periodo, máximo, anticipación y filtro:
+\sinReps{} capturas por variante, alternando el orden entre pasadas. Se probó $K_i$ nulo, inicial y
+\estKiFactor{} veces mayor; y $K_d$ en \estKdUno{} y \estKdTres$\times10^{-4}$.
+Entre las variantes con saturación menor de 20\,\% y como mucho dos cruces en cada repetición,
+BASE dio el menor IAE, \sinBaseIae$\pm$\sinBaseDesv~RPM$\cdot$s. D1 dio \sinDunoIae~RPM$\cdot$s,
+pero alcanzó \sinDunoCrucesMax{} cruces. Se eligió $K_p=\finalKp$, $K_i=\finalKi$, $K_d=\finalKd$:
+quitar o aumentar el integral no redujo el IAE medio, y el derivativo no cumplió el límite en todas
+las repeticiones. La dispersión inicial impide atribuir toda diferencia a las ganancias.
+
+\IfFileExists{generado/tabla_sintonia.tex}{\input{generado/tabla_sintonia}}{%
+% Con la tabla completa: analizarla aquí y declarar las ganancias finales (control/sintonia.json).
+\reservar{3.4cm}{Tabla de sintonía (\texttt{banco.py control --estudio}): IAE, RMSE y sesgo por
+variante; ganancias finales y su justificación en el texto.}}

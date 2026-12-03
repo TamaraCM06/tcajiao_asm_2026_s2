@@ -1,0 +1,17 @@
+grupo,nivel,freno,espera_ms,duracion_s,repeticiones,descripcion
+caida_libre,alto,LIBERADO,300,60,3,Caida libre desde la velocidad alta: friccion
+caida_libre,bajo,LIBERADO,300,60,3,Caida libre desde la velocidad baja: friccion
+freno_maximo,alto,MAXIMO,300,60,3,Freno maximo desde la velocidad alta
+freno_maximo,bajo,MAXIMO,300,60,3,Freno maximo desde la velocidad baja
+escalones,alto,133,300,60,2,Inicio de contacto medido
+escalones,alto,135,300,60,2,Escalon pequeno cerca del contacto
+escalones,alto,140,300,60,2,Escalon de freno
+escalones,alto,145,300,60,2,Escalon de freno
+escalones,alto,150,300,60,2,Escalon de freno
+escalones,alto,155,300,60,2,Escalon de freno
+escalones,bajo,140,300,60,2,Escalon de freno a velocidad baja
+escalones,bajo,150,300,60,2,Escalon de freno a velocidad baja
+validacion,alto,142,300,60,1,Validacion: no se usa para ajustar
+validacion,alto,152,300,60,1,Validacion: no se usa para ajustar
+validacion,bajo,142,300,60,1,Validacion: no se usa para ajustar
+validacion,bajo,152,300,60,1,Validacion: no se usa para ajustar

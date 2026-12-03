@@ -1,0 +1,53 @@
+\section{Implementación de un PID en un microcontrolador}
+\label{sec:p3}
+\enunciado{¿Cómo se implementa un sistema PID en un microcontrolador? ¿Por qué no se debe usar la
+función delay como en Arduino? Muestre el código en un microcontrolador sin la función
+delay.}
+
+\subsection{Implementación}
+El PID continuo $u(t)=K_p e(t)+K_i\int_0^t e\,d\tau+K_d\,\dot e(t)$~\cite{astrom2006advanced} se
+evalúa una vez por periodo $T_s$ como una ecuación en diferencias. Con Euler hacia atrás,
+$s\approx(1-z^{-1})/T_s$~\cite{astrom1997computer,ogata1996discreto}:
+\begin{align}
+  I[k] &= I[k-1] + K_i T_s\,e[k], \label{eq:integral}\\
+  D[k] &= \frac{T_f}{T_f+T_s}\,D[k-1] + \frac{K_d}{T_f+T_s}\big(\omega[k]-\omega[k-1]\big),\\
+  u[k] &= \operatorname{sat}_{[0,1]}\big(K_p e[k] + I[k-1] + D[k]\big).
+\end{align}
+El derivativo se calcula sobre la medición y con un filtro de primer orden ($T_f\approx 2T_s$) para
+no amplificar el ruido del sensor ni reaccionar a saltos de la referencia. El mando se satura a los
+límites del freno, y el integrador usa integración condicional (\emph{anti-windup}): no acumula
+mientras el mando está saturado y el error empuja hacia el mismo límite. En un freno unilateral
+esto evita que, tras pedir más frenado del posible, el término integral mantenga la goma apretada
+cuando el disco ya va más lento que la referencia~\cite{astrom2006advanced}. Los estados se
+reinician al comenzar cada frenado.
+
+En el ESP32 el programa se organiza en tres contextos~\cite{espidf}. Una interrupción de GPIO fecha
+cada marca del sensor con \texttt{esp\_timer\_get\_time()}. Un temporizador periódico
+(\texttt{esp\_timer\_start\_periodic}, 20~ms) ejecuta el lazo: mide $\omega$, calcula la
+referencia y el PID, y actualiza el PWM del servo. Como cada disparo se programa sobre el
+anterior, el tiempo de ejecución no se suma al periodo. Por último, una tarea de FreeRTOS sin
+requisitos de tiempo envía la telemetría por la UART y atiende la consola; si se atrasa, se pierde
+telemetría pero no el periodo de control.
+
+\subsection{Por qué no usar \texttt{delay()}}
+Un lazo del tipo \emph{medir, calcular, actuar, imprimir} seguido de \texttt{delay(20)} tiene tres
+problemas:
+\begin{enumerate}
+  \item El periodo real es la espera más el tiempo de ejecución, que además varía (por ejemplo,
+  imprimir una línea por UART a 115\,200 baudios toma unos 3,5~ms). Las ganancias discretas
+  $K_iT_s$ y $K_d/T_s$ quedan calculadas para un periodo distinto del real~\cite{astrom1997computer}.
+  \item Si la referencia se calcula con un contador de muestras, el error de tiempo se acumula y la
+  curva seguida resulta más lenta que la diseñada.
+  \item Durante la espera el procesador no atiende la consola, la telemetría ni una condición de
+  seguridad~\cite{arduinoblink}.
+\end{enumerate}
+En Arduino la alternativa es comparar \texttt{micros()} con un instante objetivo que se incrementa
+en $T_s$~\cite{arduinoblink}. En ESP-IDF, \texttt{vTaskDelay()} tiene el mismo problema que
+\texttt{delay()}; \texttt{vTaskDelayUntil()} mantiene el periodo, pero el temporizador periódico
+además separa el control del resto del programa.
+
+\subsection{Código}
+El programa completo para el ESP32 está en
+\texttt{programas\_microcontrolador/pregunta3\_pid/main\_tarea2.c}, y el PID discreto en
+\texttt{pid\_controller.c} de la misma carpeta (Anexo~\ref{sec:codigo}). El programa no usa
+\texttt{delay()} ni esperas bloqueantes en el lazo de control.

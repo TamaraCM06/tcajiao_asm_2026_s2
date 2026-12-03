@@ -1,0 +1,9 @@
+\section*{Sistema de referencia}
+\addcontentsline{toc}{section}{Sistema de referencia}
+Las respuestas se ejemplifican con el banco de frenado del Proyecto Grupal~2: un disco movido por
+un motor CD, un freno de goma accionado por un servomotor MG90S, un sensor óptico TCRT5000 frente a
+10 marcas del disco ($N=10$ pulsos por vuelta) y un ESP32. En el proyecto final, el motor lleva el
+disco a una velocidad inicial $\omega_0$, se corta, y un PID mueve el servo para que la velocidad
+siga una referencia decreciente, por ejemplo $\omega_\text{ref}(t)=\max\{\omega_0-a\,t,\,0\}$. El
+freno solo puede quitar velocidad, por lo que el error se toma con signo, $e=\omega-\omega_\text{ref}$:
+si $e>0$ el freno aprieta y si $e<0$ suelta.

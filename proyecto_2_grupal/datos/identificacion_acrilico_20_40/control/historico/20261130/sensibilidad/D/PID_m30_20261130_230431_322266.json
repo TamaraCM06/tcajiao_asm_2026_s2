@@ -1,0 +1,259 @@
+{
+  "modelo": {
+    "version": 2,
+    "fecha": "2026-11-30T20:00:18",
+    "ts_s": 0.02,
+    "ecuacion": "dw/dt=-c-b*w-a; tau_nivel*da/dt+a=D(theta), D monotona por tramos",
+    "friccion": {
+      "c_rpm_s": 85.4584879113244,
+      "b_1_s": 0.09063439382498807
+    },
+    "freno": {
+      "angulos_deg": [
+        133,
+        135,
+        140,
+        145,
+        150,
+        155,
+        159
+      ],
+      "desaceleraciones_rpm_s": [
+        159.28552254345414,
+        244.6735242520573,
+        632.9299483536722,
+        1043.4211530527978,
+        1691.6846608366072,
+        2453.496474845181,
+        3043.099142524435
+      ],
+      "contacto_observado_deg": 133,
+      "liberado_deg": 90,
+      "maximo_deg": 159,
+      "tau_s": 0.22783912601879375,
+      "tau_alto_s": 0.03560386799779231,
+      "tau_bajo_s": 0.4200743840397952,
+      "rpm_niveles": [
+        2103.197,
+        657.376
+      ]
+    },
+    "identificacion": {
+      "n_ajuste": 22,
+      "n_validacion": 4,
+      "n_caidas": 6,
+      "metodo": "Perfil de tau hasta horizonte observado; D por minimos cuadrados robustos y regresion isotona; validacion separada",
+      "tau": {
+        "alto": {
+          "tau_s": 0.03560386799779231,
+          "banda_sensibilidad_5pct_s": [
+            0,
+            0.08105382627348616
+          ],
+          "limite_observable_s": 6.519996,
+          "toca_limite": false,
+          "respuesta_no_resuelta": true,
+          "costo_minimo": 1.8260855002137604
+        },
+        "bajo": {
+          "tau_s": 0.4200743840397952,
+          "banda_sensibilidad_5pct_s": [
+            0.36625211622536546,
+            0.5526094562056011
+          ],
+          "limite_observable_s": 6.519996,
+          "toca_limite": false,
+          "respuesta_no_resuelta": false,
+          "costo_minimo": 1.8260855002137604
+        }
+      },
+      "lineal_comparacion_k": 110.99868460963391,
+      "lineal_comparacion_intercepto": -39.61377857432994
+    },
+    "pid": {
+      "entrada": "u=desaceleracion solicitada/Dmax; inversa de tabla para ordenar servo",
+      "G_s": "-3043.1/((s+0.0906344)(0.227839*s+1)) RPM; equivalente nominal",
+      "Ku_rpm_s": 3043.099142524435,
+      "Ku_rad_s2": 318.67259701000546,
+      "polos_s": [
+        -0.09063439382498807,
+        -4.389061780010134
+      ],
+      "polos_z": [
+        0.9981889540499191,
+        0.915961234516657
+      ],
+      "numerador_z": [
+        -2.5932146539713306,
+        -2.5169183123590995
+      ],
+      "denominador_z": [
+        1,
+        -1.9141501885665761,
+        0.9143023866324546
+      ],
+      "kp": 0.001867536461972243,
+      "ki": 0.00016926303517691713,
+      "kd": 0,
+      "tf_s": 0.11391956300939687,
+      "ganancias_experimentales": false
+    },
+    "validacion_rmse_rpm": 110.27794445052199,
+    "validacion_rmse_relativo": 0.09003790165031902
+  },
+  "perfil": {
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0.0,
+    "tf_s": 0.2100371920198976,
+    "c": 85.4584879113244,
+    "b": 0.09063439382498807,
+    "dmax": 2453.496474845181,
+    "puntos": [
+      [
+        133.0,
+        0.06492184691380298
+      ],
+      [
+        135.0,
+        0.0997244246163005
+      ],
+      [
+        140.0,
+        0.2579705961850265
+      ],
+      [
+        145.0,
+        0.4252792550348535
+      ],
+      [
+        150.0,
+        0.689499527788543
+      ],
+      [
+        155.0,
+        1.0
+      ]
+    ],
+    "liberado": 90,
+    "ts": 0.02,
+    "pendiente": 600.0,
+    "max_freno": 155.0
+  },
+  "parametros": {
+    "nombre": "identificacion_acrilico_20_40",
+    "puerto": "COM12",
+    "simular": false,
+    "pendientes": false,
+    "listar": false,
+    "motor": 30.0,
+    "rampa": 600.0,
+    "periodo": 20,
+    "max_freno": 155.0,
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0.0,
+    "sin_abrir_grafica": false,
+    "ver": null
+  },
+  "eventos": [
+    {
+      "tipo": "evento",
+      "evento": "motor",
+      "tiempo_ms": -1.0,
+      "valor": 30.0
+    },
+    {
+      "tipo": "evento",
+      "evento": "velocidad_maxima",
+      "tiempo_ms": -1.0,
+      "valor": 1678.322
+    },
+    {
+      "tipo": "evento",
+      "evento": "estado_sensor",
+      "tiempo_ms": 2661.217,
+      "valor": 2.0
+    }
+  ],
+  "configuracion": {
+    "ensayo": {
+      "tipo": "configuracion",
+      "grupo": "ensayo",
+      "periodo_ms": 20,
+      "duracion_ms": 60000,
+      "timeout_ms": 100,
+      "estabilidad_tolerancia_porcentaje": 7.0,
+      "estabilidad_lecturas": 5,
+      "estabilidad_periodo_ms": 500
+    },
+    "sensor": {
+      "tipo": "configuracion",
+      "grupo": "sensor",
+      "gpio": 27,
+      "flanco_bajada": true,
+      "pulsos_por_vuelta": 20,
+      "ventana_pulsos": 20,
+      "minimo_pulso_us": 200
+    },
+    "servo": {
+      "tipo": "configuracion",
+      "grupo": "servo",
+      "gpio": 18,
+      "frecuencia_hz": 50,
+      "minimo_deg": 0,
+      "maximo_deg": 180,
+      "liberado_deg": 90,
+      "pulso_minimo_us": 500,
+      "pulso_maximo_us": 2500
+    },
+    "motor": {
+      "tipo": "configuracion",
+      "grupo": "motor",
+      "enable_gpio": 25,
+      "entrada1_gpio": 26,
+      "entrada2_gpio": 33,
+      "frecuencia_hz": 1000,
+      "maximo_porcentaje": 100,
+      "maximo_impulso_ms": 60000
+    },
+    "pid": {
+      "tipo": "configuracion",
+      "grupo": "pid",
+      "kp": 0.00347449,
+      "ki": 0.000209939,
+      "kd": 0,
+      "tf_s": 0.210037,
+      "pendiente_rpm_s": 600,
+      "minimo_deg": 133,
+      "maximo_deg": 155,
+      "unidades": "rad/s",
+      "anti_windup": true
+    }
+  },
+  "lineas_invalidas": [],
+  "registro_serial": "PID_m30_20261130_230431_322266.serial.txt",
+  "completo": true,
+  "inicio": {
+    "tipo": "inicio",
+    "protocolo": 1,
+    "ensayo": 15,
+    "firmware": "1",
+    "corte_motor_us": 2755366168
+  },
+  "fin": {
+    "tipo": "fin",
+    "ensayo": 15,
+    "motivo": "disco_detenido",
+    "completo": true,
+    "producidas": 184,
+    "enviadas": 184,
+    "vencimientos_perdidos": 0,
+    "pulsos_rechazados": 15,
+    "dt_min_us": 19989,
+    "dt_max_us": 20360,
+    "tiempo_fin_ms": 3661.399,
+    "liberado_deg": 90
+  },
+  "muestras_recibidas": 184
+}

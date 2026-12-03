@@ -1,0 +1,297 @@
+# {"tipo":"ok","comando":"STOP"}
+# {"tipo":"estado","hardware_listo":true,"motivo":"listo","registrando":false,"acelerando":false,"motor_porcentaje":0.000,"freno_deg":90.000,"velocidad_rpm":0.0}
+# {"tipo":"configuracion","grupo":"ensayo","periodo_ms":20,"duracion_ms":60000,"timeout_ms":100,"estabilidad_tolerancia_porcentaje":7.0,"estabilidad_lecturas":5,"estabilidad_periodo_ms":500}
+# {"tipo":"configuracion","grupo":"sensor","gpio":27,"flanco_bajada":true,"pulsos_por_vuelta":20,"ventana_pulsos":20,"minimo_pulso_us":200}
+# {"tipo":"configuracion","grupo":"servo","gpio":18,"frecuencia_hz":50,"minimo_deg":0,"maximo_deg":180,"liberado_deg":90,"pulso_minimo_us":500,"pulso_maximo_us":2500}
+# {"tipo":"configuracion","grupo":"motor","enable_gpio":25,"entrada1_gpio":26,"entrada2_gpio":33,"frecuencia_hz":1000,"maximo_porcentaje":100,"maximo_impulso_ms":60000}
+# {"tipo":"configuracion","grupo":"pid","kp":0.00231632638,"ki":0.000209938837,"kd":0,"tf_s":0.210037,"pendiente_rpm_s":600,"minimo_deg":133,"maximo_deg":155,"unidades":"rad/s","anti_windup":true}
+# {"tipo":"ok","comando":"CONFIG","periodo_ms":20,"duracion_ms":60000,"timeout_ms":100}
+# {"tipo":"evento","evento":"freno","tiempo_ms":-1.000,"valor":90.000}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"estado","hardware_listo":true,"motivo":"listo","registrando":false,"acelerando":false,"motor_porcentaje":0.000,"freno_deg":90.000,"velocidad_rpm":null}
+# {"tipo":"evento","evento":"motor","tiempo_ms":-1.000,"valor":25.000}
+# {"tipo":"estabilidad","tiempo_ms":0.681,"velocidad_rpm":null,"referencia_rpm":null,"minimo_rpm":null,"maximo_rpm":null,"referencia_siguiente_rpm":null,"lecturas":0,"requeridas":5,"decision":"invalida"}
+# {"tipo":"estabilidad","tiempo_ms":263.681,"velocidad_rpm":37.098,"referencia_rpm":37.098,"minimo_rpm":34.501,"maximo_rpm":39.695,"referencia_siguiente_rpm":37.098,"lecturas":1,"requeridas":5,"decision":"referencia"}
+# {"tipo":"estabilidad","tiempo_ms":763.681,"velocidad_rpm":87.267,"referencia_rpm":37.098,"minimo_rpm":34.501,"maximo_rpm":39.695,"referencia_siguiente_rpm":87.267,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":1263.681,"velocidad_rpm":163.377,"referencia_rpm":87.267,"minimo_rpm":81.158,"maximo_rpm":93.375,"referencia_siguiente_rpm":163.377,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":1763.681,"velocidad_rpm":220.861,"referencia_rpm":163.377,"minimo_rpm":151.941,"maximo_rpm":174.814,"referencia_siguiente_rpm":220.861,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":2263.681,"velocidad_rpm":322.893,"referencia_rpm":220.861,"minimo_rpm":205.401,"maximo_rpm":236.321,"referencia_siguiente_rpm":322.893,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":2763.681,"velocidad_rpm":325.812,"referencia_rpm":322.893,"minimo_rpm":300.291,"maximo_rpm":345.496,"referencia_siguiente_rpm":322.893,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":3263.681,"velocidad_rpm":398.766,"referencia_rpm":322.893,"minimo_rpm":300.291,"maximo_rpm":345.496,"referencia_siguiente_rpm":398.766,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":3763.681,"velocidad_rpm":467.614,"referencia_rpm":398.766,"minimo_rpm":370.853,"maximo_rpm":426.680,"referencia_siguiente_rpm":467.614,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":4263.681,"velocidad_rpm":532.340,"referencia_rpm":467.614,"minimo_rpm":434.881,"maximo_rpm":500.347,"referencia_siguiente_rpm":532.340,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":4763.681,"velocidad_rpm":553.812,"referencia_rpm":532.340,"minimo_rpm":495.076,"maximo_rpm":569.603,"referencia_siguiente_rpm":532.340,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":5263.681,"velocidad_rpm":597.027,"referencia_rpm":532.340,"minimo_rpm":495.076,"maximo_rpm":569.603,"referencia_siguiente_rpm":597.027,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":5763.681,"velocidad_rpm":589.988,"referencia_rpm":597.027,"minimo_rpm":555.235,"maximo_rpm":638.819,"referencia_siguiente_rpm":597.027,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":6263.681,"velocidad_rpm":686.436,"referencia_rpm":597.027,"minimo_rpm":555.235,"maximo_rpm":638.819,"referencia_siguiente_rpm":686.436,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":6763.681,"velocidad_rpm":668.084,"referencia_rpm":686.436,"minimo_rpm":638.386,"maximo_rpm":734.487,"referencia_siguiente_rpm":686.436,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":7263.681,"velocidad_rpm":841.031,"referencia_rpm":686.436,"minimo_rpm":638.386,"maximo_rpm":734.487,"referencia_siguiente_rpm":841.031,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":7763.681,"velocidad_rpm":697.002,"referencia_rpm":841.031,"minimo_rpm":782.159,"maximo_rpm":899.903,"referencia_siguiente_rpm":697.002,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":8263.681,"velocidad_rpm":766.372,"referencia_rpm":697.002,"minimo_rpm":648.212,"maximo_rpm":745.792,"referencia_siguiente_rpm":766.372,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":8763.681,"velocidad_rpm":923.987,"referencia_rpm":766.372,"minimo_rpm":712.726,"maximo_rpm":820.018,"referencia_siguiente_rpm":923.987,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":9263.681,"velocidad_rpm":869.074,"referencia_rpm":923.987,"minimo_rpm":859.308,"maximo_rpm":988.666,"referencia_siguiente_rpm":923.987,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":9763.681,"velocidad_rpm":851.052,"referencia_rpm":923.987,"minimo_rpm":859.308,"maximo_rpm":988.666,"referencia_siguiente_rpm":851.052,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":10263.681,"velocidad_rpm":874.355,"referencia_rpm":851.052,"minimo_rpm":791.478,"maximo_rpm":910.625,"referencia_siguiente_rpm":851.052,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":10763.681,"velocidad_rpm":872.410,"referencia_rpm":851.052,"minimo_rpm":791.478,"maximo_rpm":910.625,"referencia_siguiente_rpm":851.052,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":11263.681,"velocidad_rpm":977.199,"referencia_rpm":851.052,"minimo_rpm":791.478,"maximo_rpm":910.625,"referencia_siguiente_rpm":977.199,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":11763.681,"velocidad_rpm":1096.531,"referencia_rpm":977.199,"minimo_rpm":908.795,"maximo_rpm":1045.603,"referencia_siguiente_rpm":1096.531,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":12263.681,"velocidad_rpm":934.187,"referencia_rpm":1096.531,"minimo_rpm":1019.774,"maximo_rpm":1173.288,"referencia_siguiente_rpm":934.187,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":12763.681,"velocidad_rpm":1135.396,"referencia_rpm":934.187,"minimo_rpm":868.793,"maximo_rpm":999.580,"referencia_siguiente_rpm":1135.396,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":13263.681,"velocidad_rpm":990.295,"referencia_rpm":1135.396,"minimo_rpm":1055.918,"maximo_rpm":1214.874,"referencia_siguiente_rpm":990.295,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":13763.681,"velocidad_rpm":1097.253,"referencia_rpm":990.295,"minimo_rpm":920.974,"maximo_rpm":1059.616,"referencia_siguiente_rpm":1097.253,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":14263.681,"velocidad_rpm":1084.814,"referencia_rpm":1097.253,"minimo_rpm":1020.445,"maximo_rpm":1174.061,"referencia_siguiente_rpm":1097.253,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":14763.681,"velocidad_rpm":1009.880,"referencia_rpm":1097.253,"minimo_rpm":1020.445,"maximo_rpm":1174.061,"referencia_siguiente_rpm":1009.880,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":15263.681,"velocidad_rpm":1222.295,"referencia_rpm":1009.880,"minimo_rpm":939.188,"maximo_rpm":1080.572,"referencia_siguiente_rpm":1222.295,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":15763.681,"velocidad_rpm":1033.200,"referencia_rpm":1222.295,"minimo_rpm":1136.734,"maximo_rpm":1307.855,"referencia_siguiente_rpm":1033.200,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":16263.681,"velocidad_rpm":988.484,"referencia_rpm":1033.200,"minimo_rpm":960.876,"maximo_rpm":1105.524,"referencia_siguiente_rpm":1033.200,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":16763.681,"velocidad_rpm":1078.613,"referencia_rpm":1033.200,"minimo_rpm":960.876,"maximo_rpm":1105.524,"referencia_siguiente_rpm":1033.200,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":17263.681,"velocidad_rpm":1159.779,"referencia_rpm":1033.200,"minimo_rpm":960.876,"maximo_rpm":1105.524,"referencia_siguiente_rpm":1159.779,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":17763.681,"velocidad_rpm":1310.645,"referencia_rpm":1159.779,"minimo_rpm":1078.594,"maximo_rpm":1240.963,"referencia_siguiente_rpm":1310.645,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":18263.681,"velocidad_rpm":1105.889,"referencia_rpm":1310.645,"minimo_rpm":1218.899,"maximo_rpm":1402.390,"referencia_siguiente_rpm":1105.889,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":18763.681,"velocidad_rpm":1024.870,"referencia_rpm":1105.889,"minimo_rpm":1028.477,"maximo_rpm":1183.301,"referencia_siguiente_rpm":1024.870,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":19263.681,"velocidad_rpm":1192.369,"referencia_rpm":1024.870,"minimo_rpm":953.129,"maximo_rpm":1096.611,"referencia_siguiente_rpm":1192.369,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":19763.681,"velocidad_rpm":1124.206,"referencia_rpm":1192.369,"minimo_rpm":1108.903,"maximo_rpm":1275.835,"referencia_siguiente_rpm":1192.369,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":20263.681,"velocidad_rpm":1041.649,"referencia_rpm":1192.369,"minimo_rpm":1108.903,"maximo_rpm":1275.835,"referencia_siguiente_rpm":1041.649,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":20763.681,"velocidad_rpm":1238.262,"referencia_rpm":1041.649,"minimo_rpm":968.733,"maximo_rpm":1114.564,"referencia_siguiente_rpm":1238.262,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":21263.681,"velocidad_rpm":1244.452,"referencia_rpm":1238.262,"minimo_rpm":1151.584,"maximo_rpm":1324.941,"referencia_siguiente_rpm":1238.262,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":21763.681,"velocidad_rpm":1247.453,"referencia_rpm":1238.262,"minimo_rpm":1151.584,"maximo_rpm":1324.941,"referencia_siguiente_rpm":1238.262,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":22263.681,"velocidad_rpm":1150.219,"referencia_rpm":1238.262,"minimo_rpm":1151.584,"maximo_rpm":1324.941,"referencia_siguiente_rpm":1150.219,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":22763.681,"velocidad_rpm":1257.888,"referencia_rpm":1150.219,"minimo_rpm":1069.703,"maximo_rpm":1230.734,"referencia_siguiente_rpm":1257.888,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":23263.681,"velocidad_rpm":1389.983,"referencia_rpm":1257.888,"minimo_rpm":1169.836,"maximo_rpm":1345.940,"referencia_siguiente_rpm":1389.983,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":23763.681,"velocidad_rpm":1232.894,"referencia_rpm":1389.983,"minimo_rpm":1292.684,"maximo_rpm":1487.282,"referencia_siguiente_rpm":1232.894,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":24263.681,"velocidad_rpm":1267.909,"referencia_rpm":1232.894,"minimo_rpm":1146.591,"maximo_rpm":1319.196,"referencia_siguiente_rpm":1232.894,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":24763.681,"velocidad_rpm":1277.139,"referencia_rpm":1232.894,"minimo_rpm":1146.591,"maximo_rpm":1319.196,"referencia_siguiente_rpm":1232.894,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":25263.681,"velocidad_rpm":1370.458,"referencia_rpm":1232.894,"minimo_rpm":1146.591,"maximo_rpm":1319.196,"referencia_siguiente_rpm":1370.458,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":25763.681,"velocidad_rpm":1173.043,"referencia_rpm":1370.458,"minimo_rpm":1274.525,"maximo_rpm":1466.390,"referencia_siguiente_rpm":1173.043,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":26263.681,"velocidad_rpm":1251.721,"referencia_rpm":1173.043,"minimo_rpm":1090.930,"maximo_rpm":1255.157,"referencia_siguiente_rpm":1173.043,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":26763.681,"velocidad_rpm":1281.613,"referencia_rpm":1173.043,"minimo_rpm":1090.930,"maximo_rpm":1255.157,"referencia_siguiente_rpm":1281.613,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":27263.681,"velocidad_rpm":1175.364,"referencia_rpm":1281.613,"minimo_rpm":1191.900,"maximo_rpm":1371.326,"referencia_siguiente_rpm":1175.364,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":27763.681,"velocidad_rpm":1153.270,"referencia_rpm":1175.364,"minimo_rpm":1093.089,"maximo_rpm":1257.640,"referencia_siguiente_rpm":1175.364,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":28263.681,"velocidad_rpm":1379.754,"referencia_rpm":1175.364,"minimo_rpm":1093.089,"maximo_rpm":1257.640,"referencia_siguiente_rpm":1379.754,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":28763.681,"velocidad_rpm":1090.830,"referencia_rpm":1379.754,"minimo_rpm":1283.172,"maximo_rpm":1476.337,"referencia_siguiente_rpm":1090.830,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":29263.681,"velocidad_rpm":1093.414,"referencia_rpm":1090.830,"minimo_rpm":1014.472,"maximo_rpm":1167.188,"referencia_siguiente_rpm":1090.830,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":29763.681,"velocidad_rpm":1187.366,"referencia_rpm":1090.830,"minimo_rpm":1014.472,"maximo_rpm":1167.188,"referencia_siguiente_rpm":1187.366,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":30263.681,"velocidad_rpm":1095.170,"referencia_rpm":1187.366,"minimo_rpm":1104.251,"maximo_rpm":1270.482,"referencia_siguiente_rpm":1095.170,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":30763.681,"velocidad_rpm":1118.527,"referencia_rpm":1095.170,"minimo_rpm":1018.508,"maximo_rpm":1171.832,"referencia_siguiente_rpm":1095.170,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":31263.681,"velocidad_rpm":1296.989,"referencia_rpm":1095.170,"minimo_rpm":1018.508,"maximo_rpm":1171.832,"referencia_siguiente_rpm":1296.989,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":31763.681,"velocidad_rpm":1390.402,"referencia_rpm":1296.989,"minimo_rpm":1206.200,"maximo_rpm":1387.778,"referencia_siguiente_rpm":1390.402,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":32263.681,"velocidad_rpm":1189.037,"referencia_rpm":1390.402,"minimo_rpm":1293.073,"maximo_rpm":1487.730,"referencia_siguiente_rpm":1189.037,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":32763.681,"velocidad_rpm":1214.280,"referencia_rpm":1189.037,"minimo_rpm":1105.804,"maximo_rpm":1272.270,"referencia_siguiente_rpm":1189.037,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":33263.681,"velocidad_rpm":1299.264,"referencia_rpm":1189.037,"minimo_rpm":1105.804,"maximo_rpm":1272.270,"referencia_siguiente_rpm":1299.264,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":33763.681,"velocidad_rpm":1302.507,"referencia_rpm":1299.264,"minimo_rpm":1208.315,"maximo_rpm":1390.212,"referencia_siguiente_rpm":1299.264,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":34263.681,"velocidad_rpm":1300.334,"referencia_rpm":1299.264,"minimo_rpm":1208.315,"maximo_rpm":1390.212,"referencia_siguiente_rpm":1299.264,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":34763.681,"velocidad_rpm":1301.067,"referencia_rpm":1299.264,"minimo_rpm":1208.315,"maximo_rpm":1390.212,"referencia_siguiente_rpm":1299.264,"lecturas":4,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":35263.681,"velocidad_rpm":1100.615,"referencia_rpm":1299.264,"minimo_rpm":1208.315,"maximo_rpm":1390.212,"referencia_siguiente_rpm":1100.615,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":35763.681,"velocidad_rpm":1102.779,"referencia_rpm":1100.615,"minimo_rpm":1023.571,"maximo_rpm":1177.658,"referencia_siguiente_rpm":1100.615,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":36263.681,"velocidad_rpm":1103.164,"referencia_rpm":1100.615,"minimo_rpm":1023.571,"maximo_rpm":1177.658,"referencia_siguiente_rpm":1100.615,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":36763.681,"velocidad_rpm":1397.559,"referencia_rpm":1100.615,"minimo_rpm":1023.571,"maximo_rpm":1177.658,"referencia_siguiente_rpm":1397.559,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":37263.681,"velocidad_rpm":1221.101,"referencia_rpm":1397.559,"minimo_rpm":1299.730,"maximo_rpm":1495.388,"referencia_siguiente_rpm":1221.101,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":37763.681,"velocidad_rpm":1196.125,"referencia_rpm":1221.101,"minimo_rpm":1135.624,"maximo_rpm":1306.578,"referencia_siguiente_rpm":1221.101,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":38263.681,"velocidad_rpm":1196.530,"referencia_rpm":1221.101,"minimo_rpm":1135.624,"maximo_rpm":1306.578,"referencia_siguiente_rpm":1221.101,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":38763.681,"velocidad_rpm":1335.738,"referencia_rpm":1221.101,"minimo_rpm":1135.624,"maximo_rpm":1306.578,"referencia_siguiente_rpm":1335.738,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":39263.681,"velocidad_rpm":1277.547,"referencia_rpm":1335.738,"minimo_rpm":1242.236,"maximo_rpm":1429.239,"referencia_siguiente_rpm":1335.738,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":39763.681,"velocidad_rpm":1402.000,"referencia_rpm":1335.738,"minimo_rpm":1242.236,"maximo_rpm":1429.239,"referencia_siguiente_rpm":1335.738,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":40263.681,"velocidad_rpm":1198.227,"referencia_rpm":1335.738,"minimo_rpm":1242.236,"maximo_rpm":1429.239,"referencia_siguiente_rpm":1198.227,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":40763.681,"velocidad_rpm":1278.963,"referencia_rpm":1198.227,"minimo_rpm":1114.351,"maximo_rpm":1282.102,"referencia_siguiente_rpm":1198.227,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":41263.681,"velocidad_rpm":1279.345,"referencia_rpm":1198.227,"minimo_rpm":1114.351,"maximo_rpm":1282.102,"referencia_siguiente_rpm":1198.227,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":41763.681,"velocidad_rpm":1087.213,"referencia_rpm":1198.227,"minimo_rpm":1114.351,"maximo_rpm":1282.102,"referencia_siguiente_rpm":1087.213,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":42263.681,"velocidad_rpm":1308.672,"referencia_rpm":1087.213,"minimo_rpm":1011.108,"maximo_rpm":1163.317,"referencia_siguiente_rpm":1308.672,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":42763.681,"velocidad_rpm":1199.640,"referencia_rpm":1308.672,"minimo_rpm":1217.065,"maximo_rpm":1400.279,"referencia_siguiente_rpm":1199.640,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":43263.681,"velocidad_rpm":1128.838,"referencia_rpm":1199.640,"minimo_rpm":1115.665,"maximo_rpm":1283.615,"referencia_siguiente_rpm":1199.640,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":43763.681,"velocidad_rpm":1128.626,"referencia_rpm":1199.640,"minimo_rpm":1115.665,"maximo_rpm":1283.615,"referencia_siguiente_rpm":1199.640,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":44263.681,"velocidad_rpm":1437.918,"referencia_rpm":1199.640,"minimo_rpm":1115.665,"maximo_rpm":1283.615,"referencia_siguiente_rpm":1437.918,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":44763.681,"velocidad_rpm":1308.187,"referencia_rpm":1437.918,"minimo_rpm":1337.264,"maximo_rpm":1538.572,"referencia_siguiente_rpm":1308.187,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":45263.681,"velocidad_rpm":1280.328,"referencia_rpm":1308.187,"minimo_rpm":1216.614,"maximo_rpm":1399.760,"referencia_siguiente_rpm":1308.187,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":45763.681,"velocidad_rpm":1201.586,"referencia_rpm":1308.187,"minimo_rpm":1216.614,"maximo_rpm":1399.760,"referencia_siguiente_rpm":1201.586,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":46263.681,"velocidad_rpm":1108.996,"referencia_rpm":1201.586,"minimo_rpm":1117.475,"maximo_rpm":1285.697,"referencia_siguiente_rpm":1108.996,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":46763.681,"velocidad_rpm":1310.129,"referencia_rpm":1108.996,"minimo_rpm":1031.366,"maximo_rpm":1186.626,"referencia_siguiente_rpm":1310.129,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":47263.681,"velocidad_rpm":1311.275,"referencia_rpm":1310.129,"minimo_rpm":1218.420,"maximo_rpm":1401.839,"referencia_siguiente_rpm":1310.129,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":47763.681,"velocidad_rpm":1406.701,"referencia_rpm":1310.129,"minimo_rpm":1218.420,"maximo_rpm":1401.839,"referencia_siguiente_rpm":1406.701,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":48263.681,"velocidad_rpm":1407.162,"referencia_rpm":1406.701,"minimo_rpm":1308.232,"maximo_rpm":1505.170,"referencia_siguiente_rpm":1406.701,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":48763.681,"velocidad_rpm":1109.057,"referencia_rpm":1406.701,"minimo_rpm":1308.232,"maximo_rpm":1505.170,"referencia_siguiente_rpm":1109.057,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":49263.681,"velocidad_rpm":1201.418,"referencia_rpm":1109.057,"minimo_rpm":1031.423,"maximo_rpm":1186.691,"referencia_siguiente_rpm":1201.418,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":49763.681,"velocidad_rpm":1202.068,"referencia_rpm":1201.418,"minimo_rpm":1117.318,"maximo_rpm":1285.517,"referencia_siguiente_rpm":1201.418,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":50263.681,"velocidad_rpm":1447.038,"referencia_rpm":1201.418,"minimo_rpm":1117.318,"maximo_rpm":1285.517,"referencia_siguiente_rpm":1447.038,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":50763.681,"velocidad_rpm":1049.850,"referencia_rpm":1447.038,"minimo_rpm":1345.746,"maximo_rpm":1548.331,"referencia_siguiente_rpm":1049.850,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":51263.681,"velocidad_rpm":1203.538,"referencia_rpm":1049.850,"minimo_rpm":976.361,"maximo_rpm":1123.340,"referencia_siguiente_rpm":1203.538,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":51763.681,"velocidad_rpm":1279.700,"referencia_rpm":1203.538,"minimo_rpm":1119.291,"maximo_rpm":1287.786,"referencia_siguiente_rpm":1203.538,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":52263.681,"velocidad_rpm":1176.263,"referencia_rpm":1203.538,"minimo_rpm":1119.291,"maximo_rpm":1287.786,"referencia_siguiente_rpm":1203.538,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":52763.681,"velocidad_rpm":1175.779,"referencia_rpm":1203.538,"minimo_rpm":1119.291,"maximo_rpm":1287.786,"referencia_siguiente_rpm":1203.538,"lecturas":4,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":53263.681,"velocidad_rpm":1227.822,"referencia_rpm":1203.538,"minimo_rpm":1119.291,"maximo_rpm":1287.786,"referencia_siguiente_rpm":1203.538,"lecturas":5,"requeridas":5,"decision":"aceptada"}
+# {"tipo":"evento","evento":"velocidad_maxima","tiempo_ms":-1.000,"valor":1203.538}
+# {"tipo":"inicio","protocolo":1,"ensayo":12,"firmware":"1","corte_motor_us":2418327176}
+# {"tipo":"configuracion","grupo":"ensayo","periodo_ms":20,"duracion_ms":60000,"timeout_ms":100,"estabilidad_tolerancia_porcentaje":7.0,"estabilidad_lecturas":5,"estabilidad_periodo_ms":500}
+# {"tipo":"configuracion","grupo":"sensor","gpio":27,"flanco_bajada":true,"pulsos_por_vuelta":20,"ventana_pulsos":20,"minimo_pulso_us":200}
+# {"tipo":"configuracion","grupo":"servo","gpio":18,"frecuencia_hz":50,"minimo_deg":0,"maximo_deg":180,"liberado_deg":90,"pulso_minimo_us":500,"pulso_maximo_us":2500}
+# {"tipo":"configuracion","grupo":"motor","enable_gpio":25,"entrada1_gpio":26,"entrada2_gpio":33,"frecuencia_hz":1000,"maximo_porcentaje":100,"maximo_impulso_ms":60000}
+# {"tipo":"configuracion","grupo":"pid","kp":0.00231632638,"ki":0.000209938837,"kd":0,"tf_s":0.210037,"pendiente_rpm_s":600,"minimo_deg":133,"maximo_deg":155,"unidades":"rad/s","anti_windup":true}
+tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,control_norm,saturado
+0.848,90.000,1277.493,1277.493,0.000,0.000000,0
+21.209,90.000,1410.172,1410.172,0.000,0.000000,0
+41.209,90.000,1408.517,1408.517,0.000,0.000000,0
+61.209,90.000,1305.540,1305.540,0.000,0.000000,0
+81.209,90.000,1269.143,1269.143,0.000,0.000000,0
+101.209,90.000,1300.616,1300.616,0.000,0.000000,0
+121.209,90.000,1294.610,1294.610,0.000,0.000000,0
+141.209,90.000,1207.924,1207.924,0.000,0.000000,0
+161.209,90.000,1253.552,1253.552,0.000,0.000000,0
+181.209,90.000,1176.609,1176.609,0.000,0.000000,0
+201.209,90.000,1175.825,1175.825,0.000,0.000000,0
+221.209,90.000,1245.537,1245.537,0.000,0.000000,0
+241.209,90.000,1269.197,1269.197,0.000,0.000000,0
+261.209,90.000,1296.344,1296.344,0.000,0.000000,0
+281.209,90.000,1264.436,1264.436,0.000,0.000000,0
+301.209,137.155,1131.030,1131.030,0.000,0.167936,0
+321.209,136.801,1062.285,1119.030,-56.744,0.156712,0
+341.205,138.087,1246.261,1107.032,139.229,0.197427,0
+361.205,138.398,1279.645,1095.032,184.613,0.207263,0
+381.209,139.063,1367.397,1083.030,284.367,0.228300,0
+401.209,138.506,1267.026,1071.030,195.996,0.210697,0
+421.209,138.937,1318.797,1059.030,259.767,0.224339,0
+441.209,138.676,1263.850,1047.030,216.820,0.216066,0
+461.209,139.017,1301.716,1035.030,266.686,0.226858,0
+481.209,139.074,1295.756,1023.030,272.727,0.228661,0
+501.209,137.860,1094.112,1011.030,83.082,0.190228,0
+521.209,137.641,1046.116,999.030,47.086,0.183307,0
+541.209,138.266,1128.095,987.030,141.065,0.203095,0
+561.209,139.117,1244.633,975.030,269.603,0.230031,0
+581.209,138.346,1111.132,963.030,148.102,0.205609,0
+601.209,138.141,1065.246,951.030,114.217,0.199150,0
+621.209,137.723,986.485,939.030,47.455,0.185916,0
+641.209,138.142,1036.645,927.030,109.616,0.199161,0
+661.209,138.490,1075.905,915.030,160.875,0.210193,0
+681.205,138.284,1029.601,903.032,126.569,0.203653,0
+701.209,138.223,1005.800,891.030,114.770,0.201726,0
+721.209,137.851,934.157,879.030,55.128,0.189955,0
+741.209,138.230,978.250,867.030,111.220,0.201957,0
+761.209,138.658,1029.654,855.030,174.624,0.215487,0
+781.209,138.192,943.441,843.030,100.411,0.200747,0
+801.209,137.704,854.007,831.030,22.978,0.185312,0
+821.209,137.683,836.528,819.030,17.499,0.184639,0
+841.209,137.306,764.263,807.030,-42.767,0.172698,0
+861.209,137.303,749.766,795.030,-45.264,0.172609,0
+881.209,137.713,798.786,783.030,15.756,0.185579,0
+901.209,137.327,725.189,771.030,-45.840,0.173364,0
+921.209,137.686,766.460,759.030,7.430,0.184741,0
+941.209,137.677,750.863,747.030,3.834,0.184448,0
+961.209,137.556,718.030,735.030,-17.000,0.180609,0
+981.209,137.724,729.847,723.030,6.817,0.185942,0
+1001.209,138.001,758.236,711.030,47.207,0.194693,0
+1021.209,137.734,702.938,699.030,3.908,0.186254,0
+1041.209,137.869,709.581,687.030,22.551,0.190532,0
+1061.209,137.980,712.428,675.030,37.399,0.194039,0
+1081.209,137.703,655.516,663.030,-7.514,0.185263,0
+1101.209,137.422,598.110,651.030,-52.920,0.176367,0
+1121.209,137.729,631.366,639.030,-7.664,0.186093,0
+1141.209,137.738,618.620,627.030,-8.409,0.186379,0
+1161.209,137.781,611.122,615.030,-3.907,0.187744,0
+1181.209,137.901,615.378,603.030,12.349,0.191529,0
+1201.209,138.325,666.437,591.030,75.407,0.204944,0
+1221.209,138.342,654.872,579.030,75.842,0.205510,0
+1241.209,138.105,603.986,567.030,36.957,0.197990,0
+1261.209,137.979,570.434,555.030,15.405,0.194018,0
+1281.209,137.984,556.896,543.030,13.866,0.194152,0
+1301.209,137.815,516.742,531.030,-14.287,0.188812,0
+1321.209,137.841,506.641,519.030,-12.389,0.189640,0
+1341.209,137.855,494.658,507.030,-12.372,0.190081,0
+1361.209,137.977,499.351,495.030,4.321,0.193952,0
+1381.209,138.183,516.925,483.030,33.895,0.200478,0
+1401.209,138.165,499.788,471.030,28.758,0.199880,0
+1421.209,138.193,489.936,459.030,30.906,0.200777,0
+1441.209,138.162,470.995,447.030,23.965,0.199807,0
+1461.209,138.153,455.370,435.030,20.340,0.199515,0
+1481.209,138.073,428.859,423.030,5.830,0.196984,0
+1501.209,137.947,395.348,411.030,-15.682,0.193007,0
+1521.209,137.961,383.372,399.030,-15.658,0.193448,0
+1541.209,137.999,375.030,387.030,-11.999,0.194637,0
+1561.209,138.076,372.800,375.030,-2.229,0.197084,0
+1581.209,138.215,379.995,363.030,16.965,0.201473,0
+1601.209,138.168,358.654,351.030,7.625,0.200003,0
+1621.209,138.218,352.100,339.030,13.070,0.201569,0
+1641.209,138.252,343.092,327.030,16.063,0.202634,0
+1661.209,138.344,343.100,315.030,28.070,0.205553,0
+1681.209,138.357,330.854,303.030,27.824,0.205958,0
+1701.209,138.304,308.474,291.030,17.444,0.204279,0
+1721.209,138.218,281.187,279.030,2.157,0.201587,0
+1741.209,138.261,273.582,267.030,6.552,0.202935,0
+1761.209,138.247,257.284,255.030,2.255,0.202497,0
+1781.209,138.287,249.209,243.030,6.179,0.203748,0
+1801.209,138.309,238.398,231.030,7.368,0.204439,0
+1821.209,138.347,230.167,219.030,11.137,0.205661,0
+1841.209,138.362,218.248,207.030,11.218,0.206125,0
+1861.209,138.393,208.890,195.030,13.861,0.207117,0
+1881.209,138.485,208.890,183.030,25.861,0.210034,0
+1901.209,138.578,208.890,171.030,37.861,0.212956,0
+1921.209,138.487,180.715,159.030,21.685,0.210090,0
+1941.209,138.579,180.715,147.030,33.685,0.213010,0
+1961.209,138.563,163.934,135.030,28.904,0.212485,0
+1981.209,138.655,163.934,123.030,40.904,0.215409,0
+2001.209,138.678,153.170,111.030,42.140,0.216124,0
+2021.209,138.770,153.170,99.030,54.140,0.219053,0
+2041.209,138.863,153.170,87.030,66.140,0.221988,0
+2061.209,138.956,153.170,75.030,78.140,0.224928,0
+2081.209,139.049,153.170,63.030,90.140,0.227873,0
+# {"tipo":"evento","evento":"estado_sensor","tiempo_ms":2101.209,"valor":2.000}
+2101.209,90.000,0.000,51.030,-51.030,0.000000,0
+2121.209,90.000,0.000,39.030,-39.030,0.000000,0
+2141.209,90.000,0.000,27.030,-27.030,0.000000,0
+2161.209,90.000,0.000,15.030,-15.030,0.000000,0
+2181.209,90.000,0.000,3.030,-3.030,0.000000,0
+2201.209,90.000,0.000,0.000,-0.000,0.000000,0
+2221.209,90.000,0.000,0.000,-0.000,0.000000,0
+2241.209,90.000,0.000,0.000,-0.000,0.000000,0
+2261.209,90.000,0.000,0.000,-0.000,0.000000,0
+2281.209,90.000,0.000,0.000,-0.000,0.000000,0
+2301.209,90.000,0.000,0.000,-0.000,0.000000,0
+2321.209,90.000,0.000,0.000,-0.000,0.000000,0
+2341.209,90.000,0.000,0.000,-0.000,0.000000,0
+2361.209,90.000,0.000,0.000,-0.000,0.000000,0
+2381.209,90.000,0.000,0.000,-0.000,0.000000,0
+2401.209,90.000,0.000,0.000,-0.000,0.000000,0
+2421.209,90.000,0.000,0.000,-0.000,0.000000,0
+2441.209,90.000,0.000,0.000,-0.000,0.000000,0
+2461.209,90.000,0.000,0.000,-0.000,0.000000,0
+2481.209,90.000,0.000,0.000,-0.000,0.000000,0
+2501.209,90.000,0.000,0.000,-0.000,0.000000,0
+2521.209,90.000,0.000,0.000,-0.000,0.000000,0
+2541.209,90.000,0.000,0.000,-0.000,0.000000,0
+2561.209,90.000,0.000,0.000,-0.000,0.000000,0
+2581.209,90.000,0.000,0.000,-0.000,0.000000,0
+2601.209,90.000,0.000,0.000,-0.000,0.000000,0
+2621.209,90.000,0.000,0.000,-0.000,0.000000,0
+2641.209,90.000,0.000,0.000,-0.000,0.000000,0
+2661.209,90.000,0.000,0.000,-0.000,0.000000,0
+2681.209,90.000,0.000,0.000,-0.000,0.000000,0
+2701.209,90.000,0.000,0.000,-0.000,0.000000,0
+2721.209,90.000,0.000,0.000,-0.000,0.000000,0
+2741.209,90.000,0.000,0.000,-0.000,0.000000,0
+2761.209,90.000,0.000,0.000,-0.000,0.000000,0
+2781.209,90.000,0.000,0.000,-0.000,0.000000,0
+2801.209,90.000,0.000,0.000,-0.000,0.000000,0
+2821.209,90.000,0.000,0.000,-0.000,0.000000,0
+2841.209,90.000,0.000,0.000,-0.000,0.000000,0
+2861.209,90.000,0.000,0.000,-0.000,0.000000,0
+2881.209,90.000,0.000,0.000,-0.000,0.000000,0
+2901.209,90.000,0.000,0.000,-0.000,0.000000,0
+2921.209,90.000,0.000,0.000,-0.000,0.000000,0
+2941.209,90.000,0.000,0.000,-0.000,0.000000,0
+2961.209,90.000,0.000,0.000,-0.000,0.000000,0
+2981.209,90.000,0.000,0.000,-0.000,0.000000,0
+3001.209,90.000,0.000,0.000,-0.000,0.000000,0
+3021.209,90.000,0.000,0.000,-0.000,0.000000,0
+3041.209,90.000,0.000,0.000,-0.000,0.000000,0
+3061.209,90.000,0.000,0.000,-0.000,0.000000,0
+3081.209,90.000,0.000,0.000,-0.000,0.000000,0
+3101.209,90.000,0.000,0.000,-0.000,0.000000,0
+# {"tipo":"fin","ensayo":12,"motivo":"disco_detenido","completo":true,"producidas":156,"enviadas":156,"vencimientos_perdidos":0,"pulsos_rechazados":10,"dt_min_us":19996,"dt_max_us":20361,"tiempo_fin_ms":3101.389,"liberado_deg":90}
+# {"tipo":"ok","comando":"STOP"}
+# {"tipo":"estado","hardware_listo":true,"motivo":"listo","registrando":false,"acelerando":false,"motor_porcentaje":0.000,"freno_deg":90.000,"velocidad_rpm":0.0}

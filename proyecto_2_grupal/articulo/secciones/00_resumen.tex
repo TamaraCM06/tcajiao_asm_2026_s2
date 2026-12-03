@@ -1,0 +1,22 @@
+% Resumen en inglés (150-250 palabras) y a lo sumo 6 palabras clave (enunciado §6.a-b).
+% Conteo: detex secciones/00_resumen.tex | wc -w (sin contar el recuadro PENDIENTE).
+\begin{abstract}
+This paper presents a didactic braking bench with an ESP32, a slotted optical sensor, and a
+servomotor pressing a sponge pad against a disc. After disconnecting the DC motor, a digital PID
+tracks a decreasing velocity ramp. The unilateral brake includes saturation and integrator
+anti-windup. From \ensayosCompletos{} open-loop captures, the identified model combines Coulomb
+and viscous friction, a monotone angle-to-deceleration map with a dead zone, and a first-order
+brake response. Independent validation gives \valRmseRel\,\% RMSE relative to initial speed.
+The inverse map supports a local linear design with model-based feedforward and PI feedback;
+experimental tuning retained no derivative action. Across two initial-speed conditions, mean
+tracking error decreased at the lower speed, without a consistent advantage at the higher speed.
+Initial-speed dispersion limits the comparison. Reproducible actuator disturbances showed partial
+compensation without robust recovery of ramp tracking; returning to the previous-error band did
+not establish zero error. A simplified anti-lock detector released and resumed braking in three
+enabled trials, but did not improve mean tracking error against three disabled controls.
+Its activation does not establish physical wheel lock or distinguish it from measurement noise.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Digital PID control, braking, system identification, friction, anti-windup, sampling.
+\end{IEEEkeywords}

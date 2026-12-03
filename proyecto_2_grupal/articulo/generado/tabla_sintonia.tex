@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Sintonía con motor 35\,\%, rampa 600~RPM/s y $T_s=20$~ms: media $\pm$ desviación de las capturas disponibles. $K_p$, $K_i$ en $10^{-3}$ y $K_d$ en $10^{-4}$ ($u$ por rad/s); IAE en RPM$\cdot$s; RMSE y sesgo en RPM.}
+\label{tab:sintonia}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Variante & $K_p$ & $K_i$ & $K_d$ & IAE & RMSE & Sesgo \\
+\midrule
+Diseño & 2{,}32 & 0{,}21 & 0 & — & — & — \\
+BASE & 3{,}47 & 0{,}21 & 0 & 253 $\pm$ 52 & 111 $\pm$ 21 & $-$4 $\pm$ 29 \\
+I0 & 3{,}47 & 0{,}00 & 0 & 294 $\pm$ 34 & 133 $\pm$ 38 & 38 $\pm$ 72 \\
+I4 & 3{,}47 & 0{,}84 & 0 & 297 $\pm$ 32 & 120 $\pm$ 12 & 10 $\pm$ 29 \\
+D1 & 3{,}47 & 0{,}21 & 1 & 227 $\pm$ 75 & 95 $\pm$ 17 & 28 $\pm$ 25 \\
+D3 & 3{,}47 & 0{,}21 & 3 & 301 $\pm$ 48 & 111 $\pm$ 8 & 39 $\pm$ 19 \\
+\bottomrule
+\end{tabular}
+\end{table}

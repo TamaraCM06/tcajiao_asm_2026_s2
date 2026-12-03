@@ -1,0 +1,14 @@
+# Todo lo generado (compilaciones, sdkconfig, pruebas, auxiliares LaTeX, ZIP) va a salidas/
+/salidas/
+__pycache__/
+.pytest_cache/
+
+# ESP-IDF fuera de salidas/ (compilaciones manuales con idf.py)
+/firmware/build/
+/firmware/sdkconfig
+/firmware/sdkconfig.old
+
+# Temporales MATLAB
+*.asv
+*.m~
+.ruff_cache/

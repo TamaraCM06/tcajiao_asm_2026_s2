@@ -1,0 +1,85 @@
+% Tarea 2, Modelado de sistemas (CE 1110). Documento iterativo:
+% cada pregunta vive en secciones/pN_*.tex; compilar con ./compilar.sh
+\documentclass[11pt,a4paper]{article}
+% spanish.ldf no viene en todas las instalaciones; si falta, se usa el locale .ini.
+\IfFileExists{spanish.ldf}
+  {\usepackage[spanish,es-noshorthands,es-tabla]{babel}}
+  {\usepackage{babel}\babelprovide[import,main]{spanish}
+   \setlocalecaption{spanish}{table}{Tabla}}
+% Las magnitudes ya incluyen su espacio antes del signo de porcentaje.
+\ifdefined\spanishplainpercent\spanishplainpercent\fi
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{caption,subcaption}
+\usepackage{placeins}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usepackage[numbers]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, urlcolor=blue!65!black, linkcolor=black, citecolor=black}
+\usepackage{url}
+
+\setlist{nosep,leftmargin=*}
+\renewcommand{\arraystretch}{1.15}
+\graphicspath{{figuras/}}
+
+
+% siunitx no está instalado en todas las máquinas del grupo: unidad mínima.
+\providecommand{\SI}[2]{\ensuremath{#1\,\mathrm{#2}}}
+\providecommand{\si}[1]{\ensuremath{\mathrm{#1}}}
+\pgfplotsset{/pgf/number format/use comma}
+
+% Enunciado de cada pregunta, en cursiva antes de la respuesta.
+\newcommand{\enunciado}[1]{\par\noindent\emph{#1}\par\medskip}
+% Enlaces de YouTube (no listados): reemplazar aquí y se actualizan en todo el informe.
+\newcommand{\videoPlanta}{\url{https://youtu.be/B1e7-cnYzO4}}
+\newcommand{\videoCaracterizacion}{\url{https://youtube.com/shorts/y-FDs2-BfVk}}
+
+
+
+\begin{document}
+\begin{titlepage}
+  \centering
+  \includegraphics[width=0.55\linewidth]{logo_tec.png}\par\vspace{1cm}
+  {\large Escuela de Ingeniería en Computadores\par}\vspace{0.4cm}
+  {\large CE 1110 Análisis de Señales Mixtas\par}\vspace{2cm}
+  {\Huge\bfseries Tarea 2: Teoría\par}\vspace{0.4cm}
+  {\LARGE Modelado de sistemas\par}\vspace{2.5cm}
+  {\large\bfseries Profesor:\par}
+  {\large Luis Alberto Chavarría Zamora\par}\vspace{1cm}
+  {\large\bfseries Estudiantes:\par}
+  {\large Nicolás Florez Jiménez, 2024086367\par
+   Tamara Vanessa Cajiao Molina, 2024143333\par
+   Santiago Robles Obando, 2022207100\par
+   Santiago Boza Quiros, 2024174347\par}
+  \vfill
+  {\large II Semestre 2026\par 22 de noviembre\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\input{secciones/p0_sistema}
+\input{secciones/p1_impulso_escalon}
+\input{secciones/p2_muestreo}
+\input{secciones/p3_pid_microcontrolador}
+\input{secciones/p4_diagrama_bloques}
+\input{secciones/p5_modelo_matematico}
+\input{secciones/p6_construccion_planta}
+\input{secciones/p7_caracterizacion}
+
+\appendix
+\input{secciones/anexo_codigo}
+\input{secciones/anexo_videos}
+
+\phantomsection\addcontentsline{toc}{section}{\refname}
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+\end{document}

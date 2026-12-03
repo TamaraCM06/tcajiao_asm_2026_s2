@@ -1,0 +1,63 @@
+% Resultados de la parte 3 de la sección 2: modelo físico, datos, validación con datos no usados,
+% polos y ceros, condiciones de validez y muestreo justificado.
+% Versión completa (procedimiento y justificación término a término): docs/04_modelo.md §2.
+\section{Modelo físico e identificación}
+\label{sec:modelo}
+
+\subsection{Modelo}
+Con el motor en marcha libre, la segunda ley de Newton dividida entre $J$ da
+\begin{equation}
+  \dot\omega=-c-b\,\omega-a,\qquad \tau_n\,\dot a+a=D(\theta),
+  \label{eq:modelo}
+\end{equation}
+donde $c+b\omega$ es la fricción del eje (Coulomb más viscosa), $a$ la desaceleración que aporta la
+zapata, $D(\theta)$ un mapa estático del ángulo del servo y $\tau_n$ un tiempo de respuesta por nivel
+de velocidad. Todo está en RPM/s: sin sensor de par no se separa $J$ de los pares, y el controlador
+ordena desaceleraciones.
+
+La fricción seca de la zapata es $\tau_f=\mu N(\theta)r_z$. El mapa tiene zona muerta hasta
+\contacto° y se usa en ambos niveles de velocidad; su pendiente crece con el ángulo y una recta
+se aparta hasta \linDesvRel\,\% (Fig.~\ref{fig:registro}). El primer orden agrupa el viaje del servo
+(\servoViajeContacto~ms hasta el contacto~\cite{mg90s}), la compresión de la esponja y el estimador.
+
+\subsection{Identificación y validación}
+Los ensayos cortan el motor en la meseta y, 300~ms después, fijan un ángulo hasta la detención, a \nivelAltoPct\,\% y \nivelBajoPct\,\% del motor (\rpmNivelAlto{} y
+\rpmNivelBajo~RPM). De \ensayosIntentados{} intentos quedaron \ensayosCompletos{} completos:
+\nCaidas{} caídas libres, \nAjuste{} frenados de ajuste entre \contacto° y \maximo° y \nValidacion{} de
+validación. Las caídas libres dan $c=\fricC$~RPM/s y $b=\fricB$~s$^{-1}$ por mínimos cuadrados no negativos.
+Con escalones se ajusta $D$ con pesos de Huber y monotonía~\cite{ljung1999system}, eligiendo el
+$\tau_n$ de menor costo: $\tau_\text{bajo}=\tauBajo$~ms
+(\tauBajoBandaMin--\tauBajoBandaMax~ms dentro del 5\,\% del costo) y $\tau_\text{alto}=\tauAlto$~ms,
+cuya banda (\tauAltoBandaMin--\tauAltoBandaMax~ms) indica que la respuesta rápida no se resuelve a
+este periodo. $D$ va de \dContacto~RPM/s a \contacto° hasta \dMax~RPM/s a \maximo°.
+
+En los ensayos de validación el RMSE medio es de \valRmse~RPM, un \valRmseRel\,\% de la velocidad
+inicial (Fig.~\ref{fig:validacion}). El modelo sigue la pendiente pero no el final: la última lectura
+válida está entre \valUltimaMin{} y \valUltimaMax~RPM, porque a esa velocidad la ventana de una vuelta
+dura lo mismo que la detención.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_validacion.pdf}
+\caption{Validación con ensayos no usados en el ajuste (nivel y ángulo).}
+\label{fig:validacion}
+\end{figure}
+
+\subsection{Linealización, polos, ceros y validez}
+El controlador ordena $u=a/D_\text{max}\in[0,1]$ y la convierte con la inversa del mapa,
+$\theta=D^{-1}(uD_\text{max})$, lo que cancela la no linealidad estática:
+\begin{equation}
+  G(s)=\frac{\Delta\Omega(s)}{\Delta U(s)}=\frac{-D_\text{max}}{(s+b)(\tau s+1)},
+  \label{eq:planta}
+\end{equation}
+con $D_\text{max}=\kuRpm$~RPM/s y $\tau=\tauMedio$~ms nominal. El término $c$ queda como perturbación
+conocida que compensa la anticipación. Los polos son $s=\poloSUno$ y $\poloSDos$~s$^{-1}$; con
+retenedor de orden cero y $T_s=\ts$~ms, $z=\poloZUno$ y $\poloZDos$, con un cero en $z=\ceroZ$. La
+ec.~\eqref{eq:planta} vale para $u$ entre \uContacto\,\% (contacto) y 1 (antes de prensar el disco),
+entre unas 250 y \rpmNivelAlto~RPM y con el disco girando; su principal limitación es que $\tau_n$
+cambia un orden de magnitud con la velocidad.
+
+\textbf{Muestreo.} $T_s=\ts$~ms coincide con la trama del servo, da \pulsosTsAlto{} y
+\pulsosTsBajo{} pulsos por periodo en los niveles alto y bajo, equivale a \muestrasTauBajo{} periodos
+de $\tau_\text{bajo}$ y es \razonMuestreo{} veces más rápido que el cruce de diseño, muy por encima
+de la regla de 10 a 40~\cite{franklin1998digital}.

@@ -1,0 +1,19 @@
+\section{Programas y archivos}
+\label{sec:codigo}
+Los programas se entregan en el archivo comprimido. La Tabla~\ref{tab:programas} indica su
+ubicación y la pregunta a la que corresponden.
+
+\begin{table}[h]
+\centering\small
+\caption{Programas y archivos entregados.}
+\label{tab:programas}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Pregunta & Ubicación en el comprimido & Contenido \\
+\midrule
+3 & \texttt{programas\_microcontrolador/pregunta3\_pid/} & Lazo PID sin \texttt{delay()} para el ESP32 (\texttt{main\_tarea2.c}) y el PID discreto (\texttt{pid\_controller.c}) \\
+6 y 7 & \texttt{programas\_microcontrolador/registrador\_banco/} & Firmware del banco que ejecutó el ensayo y configuración usada (\texttt{sdkconfig.ensayo}) \\
+7 & \texttt{pregunta7/} & Datos del ensayo (\texttt{escalon\_02.csv}), script de MATLAB y consola de captura \\
+\bottomrule
+\end{tabularx}
+\end{table}

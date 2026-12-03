@@ -1,0 +1,160 @@
+# {"tipo":"ok","comando":"STOP"}
+# {"tipo":"estado","hardware_listo":true,"motivo":"listo","registrando":false,"acelerando":false,"motor_porcentaje":0.000,"freno_deg":90.000,"velocidad_rpm":0.0}
+# {"tipo":"configuracion","grupo":"ensayo","periodo_ms":40,"duracion_ms":60000,"timeout_ms":100,"estabilidad_tolerancia_porcentaje":7.0,"estabilidad_lecturas":5,"estabilidad_periodo_ms":500}
+# {"tipo":"configuracion","grupo":"sensor","gpio":27,"flanco_bajada":true,"pulsos_por_vuelta":20,"ventana_pulsos":20,"minimo_pulso_us":200}
+# {"tipo":"configuracion","grupo":"servo","gpio":18,"frecuencia_hz":50,"minimo_deg":0,"maximo_deg":180,"liberado_deg":90,"pulso_minimo_us":500,"pulso_maximo_us":2500}
+# {"tipo":"configuracion","grupo":"motor","enable_gpio":25,"entrada1_gpio":26,"entrada2_gpio":33,"frecuencia_hz":1000,"maximo_porcentaje":100,"maximo_impulso_ms":60000}
+# {"tipo":"configuracion","grupo":"pid","kp":0.00231632638,"ki":0.000209938837,"kd":0,"tf_s":0.210037,"pendiente_rpm_s":600,"minimo_deg":133,"maximo_deg":155,"unidades":"rad/s","anti_windup":true}
+# {"tipo":"ok","comando":"CONFIG","periodo_ms":40,"duracion_ms":60000,"timeout_ms":100}
+# {"tipo":"evento","evento":"freno","tiempo_ms":-1.000,"valor":90.000}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+# {"tipo":"ok","comando":"PID_CONFIG"}
+\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xffto":true,"motivo":"listo","registrando":false,"acelerando":false,"motor_porcentaje":0.000,"freno_deg":90.000,"velocidad_rpm":null}
+# {"tipo":"evento","evento":"motor","tiempo_ms":-1.000,"valor":35.000}
+# {"tipo":"estabilidad","tiempo_ms":0.681,"velocidad_rpm":null,"referencia_rpm":null,"minimo_rpm":null,"maximo_rpm":null,"referencia_siguiente_rpm":null,"lecturas":0,"requeridas":5,"decision":"invalida"}
+# {"tipo":"estabilidad","tiempo_ms":199.681,"velocidad_rpm":59.451,"referencia_rpm":59.451,"minimo_rpm":55.289,"maximo_rpm":63.612,"referencia_siguiente_rpm":59.451,"lecturas":1,"requeridas":5,"decision":"referencia"}
+# {"tipo":"estabilidad","tiempo_ms":699.681,"velocidad_rpm":147.130,"referencia_rpm":59.451,"minimo_rpm":55.289,"maximo_rpm":63.612,"referencia_siguiente_rpm":147.130,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":1199.681,"velocidad_rpm":269.881,"referencia_rpm":147.130,"minimo_rpm":136.831,"maximo_rpm":157.429,"referencia_siguiente_rpm":269.881,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":1699.681,"velocidad_rpm":447.624,"referencia_rpm":269.881,"minimo_rpm":250.990,"maximo_rpm":288.773,"referencia_siguiente_rpm":447.624,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":2199.681,"velocidad_rpm":613.987,"referencia_rpm":447.624,"minimo_rpm":416.291,"maximo_rpm":478.958,"referencia_siguiente_rpm":613.987,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":2699.681,"velocidad_rpm":673.960,"referencia_rpm":613.987,"minimo_rpm":571.008,"maximo_rpm":656.966,"referencia_siguiente_rpm":673.960,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":3199.681,"velocidad_rpm":721.102,"referencia_rpm":673.960,"minimo_rpm":626.783,"maximo_rpm":721.138,"referencia_siguiente_rpm":673.960,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":3699.681,"velocidad_rpm":814.211,"referencia_rpm":673.960,"minimo_rpm":626.783,"maximo_rpm":721.138,"referencia_siguiente_rpm":814.211,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":4199.681,"velocidad_rpm":757.767,"referencia_rpm":814.211,"minimo_rpm":757.216,"maximo_rpm":871.205,"referencia_siguiente_rpm":814.211,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":4699.681,"velocidad_rpm":1078.749,"referencia_rpm":814.211,"minimo_rpm":757.216,"maximo_rpm":871.205,"referencia_siguiente_rpm":1078.749,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":5199.681,"velocidad_rpm":1161.305,"referencia_rpm":1078.749,"minimo_rpm":1003.236,"maximo_rpm":1154.261,"referencia_siguiente_rpm":1161.305,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":5699.681,"velocidad_rpm":1205.037,"referencia_rpm":1161.305,"minimo_rpm":1080.014,"maximo_rpm":1242.597,"referencia_siguiente_rpm":1161.305,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":6199.681,"velocidad_rpm":1306.279,"referencia_rpm":1161.305,"minimo_rpm":1080.014,"maximo_rpm":1242.597,"referencia_siguiente_rpm":1306.279,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":6699.681,"velocidad_rpm":1373.878,"referencia_rpm":1306.279,"minimo_rpm":1214.839,"maximo_rpm":1397.718,"referencia_siguiente_rpm":1306.279,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":7199.681,"velocidad_rpm":1431.298,"referencia_rpm":1306.279,"minimo_rpm":1214.839,"maximo_rpm":1397.718,"referencia_siguiente_rpm":1431.298,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":7699.681,"velocidad_rpm":1447.178,"referencia_rpm":1431.298,"minimo_rpm":1331.107,"maximo_rpm":1531.489,"referencia_siguiente_rpm":1431.298,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":8199.681,"velocidad_rpm":1499.513,"referencia_rpm":1431.298,"minimo_rpm":1331.107,"maximo_rpm":1531.489,"referencia_siguiente_rpm":1431.298,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":8699.681,"velocidad_rpm":1313.801,"referencia_rpm":1431.298,"minimo_rpm":1331.107,"maximo_rpm":1531.489,"referencia_siguiente_rpm":1313.801,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":9199.681,"velocidad_rpm":1625.620,"referencia_rpm":1313.801,"minimo_rpm":1221.835,"maximo_rpm":1405.768,"referencia_siguiente_rpm":1625.620,"lecturas":1,"requeridas":5,"decision":"fuera"}
+# {"tipo":"estabilidad","tiempo_ms":9699.681,"velocidad_rpm":1518.027,"referencia_rpm":1625.620,"minimo_rpm":1511.826,"maximo_rpm":1739.413,"referencia_siguiente_rpm":1625.620,"lecturas":2,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":10199.681,"velocidad_rpm":1555.371,"referencia_rpm":1625.620,"minimo_rpm":1511.826,"maximo_rpm":1739.413,"referencia_siguiente_rpm":1625.620,"lecturas":3,"requeridas":5,"decision":"dentro"}
+# {"tipo":"estabilidad","tiempo_ms":10699.691,"velocidad_rpm":1560.509,"referencia_rpm":1625.620,"minimo_rpm":1511.826,"maximo_rpm":1739.413,"referencia_siguiente_rpm":1625.620,"lecturas":4,"requeridas":5,"decision":"dentro"}
+\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xffms":11200.681,"velocidad_rpm":1614.466,"referencia_rpm":1625.620,"minimo_rpm":1511.826,"maximo_rpm":1739.413,"referencia_siguiente_rpm":1625.620,"lecturas":5,"requeridas":5,"decision":"aceptada"}
+# {"tipo":"evento","evento":"velocidad_maxima","tiempo_ms":-1.000,"valor":1625.620}
+# {"tipo":"inicio","protocolo":1,"ensayo":8,"firmware":"1","corte_motor_us":2161774166}
+# {"tipo":"configuracion","grupo":"ensayo","periodo_ms":40,"duracion_ms":60000,"timeout_ms":100,"estabilidad_tolerancia_porcentaje":7.0,"estabilidad_lecturas":5,"estabilidad_periodo_ms":500}
+# {"tipo":"configuracion","grupo":"sensor","gpio":27,"flanco_bajada":true,"pulsos_por_vuelta":20,"ventana_pulsos":20,"minimo_pulso_us":200}
+# {"tipo":"configuracion","grupo":"servo","gpio":18,"frecuencia_hz":50,"minimo_deg":0,"maximo_deg":180,"liberado_deg":90,"pulso_minimo_us":500,"pulso_maximo_us":2500}
+# {"tipo":"configuracion","grupo":"motor","enable_gpio":25,"entrada1_gpio":26,"entrada2_gpio":33,"frecuencia_hz":1000,"maximo_porcentaje":100,"maximo_impulso_ms":60000}
+# {"tipo":"configuracion","grupo":"pid","kp":0.00231632638,"ki":0.000209938837,"kd":0,"tf_s":0.210037,"pendiente_rpm_s":600,"minimo_deg":133,"maximo_deg":155,"unidades":"rad/s","anti_windup":true}
+tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,control_norm,saturado
+0.847,90.000,1614.466,1614.466,0.000,0.000000,0
+41.219,90.000,1609.615,1609.615,0.000,0.000000,0
+81.219,90.000,1745.455,1745.455,0.000,0.000000,0
+121.219,90.000,1565.068,1565.068,0.000,0.000000,0
+161.219,90.000,1755.104,1755.104,0.000,0.000000,0
+201.219,90.000,1708.380,1708.380,0.000,0.000000,0
+241.219,90.000,1590.542,1590.542,0.000,0.000000,0
+281.219,90.000,1662.879,1662.879,0.000,0.000000,0
+321.219,136.513,1681.379,1681.379,0.000,0.147606,0
+361.215,136.859,1706.388,1657.381,49.006,0.158569,0
+401.219,136.532,1627.472,1633.379,-5.907,0.148208,0
+441.219,135.993,1516.300,1609.379,-93.079,0.131164,0
+481.219,135.917,1476.669,1585.379,-108.710,0.128755,0
+521.219,136.073,1472.754,1561.379,-88.625,0.133676,0
+561.219,138.004,1742.009,1537.379,204.630,0.194785,0
+601.219,136.119,1422.812,1513.379,-90.566,0.135152,0
+641.219,135.438,1289.962,1489.379,-199.417,0.113577,0
+681.219,135.265,1235.890,1465.379,-229.488,0.108104,0
+721.219,137.596,1567.439,1441.379,126.060,0.181899,0
+761.219,136.640,1391.433,1417.379,-25.945,0.151640,0
+801.219,135.982,1261.856,1393.379,-131.523,0.130794,0
+841.219,136.844,1366.898,1369.379,-2.480,0.158100,0
+881.219,135.550,1139.406,1345.379,-205.972,0.117141,0
+921.219,136.314,1229.559,1321.379,-91.820,0.141319,0
+961.215,137.480,1381.120,1297.381,83.739,0.178224,0
+1001.219,136.044,1131.350,1273.379,-142.029,0.132761,0
+1041.219,136.070,1107.747,1249.379,-141.632,0.133604,0
+1081.219,135.681,1020.148,1225.379,-205.231,0.121289,0
+1121.227,136.278,1084.520,1201.374,-116.854,0.140168,0
+1161.219,136.276,1056.487,1177.379,-120.892,0.140121,0
+1201.219,136.754,1102.252,1153.379,-51.126,0.155247,0
+1241.219,136.358,1013.137,1129.379,-116.242,0.142699,0
+1281.219,137.392,1144.514,1105.379,39.135,0.175433,0
+1321.219,137.450,1124.923,1081.379,43.544,0.177260,0
+1361.219,136.305,920.203,1057.379,-137.176,0.141025,0
+1401.215,135.740,805.510,1033.381,-227.871,0.123141,0
+1441.219,136.506,896.044,1009.379,-113.335,0.147379,0
+1481.219,137.046,951.430,985.379,-33.949,0.164490,0
+1521.219,137.065,926.155,961.379,-35.224,0.165084,0
+1561.219,136.626,830.381,937.379,-106.998,0.151181,0
+1601.219,136.654,806.929,913.379,-106.450,0.152086,0
+1641.219,136.826,805.412,889.379,-83.966,0.157503,0
+1681.219,136.503,727.749,865.379,-137.630,0.147281,0
+1721.219,136.675,726.507,841.379,-114.872,0.152726,0
+1761.219,136.369,651.671,817.379,-165.708,0.143058,0
+1801.219,136.162,592.207,793.379,-201.172,0.136507,0
+1841.219,136.930,682.858,769.379,-86.521,0.160792,0
+1881.219,137.763,783.188,745.379,37.809,0.187167,0
+1921.219,137.382,696.072,721.379,-25.307,0.175109,0
+1961.219,136.978,605.761,697.379,-91.618,0.162338,0
+2001.219,136.851,558.269,673.379,-115.109,0.158314,0
+2041.219,137.164,578.648,649.379,-70.731,0.168225,0
+2081.219,137.406,587.866,625.379,-37.512,0.175879,0
+2121.219,137.280,540.321,601.379,-61.057,0.171892,0
+2161.219,137.102,484.896,577.379,-92.483,0.166263,0
+2201.219,137.236,477.570,553.379,-75.809,0.170497,0
+2241.219,137.433,479.889,529.379,-49.490,0.176728,0
+2281.219,137.565,472.118,505.379,-33.261,0.180908,0
+2321.219,137.555,442.400,481.379,-38.979,0.180590,0
+2361.219,137.639,427.134,457.379,-30.244,0.183238,0
+2401.219,137.524,381.303,433.379,-52.075,0.179609,0
+2441.219,137.682,377.584,409.379,-31.795,0.184620,0
+2481.219,137.666,346.827,385.379,-38.552,0.184089,0
+2521.219,137.710,325.445,361.379,-35.934,0.185480,0
+2561.219,137.826,315.182,337.379,-22.196,0.189160,0
+2601.219,138.064,323.588,313.379,10.209,0.196691,0
+2641.219,138.231,320.945,289.379,31.566,0.201978,0
+2681.219,138.316,305.588,265.379,40.209,0.204669,0
+2721.219,138.450,297.761,241.379,56.382,0.208917,0
+2761.219,138.529,281.319,217.379,63.940,0.211407,0
+2801.219,138.585,261.327,193.379,67.949,0.213174,0
+2841.219,138.602,235.369,169.379,65.990,0.213718,0
+2881.219,138.674,217.818,145.379,72.440,0.215988,0
+2921.219,138.764,203.177,121.379,81.798,0.218863,0
+2961.219,138.951,203.177,97.379,105.798,0.224757,0
+# {"tipo":"evento","evento":"estado_sensor","tiempo_ms":3001.219,"valor":2.000}
+3001.219,90.000,0.000,73.379,-73.379,0.000000,0
+3041.219,90.000,0.000,49.379,-49.379,0.000000,0
+3081.219,90.000,0.000,25.379,-25.379,0.000000,0
+3121.219,90.000,0.000,1.379,-1.379,0.000000,0
+3161.219,90.000,0.000,0.000,-0.000,0.000000,0
+3201.219,90.000,0.000,0.000,-0.000,0.000000,0
+3241.219,90.000,0.000,0.000,-0.000,0.000000,0
+# {"tipo":"evento","evento":"estado_sensor","tiempo_ms":3281.219,"valor":0.000}
+3281.219,90.000,nan,0.000,nan,0.000000,0
+3321.219,90.000,nan,0.000,nan,0.000000,0
+# {"tipo":"evento","evento":"estado_sensor","tiempo_ms":3361.219,"valor":2.000}
+3361.219,90.000,0.000,0.000,-0.000,0.000000,0
+3401.219,90.000,0.000,0.000,-0.000,0.000000,0
+3441.219,90.000,0.000,0.000,-0.000,0.000000,0
+3481.219,90.000,0.000,0.000,-0.000,0.000000,0
+3521.219,90.000,0.000,0.000,-0.000,0.000000,0
+3561.219,90.000,0.000,0.000,-0.000,0.000000,0
+3601.219,90.000,0.000,0.000,-0.000,0.000000,0
+3641.219,90.000,0.000,0.000,-0.000,0.000000,0
+3681.219,90.000,0.000,0.000,-0.000,0.000000,0
+3721.219,90.000,0.000,0.000,-0.000,0.000000,0
+3761.219,90.000,0.000,0.000,-0.000,0.000000,0
+3801.219,90.000,0.000,0.000,-0.000,0.000000,0
+3841.219,90.000,0.000,0.000,-0.000,0.000000,0
+3881.219,90.000,0.000,0.000,-0.000,0.000000,0
+3921.219,90.000,0.000,0.000,-0.000,0.000000,0
+3961.219,90.000,0.000,0.000,-0.000,0.000000,0
+4001.219,90.000,0.000,0.000,-0.000,0.000000,0
+# {"tipo":"fin","ensayo":8,"motivo":"disco_detenido","completo":true,"producidas":101,"enviadas":101,"vencimientos_perdidos":0,"pulsos_rechazados":14,"dt_min_us":39992,"dt_max_us":40372,"tiempo_fin_ms":4001.406,"liberado_deg":90}
+# {"tipo":"ok","comando":"STOP"}
+# {"tipo":"estado","hardware_listo":true,"motivo":"listo","registrando":false,"acelerando":false,"motor_porcentaje":0.000,"freno_deg":90.000,"velocidad_rpm":0.0}

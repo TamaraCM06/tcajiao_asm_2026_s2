@@ -1,0 +1,229 @@
+{
+  "ganancias_finales": {
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0
+  },
+  "variante": "BASE",
+  "lote": "entrega_20261202",
+  "criterio": "Menor IAE medio entre variantes con tres capturas completas, saturacion < 20 % y cruces <= 2 en CADA repeticion. No se promedian los filtros de admisibilidad.",
+  "condiciones": {
+    "motor_porcentaje": 35,
+    "rampa_rpm_s": 600,
+    "periodo_ms": 20,
+    "max_freno_deg": 155,
+    "repeticiones": 3
+  },
+  "resumen_variantes": {
+    "BASE": {
+      "n": 3,
+      "iae_media": 253.31961314066672,
+      "iae_desv": 52.052951276436644,
+      "rmse_media": 110.65383083394376,
+      "cruces": [
+        1,
+        1,
+        1
+      ],
+      "saturacion": [
+        1.2422360248447204,
+        0.0,
+        0.0
+      ],
+      "w0": [
+        1977.327,
+        1949.508,
+        1880.347
+      ],
+      "cumple_todas": true
+    },
+    "I0": {
+      "n": 3,
+      "iae_media": 293.925066006,
+      "iae_desv": 34.05103905050425,
+      "rmse_media": 132.88678395750082,
+      "cruces": [
+        2,
+        1,
+        1
+      ],
+      "saturacion": [
+        0.0,
+        0.5813953488372093,
+        1.1904761904761905
+      ],
+      "w0": [
+        1452.573,
+        2058.672,
+        2008.839
+      ],
+      "cumple_todas": true
+    },
+    "I4": {
+      "n": 3,
+      "iae_media": 297.353232976,
+      "iae_desv": 31.777874987355737,
+      "rmse_media": 119.58294559098853,
+      "cruces": [
+        1,
+        1,
+        1
+      ],
+      "saturacion": [
+        1.7543859649122806,
+        0.0,
+        1.7964071856287425
+      ],
+      "w0": [
+        2102.681,
+        1849.739,
+        2050.021
+      ],
+      "cumple_todas": true
+    },
+    "D1": {
+      "n": 3,
+      "iae_media": 226.50915980266666,
+      "iae_desv": 75.29743318564526,
+      "rmse_media": 94.96452015569363,
+      "cruces": [
+        3,
+        0,
+        1
+      ],
+      "saturacion": [
+        0.0,
+        0.0,
+        1.1363636363636365
+      ],
+      "w0": [
+        1584.242,
+        1706.776,
+        2171.71
+      ],
+      "cumple_todas": false
+    },
+    "D3": {
+      "n": 3,
+      "iae_media": 301.10174700666664,
+      "iae_desv": 48.060842014530614,
+      "rmse_media": 110.50511531309613,
+      "cruces": [
+        2,
+        1,
+        3
+      ],
+      "saturacion": [
+        0.0,
+        1.1428571428571428,
+        0.641025641025641
+      ],
+      "w0": [
+        1730.503,
+        2097.682,
+        1867.821
+      ],
+      "cumple_todas": false
+    }
+  },
+  "fuentes": [
+    {
+      "variante": "BASE",
+      "json": "sintonia/BASE/PID_m35_20261202_044050_325019_4cac10b0.json",
+      "sha256_json": "2b8ca052556886738393c04ebc19e786222af51312892b5f5d12118c4b595ecc",
+      "sha256_csv": "681bc31ffbb679190d40d8786f2fa05191ce50fdd256471ab0c92b7e27baa1bd"
+    },
+    {
+      "variante": "BASE",
+      "json": "sintonia/BASE/PID_m35_20261202_044502_310678_cdf93243.json",
+      "sha256_json": "fb7bd74aea023fa418c16786d84a778d5f68b97b1b5a30165715ce30de2553c0",
+      "sha256_csv": "06cb74a3518e920b0b9f27c693a8a7b61b1be10a6838d48ed5714df8d2fc1474"
+    },
+    {
+      "variante": "BASE",
+      "json": "sintonia/BASE/PID_m35_20261202_044524_107399_6f64da3b.json",
+      "sha256_json": "98ead2cab66621f8a6642253eee01382c714639115e6c9646242f81d3b4592f4",
+      "sha256_csv": "ca987750bcfa2713e6e20094ba171570f4190a3448d7a88e46d96f31009fceaf"
+    },
+    {
+      "variante": "I0",
+      "json": "sintonia/I0/PID_m35_20261202_044112_975946_6a211068.json",
+      "sha256_json": "057e8b4d11815681a05d047cb446fba012476bf8383248836cf7e6c27885d58b",
+      "sha256_csv": "c7a7cc60974336f9512eaebb35ec4724b12f03932c5dd11b4a1156a0dd993854"
+    },
+    {
+      "variante": "I0",
+      "json": "sintonia/I0/PID_m35_20261202_044436_764810_7018e1f8.json",
+      "sha256_json": "589d62107232d1fbe895fc91e7aed6af07ed020884f39b543df94ffc74e66de7",
+      "sha256_csv": "3c3758a8424e9a3798f23bad12faabdc87b5723055cfbcadc99ad33f01b8b64a"
+    },
+    {
+      "variante": "I0",
+      "json": "sintonia/I0/PID_m35_20261202_044547_352212_22a04ac8.json",
+      "sha256_json": "9093ca73c748e99748dd8e5b6aeb37301e352743e0fbc4511f05eb83a86276af",
+      "sha256_csv": "7b3ba76731a93d3cc1a9fd322fec44acc7cf5703f04e66785ac2db3709af66a3"
+    },
+    {
+      "variante": "I4",
+      "json": "sintonia/I4/PID_m35_20261202_044153_777825_f8f1bbfd.json",
+      "sha256_json": "40604062a13065ad3cd0c97193578d9f29eaee5c079a1711398b8ee8f3c2d8c4",
+      "sha256_csv": "69233f2101e1c4162601cd4f5ea9fc2594bdd20b02b42a78eb25260764625f5c"
+    },
+    {
+      "variante": "I4",
+      "json": "sintonia/I4/PID_m35_20261202_044413_926157_11a4adac.json",
+      "sha256_json": "66a576db16edd9eb394173478f7892e05e1afb639f37bac6184d2c8d4cb1f5aa",
+      "sha256_csv": "6a85b5f717e4c6f60e033cbf36b8fc0da5a587e47c00f3af40869200d5440dad"
+    },
+    {
+      "variante": "I4",
+      "json": "sintonia/I4/PID_m35_20261202_044610_652597_a575d573.json",
+      "sha256_json": "962037e493dead398ec8ffd27559a7e5bf524d32bc79dde34bfbc1e4fc669fd2",
+      "sha256_csv": "642fc2c5dd97e178f63dd82b453508946a142dbf67c87a0d52e17982acbc1922"
+    },
+    {
+      "variante": "D1",
+      "json": "sintonia/D1/PID_m35_20261202_044231_476283_81d93533.json",
+      "sha256_json": "3e40ec51fa78fd51682e0bae19f6e3379bb5dee928f9e6b8cfcf5555f90a8f3d",
+      "sha256_csv": "1b954393a406d793f66c0a76afb9819920a914104bfec5e6c2d618f5b51174ac"
+    },
+    {
+      "variante": "D1",
+      "json": "sintonia/D1/PID_m35_20261202_044350_256964_a824bcec.json",
+      "sha256_json": "fdabb4360e6e0d608218118ee82ffc051d320a765f7b4fb82bc0c8b1b5453c72",
+      "sha256_csv": "798ed75dd3455c1de2b55daeb6a328f81f2040549eb6ef23f1a6907fff137c24"
+    },
+    {
+      "variante": "D1",
+      "json": "sintonia/D1/PID_m35_20261202_044633_509251_f1b64c57.json",
+      "sha256_json": "d91bd08826bba344b993ff1ca461ca6fbb3e5548d4f8df643cb5edda4631f212",
+      "sha256_csv": "bf6906964f339dbaf9b2967895aff41db49a0086305cdb1ca58fa0432c2235f4"
+    },
+    {
+      "variante": "D3",
+      "json": "sintonia/D3/PID_m35_20261202_044256_545192_68c11982.json",
+      "sha256_json": "9f6bae115327c9d4927cf712add58f57cdb77061760a913ad47c5ac0eab54286",
+      "sha256_csv": "f9d2e20636e1e2a351dfcc6f18fffeab68e53ea05ef5052bbcb4c198db0f4216"
+    },
+    {
+      "variante": "D3",
+      "json": "sintonia/D3/PID_m35_20261202_044317_053455_edb54609.json",
+      "sha256_json": "d138fdf1082b17cd00d9d3289efec2233537efd18a0083fa8b0129d17c955135",
+      "sha256_csv": "903dd6f54f69b31dc2ae2c13221933faf23e0287b679393409133e93348767a1"
+    },
+    {
+      "variante": "D3",
+      "json": "sintonia/D3/PID_m35_20261202_044705_815903_d11e50fe.json",
+      "sha256_json": "552b630ae2817fac3ea8f4cda6a65466484cbed13d6da0d1a88904dc0aac2782",
+      "sha256_csv": "fcaf565bc5d3d2a881d37d24a086af05744d51d8b7b3da600e5a35dd99f3a7cd"
+    }
+  ],
+  "modelo_fecha": "2026-11-30T20:00:18",
+  "sha256_modelo": "41bfe4f497b4e1d68d6ff7480aa24ef90377cfebbc325793a814c2b36fe17379",
+  "limitaciones": [
+    "Las RPM iniciales varian entre repeticiones y variantes; no se afirma superioridad estadistica ni se atribuye causalmente toda diferencia a las ganancias.",
+    "D1 tiene menor IAE medio global, pero una repeticion supera el limite de dos cruces.",
+    "Persisten irregularidades de medicion y pulsos rechazados; las lecturas NaN observadas quedan fuera del tramo de las metricas.",
+    "La eleccion debe evaluarse ahora en la comparacion final a dos velocidades. No demuestra todavia una mejora frente a lazo abierto."
+  ]
+}

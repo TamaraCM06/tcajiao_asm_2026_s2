@@ -14,6 +14,8 @@ bool reloj_registro_muestrear(reloj_registro_t *reloj, int64_t tiempo_us, uint32
 {
     if (!periodo_ms || tiempo_us < reloj->inicio_us) return false;
     int64_t indice = (tiempo_us - reloj->inicio_us) / ((int64_t)periodo_ms * 1000);
+    /* Un aviso duplicado no produce dos filas del mismo periodo. Un salto de
+     * indice cuenta la perdida: repetir la lectura actual ocultaria el retraso. */
     if (indice <= reloj->ultimo_indice) return false;
     reloj->vencimientos_perdidos += (uint32_t)(indice - reloj->ultimo_indice - 1);
     if (reloj->muestras_producidas) {

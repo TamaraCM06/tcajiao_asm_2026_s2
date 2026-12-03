@@ -1,0 +1,55 @@
+% Resultados de la parte 6 de la sección 2: lazo abierto con acción fija vs. PID con referencia,
+% >= 3 repeticiones por condición y 2 velocidades iniciales; IAE/RMSE, tiempo de frenado,
+% oscilaciones, saturación y variabilidad; por qué frenar más rápido no demuestra un mejor ABS.
+% Protocolo y métricas: docs/05_control.md §5.5-6.6.
+\section{Comparación entre lazo abierto y lazo cerrado}
+\label{sec:experimentos}
+Se comparan el frenado con ángulo fijo y el PID con las ganancias finales y una rampa de 600~RPM/s,
+con el motor al \laMotorAlto\,\% y al \laMotorBajo\,\% y tres repeticiones por condición (12 ensayos). El ángulo
+fijo, \laAnguloAlto° y \laAnguloBajo°, es el que según $D(\theta)$ da la desaceleración que la rampa
+pide a la zapata a la velocidad media, $D=\alpha-c-b\omega_0/2$. En ambos casos la referencia parte
+de la velocidad medida al frenar. Se miden IAE, RMSE, sesgo, tiempo de frenado, cruces de la
+referencia fuera de la banda de ruido y saturación, con media y desviación estándar por condición.
+
+\IfFileExists{generado/tabla_final.tex}{\input{generado/tabla_final}}{%
+\reservar{2.4cm}{Tabla por condición (ensayos \texttt{final\_la\_*} y \texttt{final\_pid\_*}):
+media y desviación de IAE, RMSE, sesgo, tiempo de frenado, cruces y saturación.}}
+\IfFileExists{generado/fig_final.pdf}{\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_final.pdf}
+\caption{Lazo abierto y PID: velocidad frente a la referencia, una repetición por condición.}
+\label{fig:final}\end{figure}}{%
+\reservar{4.6cm}{Figura comparativa: velocidad y referencia, lazo abierto frente a PID, a las dos
+velocidades.}}
+
+Al nivel alto el IAE es parecido (PID: \cmpPidAltoIae; lazo abierto: \cmpLaAltoIae~RPM$\cdot$s),
+y el RMSE del PID es algo mayor; no hay mejora uniforme. Al nivel bajo, el PID reduce el IAE
+medio de \cmpLaBajoIae{} a \cmpPidBajoIae~RPM$\cdot$s y el RMSE de \cmpLaBajoRmse{} a
+\cmpPidBajoRmse~RPM. La dispersión del tiempo disminuye al nivel alto, pero aumenta al bajo.
+El PID presenta poca saturación; el lazo abierto no registra ese indicador.
+
+Las RPM iniciales medias PID/lazo abierto son \cmpPidAltoW/\cmpLaAltoW{} al nivel alto y
+\cmpPidBajoW/\cmpLaBajoW{} al bajo, con desviaciones \cmpPidBajoWDesv/\cmpLaBajoWDesv~RPM
+en este último. El mismo PWM no aseguró equivalencia inicial. Se reutilizaron los PID altos de
+BASE sin alternarlos con lazo abierto: la comparación es descriptiva, sin superioridad estadística.
+
+Frenar antes no demuestra mejor control: el frenado máximo favorece el bloqueo, que reduce la
+capacidad de maniobra~\cite{savaresi2010braking}. Se evalúan seguimiento y repetibilidad;
+el tiempo es complementario.
+
+\ifdefined\pertDosIae
+\ifdefined\pertTresIae
+\textbf{Perturbación.} Tras un segundo se sumaron $+2$° o $+3$° al mando positivo del PI,
+con \pertDosReps{} repeticiones por amplitud: IAE medios \pertDosIae/\pertTresIae~RPM$\cdot$s
+y RMSE \pertDosRmse/\pertTresRmse~RPM. Las RPM iniciales \pertDosW/\pertTresW{} y el orden
+sin alternar limitan la comparación. La compensación fue parcial: retornar durante cinco
+muestras a la banda del error previo no equivale a error cero ni recuperación sostenida.
+\fi
+\fi
+
+\ifdefined\abSiIae
+\textbf{Antibloqueo simplificado.} Se alternaron \abSiReps{} ensayos por modo con el mismo
+perfil. Cada habilitado superó el umbral y ordenó liberar \abLiberacionObs~ms antes de reanudar
+el PI. El IAE medio pasó de \abNoIae{} a \abSiIae~RPM$\cdot$s y el RMSE de \abNoRmse{}
+a \abSiRmse~RPM, con RPM iniciales \abNoW/\abSiW{}. Se verificó la respuesta del detector,
+sin ventaja de seguimiento ni identificación de bloqueo físico frente a ruido.
+\fi

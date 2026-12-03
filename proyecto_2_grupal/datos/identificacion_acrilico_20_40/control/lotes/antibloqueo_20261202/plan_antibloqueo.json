@@ -1,0 +1,93 @@
+{
+  "tipo": "comparacion_antibloqueo_simplificado",
+  "ejecucion": "Seis ejecuciones individuales; revisar la primera antes de continuar. El plan no ejecuta la placa.",
+  "sha256_modelo": "41bfe4f497b4e1d68d6ff7480aa24ef90377cfebbc325793a814c2b36fe17379",
+  "origen_ganancias": "lotes/entrega_20261202/sintonia.json",
+  "sha256_sintonia": "02483edae765640b95cded7052c35d7566fb379ed45a2f4cbe4b0b6377f14786",
+  "perfil": {
+    "kp": 0.00347449,
+    "ki": 0.000209939,
+    "kd": 0.0,
+    "tf_s": 0.2100371920198976,
+    "c": 85.4584879113244,
+    "b": 0.09063439382498807,
+    "dmax": 3043.099142524435,
+    "puntos": [
+      [
+        133.0,
+        0.05234319195112294
+      ],
+      [
+        135.0,
+        0.0804027449625206
+      ],
+      [
+        140.0,
+        0.20798860592777746
+      ],
+      [
+        145.0,
+        0.3428810906854703
+      ],
+      [
+        150.0,
+        0.5559084938104423
+      ],
+      [
+        155.0,
+        0.806249274156036
+      ],
+      [
+        159.0,
+        1.0
+      ]
+    ],
+    "liberado": 90,
+    "ts": 0.02,
+    "pendiente": 2500.0,
+    "max_freno": 159.0
+  },
+  "mejoras_activadas": {
+    "antibloqueo": {
+      "k": 2.6530935597195797,
+      "n": 5,
+      "liberacion_ms": 143.33333333333334
+    }
+  },
+  "mejoras_desactivadas": {},
+  "motor_porcentaje": 25,
+  "repeticiones_por_condicion": 3,
+  "orden": [
+    "ab",
+    "ab_no",
+    "ab_no",
+    "ab",
+    "ab",
+    "ab_no"
+  ],
+  "comandos": {
+    "ab": "python banco.py control --lote antibloqueo_20261202 --motor 25 --rampa 2500 --periodo 20 --max-freno 159 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab --antibloqueo",
+    "ab_no": "python banco.py control --lote antibloqueo_20261202 --motor 25 --rampa 2500 --periodo 20 --max-freno 159 --kp 0.00347449 --ki 0.000209939 --kd 0 --etiqueta ab_no"
+  },
+  "directorios": {
+    "ab": "mejoras/ab",
+    "ab_no": "individuales/ab_no"
+  },
+  "criterios_revision": [
+    "Registro completo; sin perdidas ni filas invalidas; revisar NaN y periodo efectivo.",
+    "Configuracion recibida en JSON: mismas ganancias, perfil y motor; solo difiere PIDA.",
+    "Comprobar activaciones reales con columna antibloqueo; una bajada a 90 grados por PID o timeout no demuestra activacion.",
+    "En una activacion con lectura valida comprobar u=0, freno=90 y duracion compatible con 143.333 ms configurados, cuantizados por Ts=20 ms; reanudacion si aun hay giro valido.",
+    "Comparar IAE, RMSE, sesgo, cruces, saturacion, tiempo al primer cero, desaceleracion estimada y RPM iniciales; no confundir menos tiempo con mejor control.",
+    "Cero activaciones no demuestra funcionamiento del disparo. No reducir umbral sin evidencia del primer registro y su serial."
+  ],
+  "limitaciones": [
+    "Antibloqueo simplificado, no medicion de deslizamiento rueda-vehiculo.",
+    "El detector observa desaceleracion aparente: una activacion tambien puede deberse a ruido, pulsos o error del modelo; no prueba bloqueo mecanico.",
+    "k=3*sqrt(2)*sigma_rel/(n*Ts) es un margen de ruido derivado, no garantia estadistica de ausencia de falsos positivos.",
+    "La liberacion deriva del tiempo nominal sin carga del servo, no de una posicion medida.",
+    "Ganancias finales mantenidas numericamente con Dmax de 159 grados: nuevo perfil, no referencia equivalente a los lotes anteriores de 155 grados.",
+    "Motor 25 por ciento y rampa 2500 RPM/s son un escenario exploratorio exigente ya previsto en la guia, no una mejora demostrada.",
+    "Sin regiones, perturbacion programada ni intervencion manual; conservar todos los intentos."
+  ]
+}

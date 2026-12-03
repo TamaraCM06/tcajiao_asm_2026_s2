@@ -1,0 +1,10 @@
+{
+  "angulo_deg": 137.4,
+  "w0_rpm": 1817.576,
+  "nivel": "alto",
+  "tau_s": 0.03560386799779231,
+  "rmse": 123.67640110935851,
+  "rmse_relativo": 0.06804469310188872,
+  "parada_medida": 3.299539,
+  "parada_modelo": 3.079539
+}

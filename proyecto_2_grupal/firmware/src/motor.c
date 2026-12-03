@@ -44,6 +44,8 @@ esp_err_t motor_ordenar(double porcentaje, int64_t tiempo_us)
         if (resultado == ESP_OK) resultado = gpio_set_level(limites.motor_entrada2_gpio, 0);
         if (resultado != ESP_OK) return resultado;
     }
+    /* El porcentaje es ciclo de trabajo en ENA, no voltaje regulado ni potencia
+     * medida. La tension efectiva tambien depende de la fuente, L298N y carga. */
     uint32_t duty = (uint32_t)lround(porcentaje * 4095.0 / 100.0);
     esp_err_t resultado = ledc_set_duty_and_update(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1, duty, 0);
     if (resultado != ESP_OK) {

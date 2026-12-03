@@ -158,6 +158,58 @@ static void recorrido_completo(void)
     assert(!cerrando && strstr(mensajes[cantidad_mensajes - 1], "\"completo\":true"));
 }
 
+/* Configura el PID simulado (curva 30-80 grados), aplica las mejoras pedidas y deja el ensayo
+ * grabando; la rampa empieza en la primera muestra porque la espera es 0. */
+static void iniciar_pid(double rpm, const char *const *mejoras)
+{
+    ensayo.duracion_ms = 10000;
+    angulo_virtual = 10;
+    velocidad_virtual = (lectura_velocidad_t){.estado = VELOCIDAD_VALIDA, .velocidad_rpm = rpm};
+    ejecutar_comando("PID 0.01 0.001 0");
+    ejecutar_comando("PIDM 10 0.1 300");
+    ejecutar_comando("PIDR 600 30 80");
+    ejecutar_comando("PIDP 30 0.1");
+    ejecutar_comando("PIDP 80 1");
+    for (; mejoras && *mejoras; ++mejoras) {
+        unsigned antes = cantidad_mensajes;
+        ejecutar_comando(*mejoras);
+        assert(cantidad_mensajes == antes + 1 && strstr(mensajes[antes], "PID_CONFIG"));
+    }
+    ejecutar_comando("ENSAYOPID 20 0");
+    for (unsigned j = 0; j < 5; ++j) {
+        tiempo_virtual_us += 500000;
+        vigilar_ensayo_automatico(tiempo_virtual_us);
+    }
+    assert(registrando && modo_pid && pid_inicio_us >= 0);
+}
+
+/* Entrega una lectura valida al lazo, un periodo despues de la anterior. */
+static void muestra_pid(double rpm)
+{
+    tiempo_virtual_us += 20000;
+    velocidad_virtual = (lectura_velocidad_t){.estado = VELOCIDAD_VALIDA, .velocidad_rpm = rpm};
+    adquirir_muestra();
+}
+
+/* Lee la ultima fila CSV del modo PID (10 columnas), saltando mensajes JSON posteriores. */
+typedef struct { double angulo, u, perturbacion; int region, antibloqueo; } fila_pid_t;
+static fila_pid_t ultima_fila_pid(void)
+{
+    fila_pid_t fila;
+    double tiempo, rpm, referencia, error;
+    int saturado;
+    for (unsigned j = cantidad_mensajes; j-- > 0;) {
+        if (sscanf(mensajes[j], "%lf,%lf,%lf,%lf,%lf,%lf,%d,%d,%lf,%d", &tiempo, &fila.angulo, &rpm,
+            &referencia, &error, &fila.u, &saturado, &fila.region, &fila.perturbacion, &fila.antibloqueo) == 10)
+            return fila;
+    }
+    assert(!"sin fila PID de 10 columnas");
+    return fila;
+}
+
+/* Las ganancias del nucleo son float: compara con la misma precision. */
+static bool ganancias(float kp, float ki) { return controlador.kp == kp && controlador.ki == ki; }
+
 /* Reproduce solo las lecturas de consola aportadas; no reconstruye pulsos no registrados. */
 static void reproducir_mediciones_observadas(const char *ruta, unsigned numero_traza,
     int64_t tiempo_aceptacion_ms)
@@ -536,6 +588,90 @@ int main(int cantidad_argumentos, char **argumentos)
         assert(muestras_enviadas==reloj.muestras_producidas);
         intentar_cierre();
         assert(strstr(mensajes[cantidad_mensajes-1],"\"completo\":true"));
+    } else if (!strcmp(escenario, "pid_mejoras_comandos")) {
+        /* PIDG, PIDX y PIDA: validacion, reinicio con PID, bloqueo en captura y CSV de 10 columnas. */
+        angulo_virtual = 10;
+        ejecutar_comando("PID 0.01 0.001 0");
+        const char *validos[] = {"PIDG 0.05 0.005 1380", "PIDX 5 1000", "PIDA 2.65 5 143"};
+        for (unsigned j = 0; j < 3; ++j) {
+            ejecutar_comando(validos[j]);
+            assert(strstr(mensajes[cantidad_mensajes - 1], "PID_CONFIG"));
+        }
+        assert(pid_umbral_rpm == 1380 && pid_kp_alta == 0.05 && pid_ki_alta == 0.005);
+        assert(pid_perturbacion_deg == 5 && pid_perturbacion_inicio_ms == 1000);
+        assert(pid_antibloqueo_k == 2.65 && pid_antibloqueo_n == 5 && pid_antibloqueo_liberacion_ms == 143);
+        const char *invalidos[] = {"PIDG -1 0 1000", "PIDG 0.1 0.01 -5", "PIDX 50 1000", "PIDX 5 -1",
+            "PIDA -1 5 143", "PIDA 2 0 143", "PIDA 2 30 143", "PIDA 2 5 0", "PIDA 2 2.5 143",
+            "PIDG 1 2", "PIDX 5"};
+        for (unsigned j = 0; j < sizeof(invalidos) / sizeof(invalidos[0]); ++j) {
+            ejecutar_comando(invalidos[j]);
+            assert(strstr(mensajes[cantidad_mensajes - 1], "\"tipo\":\"error\""));
+        }
+        assert(pid_umbral_rpm == 1380 && pid_perturbacion_deg == 5 && pid_antibloqueo_n == 5);
+        ejecutar_comando("PID 0.01 0.001 0");
+        assert(pid_umbral_rpm == 0 && pid_perturbacion_deg == 0 && pid_antibloqueo_k == 0);
+        iniciar_pid(1000, NULL);
+        ejecutar_comando("PIDX 5 1000");
+        assert(strstr(mensajes[cantidad_mensajes - 1], "PID_requiere_reposo") && pid_perturbacion_deg == 0);
+        bool cabecera = false, grupo_mejoras = false;
+        for (unsigned j = 0; j < cantidad_mensajes; ++j) {
+            cabecera |= !strcmp(mensajes[j], "tiempo_ms,freno_deg,velocidad_rpm,referencia_rpm,error_rpm,"
+                "control_norm,saturado,region,perturbacion_deg,antibloqueo");
+            grupo_mejoras |= strstr(mensajes[j], "\"grupo\":\"mejoras\"") != NULL;
+        }
+        assert(cabecera && grupo_mejoras);
+        fila_pid_t fila = ultima_fila_pid();
+        assert(fila.region == 0 && fila.perturbacion == 0 && fila.antibloqueo == 0);
+    } else if (!strcmp(escenario, "pid_regiones")) {
+        /* Ganancias por region con histeresis del 5 %; el integral se conserva al conmutar. */
+        const char *mejoras[] = {"PIDG 0.05 0.005 1380", NULL};
+        iniciar_pid(2000, mejoras);
+        assert(pid_region == 1 && ganancias(0.05f, 0.005f));
+        muestra_pid(1400);
+        assert(pid_region == 1 && ultima_fila_pid().region == 1);
+        controlador.integral = 0.2;
+        muestra_pid(1300);
+        assert(pid_region == 0 && ganancias(0.01f, 0.001f));
+        assert(fabs(controlador.integral - 0.2) < 0.01 && ultima_fila_pid().region == 0);
+        muestra_pid(1400);
+        assert(pid_region == 0);
+        muestra_pid(1460);
+        assert(pid_region == 1 && ganancias(0.05f, 0.005f));
+    } else if (!strcmp(escenario, "pid_perturbacion")) {
+        /* +5 grados desde 100 ms despues del inicio de la rampa, solo con el freno aplicado. */
+        const char *mejoras[] = {"PIDX 5 100", NULL};
+        iniciar_pid(1000, mejoras);
+        for (unsigned j = 0; j < 4; ++j) {
+            muestra_pid(1000);
+            assert(ultima_fila_pid().perturbacion == 0);
+        }
+        muestra_pid(1000);
+        fila_pid_t fila = ultima_fila_pid();
+        assert(pid_u > 0 && fila.perturbacion == 5);
+        assert(fabs(angulo_virtual - (pid_angulo(pid_u) + 5)) < 1e-9 && fabs(fila.angulo - angulo_virtual) < 1e-3);
+        muestra_pid(100);
+        fila = ultima_fila_pid();
+        assert(pid_u == 0 && fila.perturbacion == 0 && angulo_virtual == 10);
+    } else if (!strcmp(escenario, "pid_antibloqueo")) {
+        /* Libera el freno ante una caida que la friccion y el freno no explican, sin reactivarse. */
+        const char *mejoras[] = {"PIDA 2.65 5 100", NULL};
+        iniciar_pid(1000, mejoras);
+        for (unsigned j = 0; j < 6; ++j) muestra_pid(1000 - 5.0 * j);
+        assert(!pid_antibloqueo_activo && pid_antibloqueo_activaciones == 0);
+        const double caida[] = {900, 700, 400, 100};
+        for (unsigned j = 0; j < 4 && !pid_antibloqueo_activo; ++j) muestra_pid(caida[j]);
+        assert(pid_antibloqueo_activo && pid_antibloqueo_activaciones == 1);
+        assert(angulo_virtual == 10 && pid_u == 0 && ultima_fila_pid().antibloqueo == 1);
+        double integral = controlador.integral;
+        for (unsigned j = 0; j < 4; ++j) {
+            muestra_pid(80 - 10.0 * j);
+            assert(pid_antibloqueo_activo && pid_antibloqueo_activaciones == 1 && angulo_virtual == 10);
+        }
+        assert(controlador.integral == integral);
+        muestra_pid(300);
+        assert(!pid_antibloqueo_activo && ultima_fila_pid().antibloqueo == 0);
+        for (unsigned j = 0; j < 4; ++j) muestra_pid(280 - 60.0 * j);
+        assert(pid_antibloqueo_activaciones == 1);
     } else if (!strcmp(escenario, "bloqueos")) {
         angulo_virtual = 10; iniciar_registro();
         unsigned anteriores = ordenes_motor;

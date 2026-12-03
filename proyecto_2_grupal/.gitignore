@@ -11,3 +11,4 @@ __pycache__/
 # Temporales MATLAB
 *.asv
 *.m~
+.ruff_cache/

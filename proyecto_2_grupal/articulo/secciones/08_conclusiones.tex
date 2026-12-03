@@ -1,0 +1,15 @@
+% Conclusiones y recomendaciones en prosa (enunciado §6.f-g). Completar al cerrar los resultados.
+\section{Conclusiones}
+\label{sec:conclusiones}
+El modelo con zona muerta y primer orden validó con RMSE del \valRmseRel\,\% de la velocidad
+inicial; su dinámica variable limita una única linealización. La sintonía seleccionó PI sin
+derivativo aplicando el criterio a todas las repeticiones. Redujo el error medio al nivel bajo,
+pero al alto fue comparable al freno fijo, sin ventaja general. Las perturbaciones mostraron
+compensación parcial, sin recuperación robusta de la rampa. El antibloqueo ejecutó la liberación
+prevista, pero no mejoró el error medio. La dispersión inicial y el ruido limitan la interpretación:
+el detector no demuestra bloqueo físico ni una función ABS vehicular.
+
+\section{Recomendaciones}
+Se recomienda restringir las RPM iniciales a una banda y alternar condiciones, conservando
+todos los intentos. Contrastar los pulsos con una medición independiente y regular la alimentación
+permitiría separar ruido de oscilación física antes de adoptar regiones o antibloqueo.

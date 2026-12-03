@@ -38,6 +38,9 @@ float pid_paso(pid_controlador_t *pid, float omega_ref, float omega)
 
 float pid_paso_con_base(pid_controlador_t *pid, float omega_ref, float omega, float base)
 {
+    /* Freno unilateral: mas velocidad que la referencia debe aumentar u; por eso
+     * e = medida - referencia. Ambas velocidades se reciben en rad/s y base es
+     * la anticipacion normalizada, no una consigna de angulo ni de motor. */
     const float e = omega - omega_ref;
 
     /* Derivativo sobre la medicion (sin salto por la referencia), filtrado con
@@ -52,6 +55,9 @@ float pid_paso_con_base(pid_controlador_t *pid, float omega_ref, float omega, fl
     pid->omega_previa = omega;
 
     const float p = pid->kp * e;
+    /* Se usa el integral previo para el mando actual y se actualiza al final:
+     * Euler hacia adelante, C_I(z) = Ki*Ts/(z-1). Este orden importa al analizar
+     * los polos del lazo discreto y al reproducir el controlador en simulacion. */
     const float u_sin_limite = base + p + pid->integral + pid->derivada;
     const float u = recortar(u_sin_limite, pid->u_min, pid->u_max);
     pid->u_sin_limite = u_sin_limite;

@@ -46,6 +46,9 @@ comando_t comando_interpretar(const char *linea)
     if (cantidad == 4 && !strcmp(palabras[0], "PIDM")) comando.tipo = COMANDO_PIDM;
     if (cantidad == 3 && !strcmp(palabras[0], "PIDP")) comando.tipo = COMANDO_PIDP;
     if (cantidad == 2 && !strcmp(palabras[0], "PIDF")) comando.tipo = COMANDO_PIDF;
+    if (cantidad == 4 && !strcmp(palabras[0], "PIDG")) comando.tipo = COMANDO_PIDG;
+    if (cantidad == 3 && !strcmp(palabras[0], "PIDX")) comando.tipo = COMANDO_PIDX;
+    if (cantidad == 4 && !strcmp(palabras[0], "PIDA")) comando.tipo = COMANDO_PIDA;
     if (cantidad == 3 && !strcmp(palabras[0], "ENSAYOPID")) comando.tipo = COMANDO_ENSAYOPID;
     if (cantidad == 2 && !strcmp(palabras[0], "MOTOR")) comando.tipo = COMANDO_MOTOR;
     if (cantidad == 2 && !strcmp(palabras[0], "FRENO")) comando.tipo = COMANDO_FRENO;

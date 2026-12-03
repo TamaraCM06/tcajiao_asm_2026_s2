@@ -44,6 +44,8 @@ lectura_velocidad_t estimador_leer(const estimador_velocidad_t *estimador,
     if (!estimador->tiene_pulso || tiempo_us < estimador->ultimo_pulso_us ||
         pulsos_por_vuelta == 0 || timeout_us <= 0) return lectura;
     if (tiempo_us - estimador->ultimo_pulso_us >= timeout_us) {
+        /* Cero inferido por ausencia de flancos, no medida instantanea de parada.
+         * Un nuevo pulso tras esta pausa necesita otro intervalo antes de dar RPM. */
         lectura.estado = VELOCIDAD_SIN_PULSOS;
         lectura.velocidad_rpm = 0.0;
         return lectura;
@@ -57,6 +59,9 @@ lectura_velocidad_t estimador_leer(const estimador_velocidad_t *estimador,
         suma_us += estimador->intervalos_us[(estimador->siguiente_intervalo + ESTIMADOR_VENTANA_MAXIMA - indice)
             % ESTIMADOR_VENTANA_MAXIMA];
     lectura.estado = VELOCIDAD_VALIDA;
+    /* RPM = 60e6/(PPR*periodo_medio_us). Se promedian intervalos antes de invertir,
+     * no velocidades instantaneas. Una ventana llena con PPR intervalos abarca una vuelta y suaviza
+     * la desigualdad entre muescas a costa de retardo, mayor a baja velocidad. */
     lectura.velocidad_rpm = 60000000.0 * cantidad / pulsos_por_vuelta / (double)suma_us;
     return lectura;
 }

@@ -17,6 +17,9 @@
 #include <math.h>
 #include <stdio.h>
 
+/* Coordinacion del ensayo: reposo -> aceleracion -> registro -> cierre -> reposo.
+ * Solo app_main cambia estas fases. La ISR aporta flancos, el timer notifica y
+ * los trabajadores de UART/servo atienden sus colas sin ejecutar el controlador. */
 static configuracion_hardware_t montaje;
 static configuracion_ensayo_t ensayo;
 static reloj_registro_t reloj;
@@ -54,6 +57,9 @@ static int64_t ultimo_diagnostico_estabilidad_us = -1;
 
 #define RPM_A_RAD_S (0.10471975511965977)
 #define PID_PUNTOS_MAXIMOS 16
+/* El protocolo y el CSV muestran RPM; el nucleo PID usa rad/s, segundos y u en
+ * [0,1]. PIDM ya entrega c y Dmax en rad/s^2, y b en 1/s. La tabla PIDP asocia
+ * angulos con D(theta)/Dmax; u no es un porcentaje de giro del servo. */
 static pid_controlador_t controlador;
 static bool modo_pid, pid_ganancias_listas, pid_modelo_listo, pid_rampa_lista;
 static double pid_kp, pid_ki, pid_kd, pid_tf_s = 0.04;
@@ -276,8 +282,9 @@ static double pid_fraccion(double angulo)
     return pid_fracciones[pid_puntos - 1];
 }
 
-/* Regiones de operacion: ganancias segun la velocidad, con histeresis. El integral esta en
- * unidades de u, asi que conservarlo evita un salto de la accion al conmutar. */
+/* Regiones de operacion: ganancias segun la velocidad, con histeresis para no
+ * conmutar por cada fluctuacion. El integral se conserva en unidades de u;
+ * cambiar Kp si puede provocar un salto en la parte proporcional del mando. */
 static void actualizar_region(double rpm)
 {
     if (pid_umbral_rpm <= 0) return;
@@ -291,7 +298,10 @@ static void actualizar_region(double rpm)
 
 /* Antibloqueo simplificado: con las ultimas n+1 velocidades validas estima la desaceleracion y
  * libera el freno si supera la que explican la friccion y el freno ordenado, mas el margen de
- * ruido k*omega. Devuelve true mientras el freno debe seguir liberado. */
+ * ruido k*omega (k en 1/s). Usa el tiempo real de la ventana y la ultima orden,
+ * no una posicion medida del servo. Un disparo puede ser ruido o error de modelo:
+ * no identifica bloqueo fisico ni deslizamiento vehicular. Devuelve true durante
+ * la liberacion; el llamador omite el paso PID y deja el integral congelado. */
 static bool antibloqueo_libera(int64_t ahora, double omega)
 {
     if (pid_antibloqueo_k <= 0) return false;
@@ -333,6 +343,9 @@ static bool liberar_freno_pid(void)
     return true;
 }
 
+/* Un paso por muestra registrada: primero plazos y validez, despues referencia,
+ * mejoras y mando. NaN, cero por timeout y liberacion antibloqueo son estados
+ * distintos; ninguno debe alimentar el integrador como una medida valida. */
 static bool controlar_pid(const lectura_velocidad_t *lectura)
 {
     int64_t ahora = lectura->tiempo_lectura_us;
@@ -369,6 +382,8 @@ static bool controlar_pid(const lectura_velocidad_t *lectura)
     }
     pid_invalida_us = pid_cero_us = -1;
     double rpm = lectura->velocidad_rpm;
+    /* Los tiempos del CSV parten del corte del motor. La rampa tiene otro origen:
+     * la primera lectura valida tras la espera de caida libre (normalmente 300 ms). */
     if (ahora - reloj.inicio_us < (int64_t)espera_freno_ms * 1000) {
         pid_referencia_rpm = rpm;
         pid_error_rpm = pid_u = 0;
@@ -376,6 +391,8 @@ static bool controlar_pid(const lectura_velocidad_t *lectura)
     }
     if (pid_inicio_us < 0) {
         double pendiente = pid_pendiente_rpm_s * RPM_A_RAD_S;
+        /* El freno solo quita energia: la rampa no puede ser menor que la caida
+         * libre inicial ni exigir mas que el freno maximo al acercarse a cero. */
         if (pendiente < pid_c + pid_b * rpm * RPM_A_RAD_S || pendiente > pid_c + pid_dmax) {
             terminar_registro("pid_rampa_no_alcanzable", false);
             return false;
@@ -389,11 +406,15 @@ static bool controlar_pid(const lectura_velocidad_t *lectura)
     double omega = rpm * RPM_A_RAD_S;
     actualizar_region(rpm);
     if (antibloqueo_libera(ahora, omega)) return liberar_freno_pid();
+    /* Anticipacion: alpha = c + b*omega + Dmax*u. El PI corrige el error de ese
+     * balance; la inversa estatica traduce u al angulo que puede producirlo. */
     double base = fmax(0, fmin(1, (pid_pendiente_rpm_s * RPM_A_RAD_S - pid_c - pid_b * omega) / pid_dmax));
     pid_u = pid_paso_con_base(&controlador, pid_referencia_rpm * RPM_A_RAD_S, omega, base);
     double angulo = pid_angulo(pid_u);
     pid_perturbacion_aplicada = 0;
-    /* Perturbacion: roce extra que el controlador no conoce, solo con el freno aplicado. */
+    /* Offset experimental posterior al PID y su inversa, solo con freno aplicado.
+     * El PID observa su efecto en RPM; no recibe una compensacion directa del
+     * offset. Esto ensaya una perturbacion del actuador, no una fuerza externa medida. */
     if (pid_perturbacion_deg != 0 && pid_u > 0 &&
         ahora - pid_inicio_us >= (int64_t)(pid_perturbacion_inicio_ms * 1000)) {
         double perturbado = fmin(montaje.servo_maximo_deg,
@@ -510,7 +531,10 @@ static void iniciar_ensayo_automatico(const comando_t *comando)
     informar_evento("motor", porcentaje, ahora);
 }
 
-/* Cuenta cinco lecturas nuevas, separadas 500 ms, dentro de una banda fija de +/-7 %. */
+/* Cuenta cinco lecturas nuevas, separadas 500 ms, dentro de una banda fija de +/-7 %.
+ * Esta cadencia decide cuando cortar el motor; no es el Ts del registro/PID.
+ * Exigir un pulso mas reciente evita contar otra vez la misma ventana retenida.
+ * Salir por arriba o abajo reinicia la referencia y cuenta esa lectura como 1/5. */
 static void vigilar_ensayo_automatico(int64_t tiempo_us)
 {
     if (acelerando) {
@@ -741,6 +765,8 @@ void app_main(void)
         if (registrando && protocolo_fallo()) terminar_registro("fallo_uart", false);
         if (registrando && tiempo_us - reloj.inicio_us >= (int64_t)ensayo.duracion_ms * 1000)
             terminar_registro("duracion", true);
+        /* Varias notificaciones atrasadas se atienden con una sola lectura actual;
+         * reloj_registro cuenta los plazos perdidos. No se inventan muestras pasadas. */
         if (ulTaskNotifyTake(pdTRUE, 0) && registrando) adquirir_muestra();
         intentar_cierre();
         char linea[COMANDO_LONGITUD_MAXIMA];

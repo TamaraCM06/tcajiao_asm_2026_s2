@@ -59,6 +59,9 @@ def metricas(datos, sigma_rel):
     fuera de la banda de ruido, saturacion (%) y duracion del tramo. NaN de medida se excluyen."""
     i0, i1 = tramo(datos)
     t, w = datos['t_s'], datos['velocidad_rpm']
+    # Excluir la espera inicial y la cola de ceros evita reducir el RMSE solo por
+    # registrar mas tiempo detenido. IAE usa los tiempos reales entre muestras;
+    # NaN no se interpola ni se convierte en un acierto de seguimiento.
     e = datos['error_rpm'][i0:i1]
     dt = np.diff(t[i0:i1 + 1]) if i1 < len(t) else np.diff(np.append(t[i0:i1], t[i1 - 1]))
     validos = np.isfinite(e)
@@ -92,6 +95,8 @@ def recuperacion(datos, inicio_ms, sigma_rel, previo_s=0.5, seguidas=5):
     if not previo.any() or not len(despues):
         raise ValueError('El tramo no cubre la perturbacion')
     e_pre = float(np.mean(e[previo]))
+    # La banda se centra en el error previo, que puede tener sesgo. El primer
+    # retorno de cinco muestras no prueba error cero ni permanencia posterior.
     dentro = np.abs(e[despues] - e_pre) < 2 * sigma_rel * ref[despues]
     fuera = np.flatnonzero(~dentro)
     t_rec = 0.0

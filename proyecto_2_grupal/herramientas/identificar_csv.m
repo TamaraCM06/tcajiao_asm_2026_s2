@@ -45,6 +45,8 @@ function modelo = identificar_csv(carpeta)
   end
   [~,j]=min(costos); c=candidatos(1,j); b=max(1e-6,candidatos(2,j));
   ajuste = datos(~strcmp({datos.grupo}, 'validacion'));
+  % Separar antes de estimar D y tau evita ajustar mirando la validacion.
+  % Las caidas libres solo estiman c y b; los escalones estiman el freno.
   fprintf('Identificacion: %d ensayos de ajuste, friccion c=%.3f b=%.5f\n',numel(ajuste),c,b);
   validacion = datos(strcmp({datos.grupo}, 'validacion'));
   angulos = unique([ajuste.angulo]);
@@ -148,6 +150,8 @@ function modelo = identificar_csv(carpeta)
 end
 
 function [costo,D]=evaluar(datos,angulos,taus,c,b)
+  % Para cada pareja de tau se ajusta una D por angulo compartida por ambos
+  % niveles. Se comparan trayectorias integradas, no derivadas ruidosas de RPM.
   m=numel(angulos); numer=zeros(1,m); denom=zeros(1,m);
   % Huber IRLS con escala de ruido anterior al freno. Todas las capturas conservan peso positivo.
   D=zeros(1,m);
@@ -160,6 +164,8 @@ function [costo,D]=evaluar(datos,angulos,taus,c,b)
       if iter==1, pesos=ones(size(t)); else
         r=abs((libre-D(j)*h-w)/escala); pesos=min(1,1.5./max(r,eps));
       end
+      % Normalizar por captura impide que un frenado largo domine solo por
+      % tener mas filas. La escala de ruido conserva comparabilidad entre niveles.
       pesos=pesos/(numel(t)*escala^2);
       numer(j)=numer(j)+sum(pesos.*h.*(libre-w)); denom(j)=denom(j)+sum(pesos.*h.^2);
     end
@@ -188,6 +194,9 @@ function y=isotona(y,peso)
 end
 
 function [libre,h]=base(t,w0,tau,c,b)
+  % Solucion analitica omega = libre - D*h: friccion c+b*omega y freno de
+  % primer orden, inicialmente liberado. Separar h permite estimar D linealmente
+  % con tau fijo; tau=0 representa accion instantanea, no un tiempo negativo.
   e=exp(-b*t); libre=w0*e+c*expm1(-b*t)/b;
   h=-expm1(-b*t)/b;
   if tau>0

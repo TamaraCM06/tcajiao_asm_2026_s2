@@ -295,6 +295,8 @@ def configurar_placa(placa, args, perfil, parametros):
         raise ValueError('Curva fuera de los limites de servo de la placa')
     if perfil['liberado'] != config['servo']['liberado_deg']:
         raise ValueError('El liberado de la placa difiere del modelo')
+    # JSON/modelo y CLI trabajan en RPM; PIDM y las ganancias usan rad/s.
+    # Se convierte c y Dmax una sola vez al enviar; b (1/s) no cambia de unidad.
     ordenes = [f'CONFIG {args.periodo} 60000 100', f'FRENO {perfil["liberado"]:g}',
                f'PID {perfil["kp"]:.9g} {perfil["ki"]:.9g} {perfil["kd"]:.9g}',
                f'PIDM {perfil["c"] * RAD:.9g} {perfil["b"]:.9g} {perfil["dmax"] * RAD:.9g}',
@@ -375,6 +377,9 @@ def medir(args, modelo, perfil, parametros, ruta):
             if fin is None:
                 raise RuntimeError('Se agoto la espera sin FIN de la placa')
         meta['fin'] = fin
+        # FIN valida la produccion en placa; el recuento y las lineas invalidas
+        # verifican el transporte hasta este CSV. Tener un archivo no basta para
+        # admitirlo como repeticion completa de una campana.
         meta['completo'] = (bool(filas) and bool(fin.get('completo')) and len(filas) == fin.get('enviadas')
                             and not meta['lineas_invalidas'])
         if not meta['completo']:
@@ -386,6 +391,8 @@ def medir(args, modelo, perfil, parametros, ruta):
         error = str(exc) or 'Cancelado por el operador'
         meta['error'] = error
     finally:
+        # Conserva metadatos y serial aun al cancelar o fallar; se intenta STOP
+        # antes de cerrar el puerto y el intento incompleto no cuenta en cobertura.
         try:
             sincronizar_parada(placa)
         except (OSError, RuntimeError) as stop_error:
@@ -542,6 +549,8 @@ def cobertura(args, modelo, configuraciones=None):
     resultados = {caso: [] for caso in configuraciones}
     carpeta = raiz_control(args)
     for ruta in archivos_control(args):
+        # No se acredita una repeticion por su nombre: se contrasta el perfil
+        # completo, modelo, mejoras y filas para no mezclar sintonias o simulaciones.
         try:
             meta = json.loads(ruta.read_text(encoding='utf-8'))
             if not meta.get('completo') or meta.get('modelo') != modelo or meta.get('mejoras'):
